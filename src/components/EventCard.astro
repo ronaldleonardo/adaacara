@@ -1,0 +1,38 @@
+---
+import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceLabel } from '../lib/mock-events.mjs';
+
+interface Props {
+  event: any;
+}
+
+const { event } = Astro.props;
+const day = formatDayNum(event.start_datetime);
+const month = formatMonthShort(event.start_datetime);
+const dow = formatDayName(event.start_datetime);
+const time = formatTime(event.start_datetime);
+const free = !event.price || event.price.max === 0;
+---
+
+<a class="event-card" href={`/e/${event.slug}/`} aria-label={event.title}>
+  <div class="event-card-inner">
+    <div class="date-badge">
+      <span class="day">{day}</span>
+      <span class="month">{month}</span>
+      <span class="dow">{dow}</span>
+    </div>
+    <div class="event-info">
+      <div class="event-cats">
+        {event.category.map((c) => <span class="cat-tag">{c}</span>)}
+      </div>
+      <h3 class="event-title">{event.title}</h3>
+      <div class="event-meta">
+        <span class="venue">📍 {event.venue.name}</span>
+        <span>⏰ {time} WIB</span>
+      </div>
+    </div>
+  </div>
+  <div class="event-price">
+    <span>{free ? 'Gratis' : priceLabel(event)}</span>
+    <span class="when">{month} {day}</span>
+  </div>
+</a>

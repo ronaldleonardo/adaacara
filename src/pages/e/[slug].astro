@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { MOCK_EVENTS, bySlug, formatFullDate, formatTime, formatDayName, priceLabel, CATEGORIES } from '../../lib/mock-events.mjs';
+
+export async function getStaticPaths() {
+  return MOCK_EVENTS.map((e) => ({ params: { slug: e.slug } }));
+}
+
+const { slug } = Astro.params;
+const event = bySlug(MOCK_EVENTS, slug);
+
+if (!event) {
+  Astro.response.status = 404;
+}
+
+const free = !event.price || event.price.max === 0;
+const startDate = event.start_datetime;
+const endDate = event.end_datetime || event.start_datetime;
+const site = 'https://adaacara.id';
+const catName = CATEGORIES.find((c) => c.slug === event.category[0])?.label || event.category[0];
+const eventName = event.title;
+
+const eventJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: eventName,
+  description: event.description,
+  startDate,
+  endDate,
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  location: {
+    '@type': 'Place',
+    name: event.venue.name,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: event.venue.address,
+      addressLocality: event.city,
+      addressCountry: 'ID',
+    },
+  },
+  organizer: {
+    '@type': 'Organization',
+    name: event.organizer,
+  },
+  url: `${site}/e/${event.slug}/`,
+  ...(free
+    ? { isAccessibleForFree: true }
+    : {
+        offers: {
+          '@type': 'Offer',
+          price: event.price.max,
+          priceCurrency: event.price.currency,
+          availability: 'https://schema.org/InStock',
+          url: `${site}/e/${event.slug}/`,
+        },
+      }),
+};
+---
+
+<BaseLayout
+  title={`${eventName} — ${formatFullDate(startDate)} | AdaAcara`}
+  description={event.description.slice(0, 155)}
+  canonical={`/e/${event.slug}/`}
+  eventJsonLd={eventJsonLd}
+>
+  <div class="event-page">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / <a href={`/jakarta/${event.category[0]}/`}>{catName}</a> / {eventName}
+    </div>
+
+    <h1>{eventName}</h1>
+    <div class="event-hero-badge">
+      <span class="b">📅 {formatFullDate(startDate)}</span>
+      <span class="b">⏰ {formatTime(startDate)} WIB{endDate !== startDate ? ` - ${formatTime(endDate)} WIB` : ''}</span>
+      <span class="b {free ? 'free' : ''}">{free ? 'Gratis' : priceLabel(event)}</span>
+    </div>
+
+    <div class="event-detail-grid">
+      <div class="event-desc">
+        <p>{event.description}</p>
+        <p>Diselenggarakan oleh <strong>{event.organizer}</strong>.</p>
+        <p style="color:var(--ink-soft);font-size:0.9rem">Info ini dikumpulkan otomatis dari sumber publik. Cek akun resmi penyelenggara sebelum datang.</p>
+      </div>
+
+      <aside class="side-card">
+        <h3>Detail Acara</h3>
+        <div class="row">
+          <span class="ic">📍</span>
+          <div>
+            <strong>{event.venue.name}</strong>
+            <span>{event.venue.address}</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic">🕑</span>
+          <div>
+            <strong>{formatDayName(startDate)}</strong>
+            <span>{formatFullDate(startDate)}, {formatTime(startDate)} WIB</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic">🎟️</span>
+          <div>
+            <strong>{free ? 'Gratis' : priceLabel(event)}</strong>
+            <span>{free ? 'Tiket tidak dipungut biaya' : `Harga mulai ${priceLabel(event)}`}</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic">🏷️</span>
+          <div>
+            <strong>{event.category.join(' / ')}</strong>
+            <span>{event.tags.join(' · ')}</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</BaseLayout>

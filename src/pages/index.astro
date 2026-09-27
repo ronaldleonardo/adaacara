@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EventCard from '../components/EventCard.astro';
+import { MOCK_EVENTS, CATEGORIES, formatFullDate } from '../lib/mock-events.mjs';
+
+const sorted = [...MOCK_EVENTS].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
+const nextUp = sorted.slice(0, 6);
+const now = new Date();
+const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const nextMonthKey = `${now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()}-${String((now.getMonth() + 1) % 12 + 1).padStart(2, '0')}`;
+const monthLabels = { [thisMonth]: 'Bulan Ini', [nextMonthKey]: 'Bulan Depan' };
+---
+
+<BaseLayout
+  title="AdaAcara: Ada Acara Apa di Jakarta Hari Ini?"
+  description="Konser, pameran, workshop, dan komunitas di Jakarta, dikumpulin jadi satu. Temukan acara seru di Jakarta hari ini, besok, dan akhir pekan."
+  canonical="/"
+>
+  <section class="hero">
+    <div class="inner">
+      <h1>Ada acara apa di <span class="accent">Jakarta</span>?</h1>
+      <p class="sub">Konser, pameran, workshop, dan komunitas. Dikumpulin dari mana-mana, jadi satu tempat.</p>
+      <div class="date-quick-nav">
+        <a href="/jakarta/">Semua</a>
+        <a href={`/jakarta/${thisMonth}/`}>{monthLabels[thisMonth] || thisMonth}</a>
+        <a href={`/jakarta/${nextMonthKey}/`}>{monthLabels[nextMonthKey] || nextMonthKey}</a>
+        <a href="/jakarta/konser/">Konser</a>
+        <a href="/jakarta/kuliner/">Kuliner</a>
+      </div>
+      <div class="cat-pills">
+        {CATEGORIES.map((c) => (
+          <a href={`/jakarta/${c.slug}/`}>{c.emoji} {c.label}</a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <div class="inner">
+    <h2 class="section-title">Acara Selanjutnya <span class="chip">Terbaru</span></h2>
+    <div class="event-grid">
+      {nextUp.map((e) => <EventCard event={e} />)}
+    </div>
+  </div>
+</BaseLayout>

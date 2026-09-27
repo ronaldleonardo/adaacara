@@ -1,0 +1,121 @@
+---
+export interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  image?: string;
+  eventJsonLd?: object;
+  itemListJsonLd?: object;
+}
+
+const { title, description, canonical, image, eventJsonLd, itemListJsonLd } = Astro.props;
+const site = 'https://adaacara.id';
+const defaultImage = '/images/og-default.png';
+const url = canonical ? `${site}${canonical}` : site;
+---
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <meta name="theme-color" content="#e8501a" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:image" content={image ? `${site}${image}` : `${site}${defaultImage}`} />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Canonical -->
+  <link rel="canonical" href={url} />
+
+  <!-- JSON-LD -->
+  {eventJsonLd && (
+    <script type="application/ld+json" set:html={JSON.stringify(eventJsonLd)} />
+  )}
+  {itemListJsonLd && (
+    <script type="application/ld+json" set:html={JSON.stringify(itemListJsonLd)} />
+  )}
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "AdaAcara",
+    url: site,
+    inLanguage: "id-ID",
+    description: "Ada acara apa di Jakarta? Kumpulan event, konser, pameran, workshop, dan komunitas di Jakarta.",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${site}/?q={search_term_string}`,
+      "query-input": "required name=search_term_string"
+    }
+  })} />
+
+  <title>{title}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles/global.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="inner">
+      <a href="/" class="logo">🎉 Ada<span>Acara</span></a>
+      <nav>
+        <a href="/">Hari Ini</a>
+        <a href="/jakarta/">Semua Acara</a>
+        <a href="/jakarta/konser/">Konser</a>
+        <a href="/jakarta/pameran/">Pameran</a>
+        <a href="/jakarta/workshop/">Workshop</a>
+      </nav>
+      <div class="header-right">
+        <a href="/jakarta/" class="cta-link">Cari Acara</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">
+          <span class="menu-bar"></span><span class="menu-bar"></span><span class="menu-bar"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <slot />
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-logo">🎉 Ada<span>Acara</span></span>
+        <p>Ada acara apa di Jakarta? Konser, pameran, workshop, dan komunitas, dikumpulin jadi satu.</p>
+      </div>
+      <div class="footer-links">
+        <a href="/jakarta/">Semua Acara</a>
+        <a href="/jakarta/konser/">Konser</a>
+        <a href="/jakarta/pameran/">Pameran</a>
+        <a href="/jakarta/workshop/">Workshop</a>
+        <a href="/jakarta/komunitas/">Komunitas</a>
+        <a href="/jakarta/kuliner/">Kuliner</a>
+      </div>
+      <div class="footer-note">
+        <p>Data event dikumpulkan otomatis dari sumber publik. Cek info resmi penyelenggara sebelum datang.</p>
+        <p>&copy; {new Date().getFullYear()} AdaAcara.id</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const btn = document.getElementById('menuBtn');
+    const nav = document.querySelector('.site-header nav');
+    if (btn && nav) {
+      btn.addEventListener('click', () => {
+        nav.classList.toggle('open');
+        btn.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.site-header')) nav.classList.remove('open');
+      });
+    }
+  </script>
+</body>
+</html>
