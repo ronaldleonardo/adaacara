@@ -11,6 +11,13 @@ export interface Props {
 const { title, description, canonical, image, eventJsonLd, itemListJsonLd } = Astro.props;
 const site = 'https://adaacara.id';
 const defaultImage = '/images/og-default.png';
+
+// Only emit og:image/twitter:image when the file exists on disk (build-time check).
+import fs from 'node:fs';
+const pubExists = (p: string | undefined) => {
+  try { return !!p && fs.existsSync(process.cwd() + '/public' + p); } catch { return false; }
+};
+const ogImagePath = pubExists(image) ? image : (pubExists(defaultImage) ? defaultImage : undefined);
 const url = canonical ? `${site}${canonical}` : site;
 ---
 
@@ -26,7 +33,7 @@ const url = canonical ? `${site}${canonical}` : site;
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={url} />
-  <meta property="og:image" content={image ? `${site}${image}` : `${site}${defaultImage}`} />
+  {ogImagePath && <meta property="og:image" content={`${site}${ogImagePath}`} />}
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="id_ID" />
   <meta name="twitter:card" content="summary_large_image" />
