@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "description": "AdaAcara.id — Ada acara apa di Jakarta? Event aggregator Jakarta.",
+  "description": "AdaAcara.id - Ada acara apa di Jakarta? Event aggregator Jakarta.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

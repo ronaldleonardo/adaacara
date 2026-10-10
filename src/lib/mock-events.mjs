@@ -1,4 +1,4 @@
-// Mock events — kontrak API /v1/events (sama persis dengan yang disepakati Atlas):
+// Mock events - kontrak API /v1/events (sama persis dengan yang disepakati Atlas):
 // {data, next_cursor, has_more, generated_at}
 // Fields: id, slug, title, description, url, image, start_datetime (ISO +07:00),
 //         end_datetime, city, venue{name,address,lat,lng}, category[], tags[],
