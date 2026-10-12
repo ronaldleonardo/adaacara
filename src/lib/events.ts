@@ -103,17 +103,37 @@ function normalise(raw: any): EventItem | null {
 
 let pending: Promise<EventItem[]> | null = null;
 
+async function ambilHalaman(cursor?: string): Promise<any> {
+  const url = cursor ? `${API_URL}?cursor=${encodeURIComponent(cursor)}` : API_URL;
+  const res = await fetch(url, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// Ambil SEMUA halaman. Sekarang backend balikin 25 event dalam satu halaman (has_more=false),
+// tapi begitu Atlas punya ratusan event dia bakal pakai cursor. Loop disiapin dari sekarang:
+// kalau halaman berikutnya nggak nambah event baru (mis. nama parameter cursor beda), stop.
 async function load(): Promise<EventItem[]> {
   try {
-    const res = await fetch(API_URL, {
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body: any = await res.json();
-    const raw = Array.isArray(body?.data) ? body.data : [];
-    const events = raw.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
-    console.log(`[events] ${events.length} event dari ${API_URL} (has_more=${body?.has_more ?? false})`);
+    const kumpulan: any[] = [];
+    let cursor: string | undefined = undefined;
+    let hasMore = true;
+    let halaman = 0;
+    while (hasMore && halaman < 25) {
+      halaman += 1;
+      const body: any = await ambilHalaman(cursor);
+      const raw: any[] = Array.isArray(body?.data) ? body.data : [];
+      const baru = raw.filter((e: any) => e && typeof e.id === 'string' && !kumpulan.some((k) => k && k.id === e.id));
+      kumpulan.push(...baru);
+      hasMore = Boolean(body?.has_more) && Boolean(body?.next_cursor);
+      cursor = body?.next_cursor ?? undefined;
+      if (hasMore && baru.length === 0) break;
+    }
+    const events = kumpulan.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
+    console.log(`[events] ${events.length} event dari ${API_URL} (${halaman} halaman)`);
     return events;
   } catch (err) {
     console.warn(`[events] GAGAL ambil data dari ${API_URL}: ${(err as Error).message}. Build lanjut dengan daftar kosong.`);
