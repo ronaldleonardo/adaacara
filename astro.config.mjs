@@ -5,7 +5,16 @@ export default defineConfig({
   site: 'https://adaacara.id',
   compressHTML: true,
   devToolbar: { enabled: false },
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // URL di sitemap dibikin sama persis dengan canonical (pakai trailing slash),
+      // biar Google nggak lihat dua versi URL yang sama.
+      serialize(item) {
+        if (!item.url.endsWith('/')) item.url += '/';
+        return item;
+      },
+    }),
+  ],
   build: {
     format: 'file',
   },
