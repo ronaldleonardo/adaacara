@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventCard from '../components/EventCard.astro';
+import PriceFilter from '../components/PriceFilter.astro';
 import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji } from '../lib/events';
 
 const events = sortByDate(await fetchEvents());
@@ -48,6 +49,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
     ) : (
       <>
         <h2 class="section-title">Acara Mendatang <span class="chip">{upcoming.length} acara</span></h2>
+        <PriceFilter events={events} />
         {upcoming.length > 0 ? (
           <div class="event-grid">
             {upcoming.map((e) => <EventCard event={e} />)}

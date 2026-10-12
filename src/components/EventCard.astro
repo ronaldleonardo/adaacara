@@ -15,7 +15,7 @@ const past = isPast(event);
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 ---
 
-<a class:list={['event-card', { past }]} href={`/e/${event.slug}/`} aria-label={event.title}>
+<a class:list={['event-card', { past }]} data-kind={price.kind} href={`/e/${event.slug}/`} aria-label={event.title}>
   <div class="event-card-inner">
     <div class="date-badge">
       <span class="day">{day}</span>

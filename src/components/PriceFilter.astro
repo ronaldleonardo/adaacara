@@ -1,0 +1,45 @@
+---
+// Filter harga (Gratis / Berbayar) untuk halaman listing. Client-side murni:
+// ngumpetin kartu event sesuai harga, nggak bikin URL baru / route baru.
+// Mirip filter ?harga=gratis di backend Atlas, tapi di frontend biar tetap SSG.
+import { isFree } from '../lib/events';
+
+interface Props {
+  events: any[];
+}
+
+const { events } = Astro.props;
+const free = events.filter((e) => isFree(e)).length;
+const paid = events.filter((e) => !isFree(e) && (e.price?.min ?? null) !== null).length;
+---
+
+<div class="price-filter" role="group" aria-label="Filter acara berdasarkan harga">
+  <span class="pf-label">Filter harga:</span>
+  <button type="button" class="pf-btn active" data-kind="all">Semua <em>{events.length}</em></button>
+  <button type="button" class="pf-btn" data-kind="free">Gratis <em>{free}</em></button>
+  <button type="button" class="pf-btn" data-kind="paid">Berbayar <em>{paid}</em></button>
+  <span class="pf-note" hidden>Gak ada acara yang cocok dengan filter ini.</span>
+</div>
+
+<script>
+  const bar = document.querySelector('.price-filter');
+  if (bar) {
+    const cards = Array.from(document.querySelectorAll('.event-card[data-kind]'));
+    const note = bar.querySelector('.pf-note');
+    const apply = (kind: string) => {
+      let shown = 0;
+      for (const c of cards) {
+        const match = kind === 'all' || c.dataset.kind === kind;
+        c.hidden = !match;
+        if (match) shown += 1;
+      }
+      if (note) note.hidden = shown > 0;
+      bar.querySelectorAll('.pf-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.kind === kind);
+      });
+    };
+    bar.querySelectorAll('.pf-btn').forEach((b) => {
+      b.addEventListener('click', () => apply(b.dataset.kind || 'all'));
+    });
+  }
+</script>

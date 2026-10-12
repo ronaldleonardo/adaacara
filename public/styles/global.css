@@ -298,6 +298,36 @@ a:hover { text-decoration: underline; }
 }
 .event-price .when { color: var(--ink-soft); font-weight: 500; font-size: 0.8rem; }
 
+/* ---------- Price filter (Gratis / Berbayar) ---------- */
+.price-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 2px 0 20px;
+}
+.pf-label {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-right: 4px;
+}
+.pf-btn {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  color: var(--ink-soft);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.pf-btn em { font-style: normal; opacity: 0.7; margin-left: 4px; }
+.pf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pf-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pf-note { color: var(--ink-soft); font-size: 0.85rem; }
+
 /* ---------- Empty state ---------- */
 .empty {
   text-align: center;
