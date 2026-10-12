@@ -1,22 +1,24 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { MOCK_EVENTS, eventsInMonth, monthKey } from '../../lib/mock-events.mjs';
+import { fetchEvents, eventsInMonth, monthKey, monthLabel, monthsOf, sortByDate } from '../../lib/events';
 
 export async function getStaticPaths() {
-  const months = [...new Set(MOCK_EVENTS.map((e) => monthKey(e.start_datetime)))].sort();
+  // Bulan diambil dari data backend, jadi tiap bulan yang ada acaranya dapat halaman sendiri.
+  const months = monthsOf(await fetchEvents());
   return months.map((m) => ({ params: { bulan: m } }));
 }
 
 const { bulan } = Astro.params;
-const events = eventsInMonth(MOCK_EVENTS, bulan).sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
-const [year, monthNum] = bulan.split('-');
-const monthName = new Date(Date.UTC(Number(year), Number(monthNum) - 1, 1)).toLocaleDateString('id-ID', { month: 'long', timeZone: 'UTC' });
+const all = await fetchEvents();
+const events = sortByDate(eventsInMonth(all, bulan));
+const label = monthLabel(bulan);
 
 const itemList = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
-  name: `Acara di Jakarta ${monthName} ${year}`,
+  name: `Acara di Jakarta ${label}`,
+  numberOfItems: events.length,
   itemListElement: events.map((e, i) => ({
     '@type': 'ListItem',
     position: i + 1,
@@ -27,16 +29,21 @@ const itemList = {
 ---
 
 <BaseLayout
-  title={`Acara di Jakarta ${monthName} ${year} (${events.length}) | AdaAcara`}
-  description={`Jadwal acara di Jakarta ${monthName} ${year}: konser, pameran, workshop, dan komunitas. Ada ${events.length} acara terdaftar bulan ini.`}
+  title={`Acara di Jakarta ${label} (${events.length}) | AdaAcara`}
+  description={`Jadwal acara di Jakarta ${label}: konser, festival, pameran, dan komunitas. Ada ${events.length} acara terdaftar bulan ini.`}
   canonical={`/jakarta/${bulan}/`}
   itemListJsonLd={itemList}
 >
   <div class="inner">
     <div class="page-head">
-      <div class="breadcrumb"><a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / {monthName} {year}</div>
-      <h1>Acara di Jakarta: {monthName} {year}</h1>
-      <p>Ada {events.length} acara di bulan {monthName.toLowerCase()} {year}. Daftar lengkap dengan jadwal, lokasi, dan harga.</p>
+      <div class="breadcrumb"><a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / {label}</div>
+      <h1>Acara di Jakarta: {label}</h1>
+      <p>Ada {events.length} acara di bulan {label}. Daftar lengkap dengan jadwal, lokasi, dan harga.</p>
+      <div class="date-quick-nav" style="justify-content:flex-start">
+        {monthsOf(all).map((m) => (
+          <a href={`/jakarta/${m}/`} class:list={[{ active: m === bulan }]}>{monthLabel(m)}</a>
+        ))}
+      </div>
     </div>
 
     {events.length > 0 ? (

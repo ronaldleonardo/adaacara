@@ -397,3 +397,37 @@ a:hover { text-decoration: underline; }
   .footer-inner { grid-template-columns: 1fr; gap: 22px; }
   .hero { padding: 40px 0 30px; }
 }
+
+/* ---------- Data backend: status & tanpa gambar ---------- */
+.cat-pills a.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.cat-tag.past {
+  background: #ececec;
+  color: #7a7a7a;
+}
+.event-card.past {
+  opacity: 0.72;
+}
+.event-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #fdf0e6, #f7e2cf);
+  border: 1px solid #f5dcc4;
+  font-size: 3rem;
+  margin-bottom: 18px;
+}
+.event-image {
+  width: 100%;
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+  display: block;
+}
+@media (max-width: 860px) {
+  .event-placeholder { height: 110px; font-size: 2.2rem; }
+}

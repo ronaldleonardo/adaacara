@@ -1,32 +1,46 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { MOCK_EVENTS, bySlug, formatFullDate, formatTime, formatDayName, priceLabel, CATEGORIES } from '../../lib/mock-events.mjs';
+import {
+  fetchEvents,
+  bySlug,
+  slugifyCategory,
+  categoryEmoji,
+  categoryLabel,
+  priceInfo,
+  isPast,
+  formatFullDate,
+  formatTime,
+  formatDayName,
+  dateRangeLabel,
+  monthKey,
+} from '../../lib/events';
 
 export async function getStaticPaths() {
-  return MOCK_EVENTS.map((e) => ({ params: { slug: e.slug } }));
+  const events = await fetchEvents();
+  return events.map((e) => ({ params: { slug: e.slug }, props: { event: e } }));
 }
 
-const { slug } = Astro.params;
-const event = bySlug(MOCK_EVENTS, slug);
+const { event } = Astro.props;
 
 if (!event) {
   Astro.response.status = 404;
 }
 
-const free = !event.price || event.price.max === 0;
-const startDate = event.start_datetime;
-const endDate = event.end_datetime || event.start_datetime;
+const price = priceInfo(event);
+const catSlug = event.category.length > 0 ? slugifyCategory(event.category[0]) : 'semua';
+const catLabel = event.category.length > 0 ? categoryLabel(event.category[0]) : 'Semua Acara';
+const past = isPast(event);
+const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
-const catName = CATEGORIES.find((c) => c.slug === event.category[0])?.label || event.category[0];
-const eventName = event.title;
+const hasImage = Boolean(event.image);
 
 const eventJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Event',
-  name: eventName,
+  name: event.title,
   description: event.description,
-  startDate,
-  endDate,
+  startDate: event.start_datetime,
+  endDate: event.end_datetime || event.start_datetime,
   eventStatus: 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   location: {
@@ -39,48 +53,70 @@ const eventJsonLd = {
       addressCountry: 'ID',
     },
   },
-  organizer: {
-    '@type': 'Organization',
-    name: event.organizer,
-  },
+  ...(event.organizer ? { organizer: { '@type': 'Organization', name: event.organizer } } : {}),
+  ...(hasImage ? { image: event.image } : {}),
   url: `${site}/e/${event.slug}/`,
-  ...(free
+  ...(price.kind === 'free'
     ? { isAccessibleForFree: true }
-    : {
-        offers: {
-          '@type': 'Offer',
-          price: event.price.max,
-          priceCurrency: event.price.currency,
-          availability: 'https://schema.org/InStock',
-          url: `${site}/e/${event.slug}/`,
-        },
-      }),
+    : price.kind === 'paid'
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: event.price.min,
+            priceCurrency: event.price.currency,
+            availability: past ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+            url: event.url || `${site}/e/${event.slug}/`,
+          },
+        }
+      : {}),
 };
 ---
 
 <BaseLayout
-  title={`${eventName} - ${formatFullDate(startDate)} | AdaAcara`}
-  description={event.description.slice(0, 155)}
+  title={`${event.title} - ${formatFullDate(event.start_datetime)} | AdaAcara`}
+  description={event.description.slice(0, 155) || `Info acara ${event.title} di ${event.city}: jadwal, lokasi, dan harga.`}
   canonical={`/e/${event.slug}/`}
+  image={hasImage ? event.image : undefined}
   eventJsonLd={eventJsonLd}
 >
   <div class="event-page">
     <div class="breadcrumb">
-      <a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / <a href={`/jakarta/${event.category[0]}/`}>{catName}</a> / {eventName}
+      <a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> /{' '}
+      <a href={`/jakarta/${catSlug}/`}>{catLabel}</a> / {event.title}
     </div>
 
-    <h1>{eventName}</h1>
+    {hasImage ? (
+      <img class="event-image" src={event.image} alt={event.title} loading="lazy" />
+    ) : (
+      <div class="event-placeholder" aria-hidden="true">
+        <span>{categoryEmoji(catSlug)}</span>
+      </div>
+    )}
+
+    <h1>{event.title}</h1>
     <div class="event-hero-badge">
-      <span class="b">📅 {formatFullDate(startDate)}</span>
-      <span class="b">⏰ {formatTime(startDate)} WIB{endDate !== startDate ? ` - ${formatTime(endDate)} WIB` : ''}</span>
-      <span class="b {free ? 'free' : ''}">{free ? 'Gratis' : priceLabel(event)}</span>
+      <span class="b">
+        📅 {multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime)}
+      </span>
+      {!multiDay && (
+        <span class="b">⏰ {formatTime(event.start_datetime)} - {formatTime(event.end_datetime)} WIB</span>
+      )}
+      <span class:list={['b', { free: price.kind === 'free' }]}>{price.label}</span>
+      {past && <span class="b">Sudah lewat</span>}
     </div>
 
     <div class="event-detail-grid">
       <div class="event-desc">
-        <p>{event.description}</p>
-        <p>Diselenggarakan oleh <strong>{event.organizer}</strong>.</p>
-        <p style="color:var(--ink-soft);font-size:0.9rem">Info ini dikumpulkan otomatis dari sumber publik. Cek akun resmi penyelenggara sebelum datang.</p>
+        {event.description && <p>{event.description}</p>}
+        {event.organizer && <p>Diselenggarakan oleh <strong>{event.organizer}</strong>.</p>}
+        {event.url && (
+          <p>
+            <a href={event.url} rel="nofollow noopener" target="_blank">Info resmi / tiket acara ini</a>
+          </p>
+        )}
+        <p style="color:var(--ink-soft);font-size:0.9rem">
+          Info ini dikumpulkan otomatis dari sumber publik. Cek akun resmi penyelenggara sebelum datang.
+        </p>
       </div>
 
       <aside class="side-card">
@@ -89,28 +125,41 @@ const eventJsonLd = {
           <span class="ic">📍</span>
           <div>
             <strong>{event.venue.name}</strong>
-            <span>{event.venue.address}</span>
+            <span>{event.venue.address || event.city}</span>
           </div>
         </div>
         <div class="row">
           <span class="ic">🕑</span>
           <div>
-            <strong>{formatDayName(startDate)}</strong>
-            <span>{formatFullDate(startDate)}, {formatTime(startDate)} WIB</span>
+            <strong>{formatDayName(event.start_datetime)}</strong>
+            <span>
+              {multiDay
+                ? dateRangeLabel(event.start_datetime, event.end_datetime)
+                : `${formatFullDate(event.start_datetime)}, ${formatTime(event.start_datetime)} WIB`}
+            </span>
           </div>
         </div>
         <div class="row">
           <span class="ic">🎟️</span>
           <div>
-            <strong>{free ? 'Gratis' : priceLabel(event)}</strong>
-            <span>{free ? 'Tiket tidak dipungut biaya' : `Harga mulai ${priceLabel(event)}`}</span>
+            <strong>{price.label}</strong>
+            <span>{price.note}</span>
           </div>
         </div>
+        {event.category.length > 0 && (
+          <div class="row">
+            <span class="ic">🏷️</span>
+            <div>
+              <strong>{event.category.map((c) => categoryLabel(c)).join(' / ')}</strong>
+              <span>{event.tags.join(' · ') || 'Jakarta'}</span>
+            </div>
+          </div>
+        )}
         <div class="row">
-          <span class="ic">🏷️</span>
+          <span class="ic">🔗</span>
           <div>
-            <strong>{event.category.join(' / ')}</strong>
-            <span>{event.tags.join(' · ')}</span>
+            <strong><a href={`/jakarta/${monthKey(event.start_datetime)}/`}>Acara lain bulan ini</a></strong>
+            <span><a href={`/jakarta/${catSlug}/`}>Semua acara {catLabel}</a></span>
           </div>
         </div>
       </aside>

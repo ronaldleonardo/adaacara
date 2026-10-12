@@ -1,5 +1,5 @@
 ---
-import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceLabel } from '../lib/mock-events.mjs';
+import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel } from '../lib/events';
 
 interface Props {
   event: any;
@@ -10,10 +10,12 @@ const day = formatDayNum(event.start_datetime);
 const month = formatMonthShort(event.start_datetime);
 const dow = formatDayName(event.start_datetime);
 const time = formatTime(event.start_datetime);
-const free = !event.price || event.price.max === 0;
+const price = priceInfo(event);
+const past = isPast(event);
+const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 ---
 
-<a class="event-card" href={`/e/${event.slug}/`} aria-label={event.title}>
+<a class:list={['event-card', { past }]} href={`/e/${event.slug}/`} aria-label={event.title}>
   <div class="event-card-inner">
     <div class="date-badge">
       <span class="day">{day}</span>
@@ -22,17 +24,20 @@ const free = !event.price || event.price.max === 0;
     </div>
     <div class="event-info">
       <div class="event-cats">
-        {event.category.map((c) => <span class="cat-tag">{c}</span>)}
+        {event.category.map((c) => <span class="cat-tag">{categoryLabel(c)}</span>)}
+        {past && <span class="cat-tag past">Sudah lewat</span>}
       </div>
       <h3 class="event-title">{event.title}</h3>
       <div class="event-meta">
         <span class="venue">📍 {event.venue.name}</span>
-        <span>⏰ {time} WIB</span>
+        {multiDay
+          ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime)}</span>
+          : <span>⏰ {time} WIB</span>}
       </div>
     </div>
   </div>
   <div class="event-price">
-    <span>{free ? 'Gratis' : priceLabel(event)}</span>
+    <span class={price.kind === 'free' ? 'free' : ''}>{price.label}</span>
     <span class="when">{month} {day}</span>
   </div>
 </a>

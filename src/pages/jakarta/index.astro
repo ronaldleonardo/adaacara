@@ -1,16 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { MOCK_EVENTS, CATEGORIES, monthKey, eventsInCategory } from '../../lib/mock-events.mjs';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, monthKey, sortByDate, categoryEmoji } from '../../lib/events';
 
-const sorted = [...MOCK_EVENTS].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
-const months = [...new Set(sorted.map((e) => monthKey(e.start_datetime)))].sort();
+const events = sortByDate(await fetchEvents());
+const categories = categoriesOf(events);
+const months = monthsOf(events);
 
 const itemList = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
   name: 'Semua Acara di Jakarta',
-  itemListElement: sorted.map((e, i) => ({
+  numberOfItems: events.length,
+  itemListElement: events.map((e, i) => ({
     '@type': 'ListItem',
     position: i + 1,
     url: `https://adaacara.id/e/${e.slug}/`,
@@ -20,29 +22,41 @@ const itemList = {
 ---
 
 <BaseLayout
-  title="Semua Acara di Jakarta | AdaAcara"
-  description="Jadwal lengkap acara di Jakarta: konser, pameran, workshop, komunitas, kuliner, olahraga, dan teater. Diupdate setiap hari."
+  title={`Semua Acara di Jakarta (${events.length}) | AdaAcara`}
+  description={`Jadwal lengkap acara di Jakarta: konser, festival, pameran, kuliner, dan komunitas. ${events.length} acara terdaftar, diupdate setiap hari.`}
   canonical="/jakarta/"
   itemListJsonLd={itemList}
 >
   <div class="inner">
     <div class="page-head">
       <h1>Semua Acara di Jakarta</h1>
-      <p>{sorted.length} acara terdaftar. Browse per kategori atau per bulan.</p>
-      <div class="cat-pills" style="justify-content:flex-start">
-        {CATEGORIES.map((c) => {
-          const n = eventsInCategory(sorted, c.slug).length;
-          return <a href={`/jakarta/${c.slug}/`}>{c.emoji} {c.label} ({n})</a>;
-        })}
-      </div>
-      <div class="date-quick-nav" style="justify-content:flex-start">
-        {months.map((m) => <a href={`/jakarta/${m}/`}>{m}</a>)}
-      </div>
+      <p>{events.length} acara terdaftar. Browse per kategori atau per bulan.</p>
+      {categories.length > 0 && (
+        <div class="cat-pills" style="justify-content:flex-start">
+          {categories.map((c) => (
+            <a href={`/jakarta/${c.slug}/`}>{categoryEmoji(c.slug)} {c.label} ({c.count})</a>
+          ))}
+        </div>
+      )}
+      {months.length > 0 && (
+        <div class="date-quick-nav" style="justify-content:flex-start">
+          {months.map((m) => <a href={`/jakarta/${m}/`}>{monthLabel(m)}</a>)}
+        </div>
+      )}
     </div>
 
-    <h2 class="section-title">Jadwal Lengkap <span class="chip">{sorted.length} acara</span></h2>
-    <div class="event-grid">
-      {sorted.map((e) => <EventCard event={e} />)}
-    </div>
+    {events.length > 0 ? (
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <div class="event-grid">
+          {events.map((e) => <EventCard event={e} />)}
+        </div>
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">🎪</div>
+        <p>Belum ada acara terdaftar. Coba cek lagi sebentar lagi.</p>
+      </div>
+    )}
   </div>
 </BaseLayout>

@@ -12,6 +12,10 @@ const { title, description, canonical, image, eventJsonLd, itemListJsonLd } = As
 const site = 'https://adaacara.id';
 const defaultImage = '/images/og-default.png';
 
+// Nav kategori ikut data backend, biar link header/footer nggak pernah nunjuk kategori kosong (404).
+import { fetchEvents, categoriesOf } from '../lib/events';
+const navCategories = categoriesOf(await fetchEvents());
+
 // Only emit og:image/twitter:image when the file exists on disk (build-time check).
 import fs from 'node:fs';
 const pubExists = (p: string | undefined) => {
@@ -73,9 +77,7 @@ const url = canonical ? `${site}${canonical}` : site;
       <nav>
         <a href="/">Hari Ini</a>
         <a href="/jakarta/">Semua Acara</a>
-        <a href="/jakarta/konser/">Konser</a>
-        <a href="/jakarta/pameran/">Pameran</a>
-        <a href="/jakarta/workshop/">Workshop</a>
+        {navCategories.slice(0, 3).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
       </nav>
       <div class="header-right">
         <a href="/jakarta/" class="cta-link">Cari Acara</a>
@@ -98,11 +100,7 @@ const url = canonical ? `${site}${canonical}` : site;
       </div>
       <div class="footer-links">
         <a href="/jakarta/">Semua Acara</a>
-        <a href="/jakarta/konser/">Konser</a>
-        <a href="/jakarta/pameran/">Pameran</a>
-        <a href="/jakarta/workshop/">Workshop</a>
-        <a href="/jakarta/komunitas/">Komunitas</a>
-        <a href="/jakarta/kuliner/">Kuliner</a>
+        {navCategories.slice(0, 5).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
       </div>
       <div class="footer-note">
         <p>Data event dikumpulkan otomatis dari sumber publik. Cek info resmi penyelenggara sebelum datang.</p>
