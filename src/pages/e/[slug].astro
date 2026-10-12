@@ -7,6 +7,7 @@ import {
   categoryEmoji,
   categoryLabel,
   priceInfo,
+  metaDescription,
   isPast,
   formatFullDate,
   formatTime,
@@ -33,6 +34,17 @@ const past = isPast(event);
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
 const hasImage = Boolean(event.image);
+
+// Acara lain: utamakan yang sekategori, sisanya dari bulan yang sama. Buat internal link.
+const semua = await fetchEvents();
+const sekategori = semua.filter(
+  (e) => e.slug !== event.slug && event.category.length > 0 && e.category.some((c) => event.category.includes(c))
+);
+const sebulan = semua.filter(
+  (e) => e.slug !== event.slug && monthKey(e.start_datetime) === monthKey(event.start_datetime)
+);
+const acaraLain = [...new Map([...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
+const kapan = multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime);
 
 const eventJsonLd = {
   '@context': 'https://schema.org',
@@ -74,7 +86,7 @@ const eventJsonLd = {
 
 <BaseLayout
   title={`${event.title} - ${formatFullDate(event.start_datetime)} | AdaAcara`}
-  description={event.description.slice(0, 155) || `Info acara ${event.title} di ${event.city}: jadwal, lokasi, dan harga.`}
+  description={metaDescription(event)}
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}
   eventJsonLd={eventJsonLd}
@@ -107,7 +119,16 @@ const eventJsonLd = {
 
     <div class="event-detail-grid">
       <div class="event-desc">
-        {event.description && <p>{event.description}</p>}
+        {event.description
+          ? <p>{event.description}</p>
+          : (
+            <p class="thin-note">
+              Sumber data acara ini belum menyertakan deskripsi. Yang tercatat dari sumber publik:
+              <strong>{event.title}</strong> berlangsung {kapan} di {event.venue.name}, {event.city}.
+              Status harga: {price.label.toLowerCase()}.
+              {event.url ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
+            </p>
+          )}
         {event.organizer && <p>Diselenggarakan oleh <strong>{event.organizer}</strong>.</p>}
         {event.url && (
           <p>
@@ -164,5 +185,19 @@ const eventJsonLd = {
         </div>
       </aside>
     </div>
+
+    {acaraLain.length > 0 && (
+      <section class="related">
+        <h2>Acara lain yang mirip</h2>
+        <ul class="related-list">
+          {acaraLain.map((e) => (
+            <li>
+              <a href={`/e/${e.slug}/`}>{e.title}</a>
+              <span>{formatFullDate(e.start_datetime)} / {e.venue.name}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
   </div>
 </BaseLayout>

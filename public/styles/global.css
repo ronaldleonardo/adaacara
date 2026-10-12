@@ -398,6 +398,14 @@ a:hover { text-decoration: underline; }
   .hero { padding: 40px 0 30px; }
 }
 
+.related { margin-top: 28px; }
+.related h2 { font-size: 1.15rem; margin-bottom: 10px; }
+.related-list { list-style: none; padding: 0; margin: 0; }
+.related-list li { padding: 9px 0; border-bottom: 1px solid #f0e6dc; display: flex; flex-direction: column; gap: 2px; }
+.related-list a { font-weight: 600; }
+.related-list span { font-size: .82rem; color: #7a6a5c; }
+.thin-note { background: #fdf0e6; border: 1px solid #f5dcc4; border-radius: 10px; padding: 12px 14px; }
+
 /* ---------- Data backend: status & tanpa gambar ---------- */
 .cat-pills a.active {
   background: var(--accent);

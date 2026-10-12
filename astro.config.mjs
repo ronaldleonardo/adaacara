@@ -1,6 +1,8 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
+const buildStamp = new Date().toISOString();
+
 export default defineConfig({
   site: 'https://adaacara.id',
   compressHTML: true,
@@ -11,6 +13,8 @@ export default defineConfig({
       // biar Google nggak lihat dua versi URL yang sama.
       serialize(item) {
         if (!item.url.endsWith('/')) item.url += '/';
+        // lastmod = waktu build terakhir: sinyal kesegaran buat crawler.
+        item.lastmod = buildStamp;
         return item;
       },
     }),

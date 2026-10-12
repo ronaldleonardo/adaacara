@@ -253,6 +253,21 @@ export function priceLabel(event: EventItem): string {
   return priceInfo(event).label;
 }
 
+// Meta description: banyak event (terutama hasil scraping) deskripsinya kosong atau cuma
+// beberapa kata. Kalau dipakai apa adanya, meta description jadi tipis / kembar.
+// Jadi kalau kurang dari 70 karakter, disusun dari fakta event yang ada (nggak ngarang).
+export function metaDescription(event: EventItem): string {
+  const deskripsi = (event.description || '').trim();
+  if (deskripsi.length >= 70) return deskripsi.slice(0, 155);
+
+  const kapan = formatFullDate(event.start_datetime);
+  const lokasi = event.venue?.name ? `${event.venue.name}, ${event.city}` : event.city;
+  const harga = priceInfo(event).label;
+  const dibikin = `${event.title} di ${lokasi}. ${kapan}. ${harga}. Jadwal, lokasi, dan info tiket acara ini di Jakarta.`;
+  const gabung = deskripsi ? `${deskripsi} ${dibikin}` : dibikin;
+  return gabung.slice(0, 155);
+}
+
 export function isPast(event: EventItem, now: Date = new Date()): boolean {
   const end = new Date(event.end_datetime || event.start_datetime);
   return !isNaN(end.getTime()) && end.getTime() < now.getTime();

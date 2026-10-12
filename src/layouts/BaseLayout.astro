@@ -17,11 +17,16 @@ import { fetchEvents, categoriesOf } from '../lib/events';
 const navCategories = categoriesOf(await fetchEvents());
 
 // Only emit og:image/twitter:image when the file exists on disk (build-time check).
+// URL absolut (mis. gambar event dari sumber luar) dipakai langsung, nggak dicek ke folder public.
 import fs from 'node:fs';
 const pubExists = (p: string | undefined) => {
   try { return !!p && fs.existsSync(process.cwd() + '/public' + p); } catch { return false; }
 };
-const ogImagePath = pubExists(image) ? image : (pubExists(defaultImage) ? defaultImage : undefined);
+const isAbsolute = (p: string | undefined) => !!p && /^https?:\/\//i.test(p);
+const ogImagePath = isAbsolute(image)
+  ? image
+  : (pubExists(image) ? image : (pubExists(defaultImage) ? defaultImage : undefined));
+const ogImageUrl = ogImagePath && (isAbsolute(ogImagePath) ? ogImagePath : `${site}${ogImagePath}`);
 const url = canonical ? `${site}${canonical}` : site;
 ---
 
@@ -37,7 +42,7 @@ const url = canonical ? `${site}${canonical}` : site;
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={url} />
-  {ogImagePath && <meta property="og:image" content={`${site}${ogImagePath}`} />}
+  {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="id_ID" />
   <meta name="twitter:card" content="summary_large_image" />
