@@ -6,9 +6,10 @@ export interface Props {
   image?: string;
   eventJsonLd?: object;
   itemListJsonLd?: object;
+  breadcrumb?: { name: string; url?: string }[];
 }
 
-const { title, description, canonical, image, eventJsonLd, itemListJsonLd } = Astro.props;
+const { title, description, canonical, image, eventJsonLd, itemListJsonLd, breadcrumb } = Astro.props;
 const site = 'https://adaacara.id';
 const defaultImage = '/images/og-default.png';
 
@@ -56,6 +57,18 @@ const url = canonical ? `${site}${canonical}` : site;
   )}
   {itemListJsonLd && (
     <script type="application/ld+json" set:html={JSON.stringify(itemListJsonLd)} />
+  )}
+  {breadcrumb && breadcrumb.length > 1 && (
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: breadcrumb.map((b, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: b.name,
+        ...(b.url ? { item: `${site}${b.url}` } : {}),
+      })),
+    })} />
   )}
   <script type="application/ld+json" set:html={JSON.stringify({
     "@context": "https://schema.org",

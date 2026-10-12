@@ -32,6 +32,11 @@ const itemList = {
   description={`Daftar acara ${kategori.label.toLowerCase()} di Jakarta: jadwal, lokasi, dan harga. ${kategori.label} terbaru di Jakarta, diupdate setiap hari.`}
   canonical={`/jakarta/${kategori.slug}/`}
   itemListJsonLd={itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua Acara', url: '/jakarta/' },
+    { name: `Acara ${kategori.label}` },
+  ]}
 >
   <div class="inner">
     <div class="page-head">

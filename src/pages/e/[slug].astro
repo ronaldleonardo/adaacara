@@ -90,6 +90,12 @@ const eventJsonLd = {
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}
   eventJsonLd={eventJsonLd}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua Acara', url: '/jakarta/' },
+    ...(event.category.length > 0 ? [{ name: catLabel, url: `/jakarta/${catSlug}/` }] : []),
+    { name: event.title },
+  ]}
 >
   <div class="event-page">
     <div class="breadcrumb">

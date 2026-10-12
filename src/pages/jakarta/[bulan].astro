@@ -33,6 +33,11 @@ const itemList = {
   description={`Jadwal acara di Jakarta ${label}: konser, festival, pameran, dan komunitas. Ada ${events.length} acara terdaftar bulan ini.`}
   canonical={`/jakarta/${bulan}/`}
   itemListJsonLd={itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua Acara', url: '/jakarta/' },
+    { name: `Acara ${label}` },
+  ]}
 >
   <div class="inner">
     <div class="page-head">
