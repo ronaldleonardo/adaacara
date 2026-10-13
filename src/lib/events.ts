@@ -70,7 +70,9 @@ function toIso(value: unknown): string {
 function normalise(raw: any): EventItem | null {
   const slug = cleanText(raw?.slug);
   const start = toIso(raw?.start_datetime);
-  if (!slug || !start) return null; // event tanpa slug/tanggal nggak bisa dipakai buat routing & format
+  if (!slug || !start) return null;
+  // Atlas: jangan render event yang title/venue-nya kosong
+  if (!raw?.title || !raw?.venue?.name) return null;
 
   return {
     id: cleanText(raw?.id) || slug,
@@ -248,7 +250,7 @@ export function priceInfo(event: EventItem): { kind: PriceKind; label: string; n
   const max = event.price?.max ?? null;
 
   if (min === null && max === null) {
-    return { kind: 'unknown', label: 'Harga belum diumumkan', note: 'Cek link resmi penyelenggara' };
+    return { kind: 'unknown', label: 'Cek harga', note: 'Harga diumumkan penyelenggara' };
   }
   if (min === 0 && (max === null || max === 0)) {
     return { kind: 'free', label: 'Gratis', note: 'Tiket tidak dipungut biaya' };
