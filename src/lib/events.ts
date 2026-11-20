@@ -162,7 +162,10 @@ async function load(): Promise<EventItem[]> {
       for (const e of arr) if (e && typeof e.id === 'string' && !semua.has(e.id)) semua.set(e.id, e);
     };
 
-    const pertama = await ambilJson(API_URL);
+    // Atlas benerin cursor 20 Nov 11:37. ?limit=200 balikin semua event sekali jalan,
+    // jadi sharding per kota nggak perlu lagi. Kalau has_more balik true (regresi),
+    // blok di bawah masih jadi jaring pengaman.
+    const pertama = await ambilJson(denganParam({ limit: '200' }));
     tambah(pertama?.data || []);
 
     if (pertama?.has_more) {
