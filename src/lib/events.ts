@@ -311,7 +311,49 @@ async function load(): Promise<EventItem[]> {
     }
 
     const mentah = [...semua.values()];
-    const events = mentah.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
+    const dariApi = mentah.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
+
+    // Acara dari sumber resmi (public/data/extra-events.json). Promotor besar
+    // mengumumkan konser 2-3 bulan di depan, sementara agregator sering belum
+    // punya. Tanpa ini Januari-Maret kelihatan kosong padahal ada BIGBANG, ENHYPEN,
+    // LaLaLa, dan M2M.
+    const tambahan = (() => {
+      try {
+        const isi = fs.readFileSync(process.cwd() + '/public/data/extra-events.json', 'utf8');
+        const arr = JSON.parse(isi);
+        if (!Array.isArray(arr)) return [] as EventItem[];
+        return arr
+          .map((r: any) => normalise(r))
+          .filter((e: EventItem | null): e is EventItem => e !== null);
+      } catch {
+        return [] as EventItem[];
+      }
+    })();
+
+    // Jangan dobel kalau Atlas belakangan juga mengambil acara yang sama.
+    const kunci = (e: EventItem) =>
+      e.title.toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + e.start_datetime.slice(0, 10);
+    const sudahAda = new Set(dariApi.map(kunci));
+    const tambahanBaru = tambahan.filter((e) => !sudahAda.has(kunci(e)));
+    if (tambahanBaru.length) {
+      console.log(`[events] ${tambahanBaru.length} acara tambahan dari sumber resmi`);
+    }
+
+    const events = [...dariApi, ...tambahanBaru];
+
+    // Sampul tipografi untuk acara tanpa poster (dibuat scripts/adaacara_img.mjs).
+    let SAMPAUL: Record<string, string> = {};
+    try {
+      SAMPAUL = JSON.parse(fs.readFileSync(process.cwd() + '/public/data/gen-covers.json', 'utf8'));
+    } catch {
+      SAMPAUL = {};
+    }
+    for (const e of events) {
+      if (!e.image && SAMPAUL[e.slug]) {
+        e.image = SAMPAUL[e.slug];
+        e.imageLarge = SAMPAUL[e.slug];
+      }
+    }
     // Skor rendah bukan vonis "sampah". Kasus nyata: My Chemical Romance di Jakarta
     // dapat skor 0 cuma karena nggak ada gambarnya, padahal konser besar dan
     // datanya lengkap. Jadi yang dipakai itu kelengkapan data, bukan angkanya.

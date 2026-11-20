@@ -235,7 +235,9 @@ const eventJsonLd = {
     </div>
 
     {hasImage ? (
-      <img class="event-image" src={event.imageLarge} alt={event.title} loading="eager" decoding="async" />
+      <button type="button" class="event-image-btn" aria-label={`Perbesar gambar ${event.title}`}>
+        <img class="event-image" src={event.imageLarge} alt={event.title} loading="eager" decoding="async" />
+      </button>
     ) : (
       <div class="event-placeholder" aria-hidden="true">
         <span>{categoryEmoji(catSlug)}</span>
@@ -403,4 +405,56 @@ const eventJsonLd = {
       </section>
     )}
   </div>
+
+  <script>
+    // Lightbox poster: klik gambar -> besar, klik area gelap / tombol tutup / Esc -> keluar.
+    const pemicu = document.querySelector('.event-image');
+    if (pemicu) {
+      let overlay = null;
+      const buka = () => {
+        if (overlay) return;
+        overlay = document.createElement('div');
+        overlay.className = 'lb-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+
+        const besar = document.createElement('img');
+        besar.src = pemicu.getAttribute('src') || '';
+        besar.alt = pemicu.getAttribute('alt') || '';
+
+        const tombol = document.createElement('button');
+        tombol.type = 'button';
+        tombol.className = 'lb-tutup';
+        tombol.setAttribute('aria-label', 'Tutup gambar');
+        tombol.textContent = '×';
+
+        overlay.appendChild(besar);
+        overlay.appendChild(tombol);
+        document.body.appendChild(overlay);
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => overlay && overlay.classList.add('tampil'));
+
+        const tutup = () => {
+          if (!overlay) return;
+          overlay.remove();
+          overlay = null;
+          document.body.style.overflow = '';
+          document.removeEventListener('keydown', onKey);
+        };
+        const onKey = (e: KeyboardEvent) => {
+          if (e.key === 'Escape') tutup();
+        };
+        // Klik di mana saja selain gambarnya = keluar.
+        overlay.addEventListener('click', (e) => {
+          if (e.target !== besar) tutup();
+        });
+        document.addEventListener('keydown', onKey);
+      };
+      pemicu.closest('.event-image-btn')?.addEventListener('click', buka);
+      pemicu.addEventListener('click', (e) => {
+        // kalau tombol pembungkus tidak terpasang, tetap bisa dibuka
+        if (!(e.target as HTMLElement).closest('.event-image-btn')) buka();
+      });
+    }
+  </script>
 </BaseLayout>

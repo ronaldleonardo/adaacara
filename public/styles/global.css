@@ -687,3 +687,58 @@ a:hover { text-decoration: underline; }
   font-weight: 600;
 }
 .act-btn:hover { border-color: #e8501a; color: #e8501a; }
+
+/* Klik poster di halaman detail -> gambar besar. Klik di luar gambar atau Esc
+   buat keluar, persis kebiasaan orang di situs lain. */
+.event-image-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.event-image-btn:focus-visible {
+  outline: 3px solid var(--accent, #e8590c);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+.lb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 10, 9, .93);
+  cursor: zoom-out;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.lb-overlay[hidden] { display: none; }
+.lb-overlay.tampil { opacity: 1; }
+.lb-overlay img {
+  max-width: 96vw;
+  max-height: 92vh;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  cursor: default;
+}
+.lb-tutup {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lb-overlay img { touch-action: pinch-zoom; }
