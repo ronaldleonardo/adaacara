@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { fetchEvents, citiesOf } from '../../lib/events';
+
+// Halaman konfirmasi. Tipis menurut definisi (nggak ada isi yang dicari orang),
+// jadi noindex: halaman ini nggak masuk sitemap dan nggak minta diindeks Google.
+const kota = citiesOf(await fetchEvents(), 5).slice(0, 6);
+---
+
+<BaseLayout
+  title="Kiriman Diterima | AdaAcara"
+  description="Kiriman acara kamu sudah masuk antrean tinjauan AdaAcara. Biasanya selesai dalam 1x24 jam."
+  canonical="/kirim/terima-kasih/"
+  noindex
+>
+  <div class="inner kirim-wrap">
+    <div class="kirim-selesai">
+      <div class="kirim-selesai-ikon" aria-hidden="true">✅</div>
+      <h1>Kiriman kamu sudah masuk</h1>
+      <p>
+        Terima kasih. Acaranya masuk antrean tinjauan, bukan langsung tayang. Kami cek
+        tanggal, tempat, dan link tiketnya dulu, biasanya dalam 1x24 jam.
+      </p>
+      <p>
+        Kalau lolos, acaranya muncul di halaman kota dan ikut masuk feed kalender.
+        Kalau ada yang perlu diperbaiki, kami nggak bisa membalas lewat email, jadi
+        kirim ulang saja lewat formulir dengan judul yang sama.
+      </p>
+      <p class="kirim-selesai-aksi">
+        <a class="fk-submit" href="/jakarta/">Lihat acara Jakarta</a>
+        <a class="kirim-link" href="/kirim/">Kirim acara lain</a>
+      </p>
+      {kota.length > 0 && (
+        <p class="kirim-kecil">
+          Acara di kota lain:
+          {kota.map((k, i) => (
+            <>
+              {i > 0 && ' · '}
+              <a href={`/${k.slug}/`}>{k.nama}</a>
+            </>
+          ))}
+        </p>
+      )}
+    </div>
+  </div>
+</BaseLayout>
