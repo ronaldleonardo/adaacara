@@ -26,6 +26,7 @@ import {
   serpTitle,
   pageEvents,
 } from '../../lib/events';
+import { blokProsa } from '../../lib/prose';
 
 export async function getStaticPaths() {
   const events = await fetchEvents();
@@ -62,6 +63,30 @@ const catHref = catCanon && kategoriJakarta.has(catCanon) ? `/jakarta/${catCanon
 const bulanKey = monthKey(event.start_datetime);
 const bulanHref = bulanJakarta.has(bulanKey) ? `/jakarta/${bulanKey}/` : null;
 const past = isPast(event);
+
+// --- Alat bantu pengunjung: simpan satu acara, bagikan, cari lokasinya ---
+// Orang nggak mau subscribe seluruh feed cuma buat satu acara. Dan di Indonesia,
+// "bagikan" artinya WhatsApp, bukan tombol copy link.
+const keGcal = (d: string) =>
+  new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const gcalUrl = (() => {
+  const mulai = keGcal(event.start_datetime);
+  const selesai = event.end_datetime
+    ? keGcal(event.end_datetime)
+    : keGcal(new Date(new Date(event.start_datetime).getTime() + 2 * 3600 * 1000).toISOString());
+  const teks = encodeURIComponent(event.title);
+  const lokasi = encodeURIComponent([event.venue, event.address].filter(Boolean).join(', '));
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${teks}&dates=${mulai}/${selesai}&location=${lokasi}&ctz=Asia/Jakarta`;
+})();
+const namaVenue = event.venue?.name || '';
+// Sebagian data cuma menulis kota di kolom venue ("Jakarta"). Itu nggak menambah
+// informasi apa pun, jadi jangan ditampilkan sebagai lokasi.
+const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  [namaVenue, event.venue?.address, event.city].filter(Boolean).join(' '),
+)}`;
+const shareText = `${event.title} - ${formatFullDate(event.start_datetime)} di ${event.venue}. ${`https://adaacara.id/e/${event.slug}/`}`;
+const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
 // Kalau nggak, biarkan teks biasa - link mati lebih buruk daripada nggak ada link.
@@ -210,7 +235,7 @@ const eventJsonLd = {
     </div>
 
     {hasImage ? (
-      <img class="event-image" src={event.image} alt={event.title} loading="lazy" />
+      <img class="event-image" src={event.imageLarge} alt={event.title} loading="eager" decoding="async" />
     ) : (
       <div class="event-placeholder" aria-hidden="true">
         <span>{categoryEmoji(catSlug)}</span>
@@ -229,10 +254,11 @@ const eventJsonLd = {
       {past && <span class="b">Sudah lewat</span>}
     </div>
 
-    {event.image && (
-      <div class="event-hero">
-        <img src={event.image} alt={event.title} loading="eager" decoding="async" width="1200" height="500" />
-      </div>
+    {venueBerguna && (
+      <p class="loc-line">
+        📍 <a href={mapsUrl} target="_blank" rel="noopener">{namaVenue}</a>
+        {event.venue?.address ? <span class="loc-addr"> · {event.venue.address}</span> : null}
+      </p>
     )}
 
     {event.url && !past && (
@@ -244,10 +270,24 @@ const eventJsonLd = {
       </div>
     )}
 
+    {!past && (
+      <div class="event-actions">
+        <a class="act-btn" href={gcalUrl} target="_blank" rel="noopener">🗓 Simpan ke kalender</a>
+        <a class="act-btn" href={waUrl} target="_blank" rel="noopener">💬 Bagikan ke WhatsApp</a>
+      </div>
+    )}
+
     <div class="event-detail-grid">
       <div class="event-desc">
-        {descParas.length > 0
-          ? descParas.map((par) => <p>{par}</p>)
+        {blokProsa(event.description).length > 0
+          ? blokProsa(event.description).map((b) =>
+              b.tipe === 'h' ? <h3>{b.teks}</h3>
+              : b.tipe === 'li' ? <p class="butir">• {b.teks}</p>
+              : b.tipe === 'hr' ? <hr class="desc-hr" />
+              : b.tipe === 'tag' ? <p class="tag-baris">{b.teks}</p>
+              : b.tipe === 'info' ? <p class="info-baris">{b.teks.split('\n').map((baris, i) => (<>{i > 0 && <br />}{baris}</>))}</p>
+              : <p>{b.teks}</p>,
+            )
           : (
             <p class="thin-note">
               Sumber data acara ini belum menyertakan deskripsi. Yang tercatat dari sumber publik:

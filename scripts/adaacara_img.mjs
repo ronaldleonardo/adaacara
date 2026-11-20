@@ -1,7 +1,11 @@
 // Kecilkan poster acara jadi WebP lokal, sekali, lalu di-cache.
 // Alasan: poster asli dari CDN sumber rata-rata 240-330 KB. Satu homepage
 // bisa 8-13 MB, nggak masuk akal buat kuota HP di Indonesia.
-// Hasil: /img/ev/<hash>.webp (~40 KB), plus peta url -> path di img-map.json.
+//
+// Dua ukuran, karena satu ukuran nggak cukup:
+//   - <hash>.webp     640px  -> kartu di daftar (ringan)
+//   - <hash>-lg.webp  1200px -> gambar besar di halaman detail (tajam)
+// Dulu cuma 640px dan dipakai juga buat gambar besar: di HP kelihatan pecah.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -11,8 +15,11 @@ const SITE = '/root/adaacara';
 const API = 'http://192.168.18.4:8100/v1/events?limit=200';
 const OUT_DIR = path.join(SITE, 'public/img/ev');
 const MAP_FILE = path.join(SITE, 'public/data/img-map.json');
-const MAX_W = 640;
-const QUALITY = 72;
+
+const SIZES = [
+  { suffix: '', width: 640, quality: 72 },
+  { suffix: '-lg', width: 1200, quality: 76 },
+];
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(path.dirname(MAP_FILE), { recursive: true });
@@ -39,13 +46,14 @@ let baru = 0;
 let dilewati = 0;
 let gagal = 0;
 
+const ada = (p) => fs.existsSync(p) && fs.statSync(p).size > 1000;
+
 for (const url of urls) {
   const hash = crypto.createHash('sha1').update(url).digest('hex').slice(0, 16);
-  const rel = `/img/ev/${hash}.webp`;
-  const outPath = path.join(OUT_DIR, `${hash}.webp`);
-  map[url] = rel;
+  const entri = { thumb: `/img/ev/${hash}.webp`, large: `/img/ev/${hash}-lg.webp` };
 
-  if (fs.existsSync(outPath) && fs.statSync(outPath).size > 1000) {
+  if (ada(path.join(OUT_DIR, `${hash}.webp`)) && ada(path.join(OUT_DIR, `${hash}-lg.webp`))) {
+    map[url] = entri;
     dilewati += 1;
     continue;
   }
@@ -57,11 +65,14 @@ for (const url of urls) {
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const buf = Buffer.from(await r.arrayBuffer());
-    await sharp(buf)
-      .rotate()
-      .resize({ width: MAX_W, withoutEnlargement: true })
-      .webp({ quality: QUALITY })
-      .toFile(outPath);
+    for (const s of SIZES) {
+      await sharp(buf)
+        .rotate()
+        .resize({ width: s.width, withoutEnlargement: true })
+        .webp({ quality: s.quality })
+        .toFile(path.join(OUT_DIR, `${hash}${s.suffix}.webp`));
+    }
+    map[url] = entri;
     baru += 1;
   } catch (e) {
     gagal += 1;

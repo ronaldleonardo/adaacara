@@ -25,7 +25,7 @@ import fs from 'node:fs';
 
 // Peta poster asli -> WebP lokal hasil scripts/adaacara_img.mjs.
 // Dibaca sekali saat build; kalau file belum ada, jatuh ke URL asli.
-let IMG_MAP: Record<string, string> = {};
+let IMG_MAP: Record<string, string | { thumb?: string; large?: string }> = {};
 try {
   // process.cwd() = root proyek saat build. import.meta.url berubah setelah
   // Vite bundle, jadi jangan dipakai buat baca file di folder public.
@@ -42,7 +42,8 @@ export interface EventItem {
   title: string;
   description: string;
   url: string;
-  image: string;
+  image: string; // versi kartu (640px)
+  imageLarge: string; // versi halaman detail (1200px)
   start_datetime: string;
   end_datetime: string;
   city: string;
@@ -81,6 +82,22 @@ const API_BASE = (env.ADAACARA_API_BASE || 'http://192.168.18.4:8100').replace(/
 export const API_URL = `${API_BASE}/v1/events`;
 
 // Backend sesekali nulis em dash. Di situs ini em dash dilarang, jadi dibersihin di render.
+// Sama seperti cleanText, tapi baris baru DIPERTAHANKAN.
+// Deskripsi sumber biasanya sudah terstruktur (judul, tanggal, alamat, butir);
+// kalau semua baris diratakan jadi satu, informasinya hilang dan teksnya jadi
+// satu paragraf panjang yang nggak kebaca.
+function cleanBlock(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/\r/g, '')
+    .replace(/[\u00a0]/g, ' ')
+    .split('\n')
+    .map((b) => b.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function cleanText(value: unknown): string {
   if (typeof value !== 'string') return '';
   return value
@@ -129,12 +146,20 @@ function normalise(raw: any): EventItem | null {
     id: cleanText(raw?.id) || slug,
     slug,
     title: cleanTitle(cleanText(raw?.title) || slug),
-    description: cleanText(raw?.description),
+    description: cleanBlock(raw?.description),
     url: typeof raw?.url === 'string' ? raw.url.trim() : '',
     image: (() => {
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
       // Versi lokal 640px jauh lebih ringan (25 KB vs 240 KB).
-      return IMG_MAP[asli] || asli;
+      const peta = IMG_MAP[asli];
+      return typeof peta === 'string' ? peta : peta?.thumb || asli;
+    })(),
+    // Versi 1200px khusus halaman detail. Kalau peta belum punya, pakai yang ada.
+    imageLarge: (() => {
+      const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
+      const peta = IMG_MAP[asli];
+      if (typeof peta === 'string') return peta;
+      return peta?.large || peta?.thumb || asli;
     })(),
     start_datetime: start,
     end_datetime: toIso(raw?.end_datetime) || start,

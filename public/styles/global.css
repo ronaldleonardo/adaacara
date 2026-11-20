@@ -614,3 +614,76 @@ a:hover { text-decoration: underline; }
   /* label filter harga jangan pecah dua baris; biar ikut geser satu baris */
   .price-filter > span, .price-filter > label { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* ---------- Deskripsi acara: heading, butir, jarak ---------- */
+.event-desc h3 {
+  font-size: 1.02rem;
+  margin: 22px 0 8px;
+  color: var(--ink);
+}
+.event-desc h3:first-child { margin-top: 0; }
+.event-desc p { margin: 0 0 12px; line-height: 1.65; }
+.event-desc p.butir {
+  margin: 0 0 7px;
+  padding-left: 2px;
+  text-indent: -12px;
+  padding-left: 14px;
+}
+.event-desc hr.desc-hr {
+  border: 0;
+  border-top: 1px solid #eee2d8;
+  margin: 20px 0;
+}
+.event-desc p.tag-baris {
+  margin-top: 16px;
+  font-size: .88rem;
+  color: var(--ink-soft);
+}
+/* Satu gambar saja di halaman detail; jangan dipaksa full-bleed. */
+.event-image {
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  background: #fdf0e6;
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+  display: block;
+}
+
+.event-desc p.info-baris {
+  background: #fdf7f2;
+  border-left: 3px solid #e8501a;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin: 0 0 16px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+/* ---------- Baris lokasi + tombol bantu di halaman detail ---------- */
+.loc-line {
+  margin: 6px 0 14px;
+  font-size: .95rem;
+  color: var(--ink-soft);
+}
+.loc-line a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.loc-addr { color: var(--ink-soft); }
+
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 22px;
+}
+.act-btn {
+  display: inline-block;
+  padding: 10px 14px;
+  border: 1px solid #e2d6c9;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.act-btn:hover { border-color: #e8501a; color: #e8501a; }
