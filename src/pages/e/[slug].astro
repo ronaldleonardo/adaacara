@@ -35,15 +35,25 @@ const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== e
 const site = 'https://adaacara.id';
 const hasImage = Boolean(event.image);
 
-// Acara lain: utamakan yang sekategori, sisanya dari bulan yang sama. Buat internal link.
+// Field baru dari backend Atlas (semua nullable, jadi harus tahan null).
+const qs = typeof event.quality_score === 'number' ? event.quality_score : null;
+const evStatus = typeof event.status === 'string' ? event.status : null;
+const endMs = new Date(event.end_datetime || event.start_datetime).getTime();
+const daysPast = isNaN(endMs) ? 0 : (Date.now() - endMs) / 86400000;
+// noindex kalau: dibatalkan, kualitas <60, atau lewat >30 hari.
+// Halaman tetap 200 biar link lama nggak mati, cuma dilepas dari indeks.
+const noindex = evStatus === 'cancelled' || (qs !== null && qs < 60) || (past && daysPast > 30);
+
+// Acara lain: venue sama didahulukan, lalu kategori, lalu bulan yang sama. Ini internal link.
 const semua = await fetchEvents();
+const sevenue = semua.filter((e) => e.slug !== event.slug && event.venue.name && e.venue.name === event.venue.name);
 const sekategori = semua.filter(
   (e) => e.slug !== event.slug && event.category.length > 0 && e.category.some((c) => event.category.includes(c))
 );
 const sebulan = semua.filter(
   (e) => e.slug !== event.slug && monthKey(e.start_datetime) === monthKey(event.start_datetime)
 );
-const acaraLain = [...new Map([...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
+const acaraLain = [...new Map([...sevenue, ...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
 const kapan = multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime);
 
 const eventJsonLd = {
@@ -53,7 +63,12 @@ const eventJsonLd = {
   description: event.description,
   startDate: event.start_datetime,
   endDate: event.end_datetime || event.start_datetime,
-  eventStatus: 'https://schema.org/EventScheduled',
+  eventStatus:
+    evStatus === 'cancelled'
+      ? 'https://schema.org/EventCancelled'
+      : evStatus === 'postponed'
+        ? 'https://schema.org/EventPostponed'
+        : 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   location: {
     '@type': 'Place',
@@ -77,6 +92,7 @@ const eventJsonLd = {
             price: event.price.min,
             priceCurrency: event.price.currency,
             availability: past ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+            validFrom: event.updated_at || event.start_datetime,
             url: event.url || `${site}/e/${event.slug}/`,
           },
         }
@@ -89,7 +105,8 @@ const eventJsonLd = {
   description={metaDescription(event)}
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}
-  eventJsonLd={eventJsonLd}
+  noindex={noindex}
+  eventJsonLd={noindex ? undefined : eventJsonLd}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
     { name: 'Semua Acara', url: '/jakarta/' },
