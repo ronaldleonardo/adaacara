@@ -51,16 +51,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
   </section>
 
   <div class="inner">
-    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:#fff7f2;border:1px solid #ffd9c7;border-radius:14px;padding:18px 20px;margin:18px 0 28px">
-      <div style="flex:1 1 320px">
-        <strong style="display:block;font-size:1.02rem;margin-bottom:4px">Biar nggak ketinggalan: langganan kalender</strong>
-        <p style="margin:0;font-size:.92rem;color:#5a5a5a;line-height:1.5">Semua acara di halaman ini bisa masuk ke Google Calendar atau Apple Calendar. Sekali klik, nggak perlu buka situs lagi tiap ada acara baru.</p>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fadaacara.id%2Fkalender.ics" target="_blank" rel="noopener" style="background:#e8501a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem">Langganan Google Calendar</a>
-        <a href="/kalender.ics" style="border:1px solid #e8501a;color:#e8501a;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem">Download .ics</a>
-      </div>
-    </div>
+    
     {events.length === 0 ? (
       <div class="empty">
         <div class="big">🎪</div>
@@ -100,6 +91,20 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             )}
           </>
         )}
+
+        {/* Langganan kalender sengaja ditaruh SETELAH daftar acara.
+            Dulu di atas: di HP blok ini makan ~35% layar pertama, jadi pengunjung
+            belum lihat satu acara pun tapi sudah disuruh subscribe. */}
+        <div class="cal-banner">
+          <div class="cal-banner-text">
+            <strong>Biar nggak ketinggalan</strong>
+            <p>Semua acara di halaman ini bisa masuk ke Google Calendar atau Apple Calendar. Sekali klik, nggak perlu buka situs lagi.</p>
+          </div>
+          <div class="cal-banner-actions">
+            <a class="cal-btn-primary" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fadaacara.id%2Fkalender.ics" target="_blank" rel="noopener">Langganan Google Calendar</a>
+            <a class="cal-btn-ghost" href="/kalender.ics">Download .ics</a>
+          </div>
+        </div>
 
         {past.length > 0 && (
           <>

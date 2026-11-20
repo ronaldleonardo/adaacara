@@ -578,3 +578,39 @@ a:hover { text-decoration: underline; }
   font-size: 0.95rem;
 }
 .more-link a { color: var(--orange, #e2673a); font-weight: 600; }
+
+/* ---------- Banner langganan kalender (dipindah ke bawah daftar acara) ---------- */
+.cal-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff7f2;
+  border: 1px solid #ffd9c7;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 28px 0 8px;
+}
+.cal-banner-text { flex: 1 1 300px; }
+.cal-banner-text strong { display: block; font-size: 1rem; margin-bottom: 3px; }
+.cal-banner-text p { margin: 0; font-size: .9rem; color: #5a5a5a; line-height: 1.5; }
+.cal-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cal-btn-primary,
+.cal-btn-ghost {
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+.cal-btn-primary { background: #e8501a; color: #fff; }
+.cal-btn-ghost { border: 1px solid #e8501a; color: #e8501a; }
+@media (max-width: 640px) {
+  .cal-banner { padding: 14px; }
+  .cal-banner-actions { width: 100%; }
+  .cal-btn-primary, .cal-btn-ghost { flex: 1 1 auto; text-align: center; padding: 11px 12px; }
+  /* label filter harga jangan pecah dua baris; biar ikut geser satu baris */
+  .price-filter > span, .price-filter > label { flex: 0 0 auto; white-space: nowrap; }
+}
