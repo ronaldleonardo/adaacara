@@ -1,9 +1,9 @@
 ---
 import DateHub from '../../components/DateHub.astro';
-import { fetchEvents, isPast, jakartaEvents } from '../../lib/events';
+import { fetchEvents, isPast, jakartaShows } from '../../lib/events';
 import { dayRange, eventsInRange, fmtLong, fmtShort } from '../../lib/dates';
 
-const events = jakartaEvents(await fetchEvents());
+const events = jakartaShows(await fetchEvents());
 const { start, end } = dayRange(1);
 const besok = eventsInRange(events, start, end).filter((e) => !isPast(e));
 const tanggal = fmtLong(start);

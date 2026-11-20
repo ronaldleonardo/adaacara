@@ -48,6 +48,9 @@ export interface EventItem {
   first_seen_at: string;
   last_seen_at: string;
   dedupe_key: string;
+  // Diisi di frontend, bukan dari backend: jumlah jadwal untuk pementasan yang sama
+  // (Show 1..4 dari sumber yang sama).
+  show_count?: number;
 }
 
 export interface CategoryMeta {
@@ -77,6 +80,22 @@ function toIso(value: unknown): string {
   return isNaN(d.getTime()) ? '' : s;
 }
 
+// Judul dari sumber masih mentah: "SHREK JR. [Show 2 - Fri, 20 Nov 2026, 5 PM]".
+// Tanggal dan jam sudah kita tampilkan sendiri dalam format Indonesia, jadi
+// bagian itu dibuang. Kalau dibiarkan, judulnya dobel info, campur bahasa, dan
+// jadi H1 + title tag yang jelek di hasil pencarian.
+export function cleanTitle(judul: string): string {
+  let t = judul;
+  t = t.replace(/[\[(]([^\])]*)[\])]/g, (m, isi) =>
+    /(\d|\bshow\b|\bday\b|\bpm\b|\bam\b|\bwib\b)/i.test(isi) ? ' ' : m,
+  );
+  t = t.replace(/\s*[-–—|]\s*show\s*\d+.*$/i, '');
+  t = t.replace(/\s*[-–—|]\s*(hari|day)\s*\d+.*$/i, '');
+  t = t.replace(/\s+/g, ' ').trim();
+  t = t.replace(/[\s,;:.\-–—|]+$/, '');
+  return t.length >= 3 ? t : judul.trim();
+}
+
 function normalise(raw: any): EventItem | null {
   // Atlas pernah ngirim slug dengan spasi ("sekadar-bandar lampung-..."), itu jadi
   // URL %20 yang nggak valid dan nggak bisa di-canonical-kan. Paksa format URL.
@@ -93,7 +112,7 @@ function normalise(raw: any): EventItem | null {
   return {
     id: cleanText(raw?.id) || slug,
     slug,
-    title: cleanText(raw?.title) || slug,
+    title: cleanTitle(cleanText(raw?.title) || slug),
     description: cleanText(raw?.description),
     url: typeof raw?.url === 'string' ? raw.url.trim() : '',
     image: typeof raw?.image === 'string' ? raw.image.trim() : '',
@@ -222,6 +241,32 @@ export function sortByDate(events: EventItem[]): EventItem[] {
   return [...events].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
 }
 
+// Satu pementasan sering dipecah sumber jadi beberapa baris (Show 1..4). Di daftar,
+// orang cukup lihat sekali - jadwal lain muncul di halaman detail. Tanpa ini,
+// homepage keisi tiga kartu yang isinya sama dan kelihatan seperti situs mesin.
+export function showKey(e: EventItem): string {
+  return `${(e.title || '').toLowerCase()}|${(e.venue?.name || '').toLowerCase()}`;
+}
+
+export function collapseShows(events: EventItem[]): EventItem[] {
+  const pilih = new Map<string, EventItem>();
+  const jumlah = new Map<string, number>();
+  for (const e of events) {
+    const k = showKey(e);
+    jumlah.set(k, (jumlah.get(k) || 0) + 1);
+    const ada = pilih.get(k);
+    if (!ada || e.start_datetime < ada.start_datetime) pilih.set(k, e);
+  }
+  return [...pilih.values()].map((e) => ({ ...e, show_count: jumlah.get(showKey(e)) || 1 }));
+}
+
+export function siblingShows(events: EventItem[], event: EventItem): EventItem[] {
+  const k = showKey(event);
+  return events
+    .filter((e) => e.slug !== event.slug && showKey(e) === k)
+    .sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
+}
+
 // Backend sekarang 8+ kota. Situs ini struktur URL-nya Jakarta, jadi semua halaman
 // listing wajib disaring. "Jakarta Barat"/"Jakarta Selatan" tetap dihitung Jakarta.
 export function isJakartaCity(city: string): boolean {
@@ -230,6 +275,11 @@ export function isJakartaCity(city: string): boolean {
 
 export function jakartaEvents(events: EventItem[]): EventItem[] {
   return events.filter((e) => isJakartaCity(e.city));
+}
+
+// Versi untuk halaman daftar: satu pementasan = satu kartu.
+export function jakartaShows(events: EventItem[]): EventItem[] {
+  return collapseShows(jakartaEvents(events));
 }
 
 export function slugifyCity(nama: string): string {

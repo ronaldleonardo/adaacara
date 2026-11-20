@@ -469,3 +469,61 @@ a:hover { text-decoration: underline; }
 @media (max-width: 860px) {
   .event-placeholder { height: 110px; font-size: 2.2rem; }
 }
+
+/* ---------- CTA tiket ---------- */
+.ticket-cta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 22px 0 6px;
+}
+.btn-ticket {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.02rem;
+  padding: 14px 26px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  transition: transform 0.12s, box-shadow 0.12s;
+  box-shadow: 0 6px 18px rgba(196, 92, 38, 0.22);
+}
+.btn-ticket:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 22px rgba(196, 92, 38, 0.3);
+}
+.cta-note {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  max-width: 320px;
+  line-height: 1.45;
+}
+
+/* ---------- Mobile: filter jadi satu baris geser ---------- */
+@media (max-width: 860px) {
+  .cat-pills,
+  .date-quick-nav,
+  .price-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin: 14px 0 4px;
+  }
+  .cat-pills::-webkit-scrollbar,
+  .date-quick-nav::-webkit-scrollbar,
+  .price-filter::-webkit-scrollbar { display: none; }
+  .cat-pills a,
+  .date-quick-nav a,
+  .price-filter .pf-btn { flex: 0 0 auto; white-space: nowrap; }
+  /* Di HP, 7 baris filter + kotak kalender bikin acara pertama nggak kelihatan
+     sama sekali. Rapatkan hero supaya kartu pertama masuk layar. */
+  .hero { padding: 28px 0 18px; }
+  .hero .sub { margin-bottom: 10px; }
+  .btn-ticket { width: 100%; text-align: center; padding: 15px 20px; }
+  .cta-note { max-width: none; }
+}

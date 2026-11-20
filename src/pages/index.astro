@@ -2,10 +2,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventCard from '../components/EventCard.astro';
 import PriceFilter from '../components/PriceFilter.astro';
-import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji, jakartaEvents, citiesOf, isJakartaCity } from '../lib/events';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji, jakartaShows, citiesOf, isJakartaCity } from '../lib/events';
 
 const semua = await fetchEvents();
-const events = sortByDate(jakartaEvents(semua));
+const events = sortByDate(jakartaShows(semua));
 // Kota lain yang punya cukup acara. Jakarta nggak masuk daftar ini karena punya hub sendiri.
 const kotaLain = citiesOf(semua, 5).filter((c) => !isJakartaCity(c.nama));
 const upcoming = events.filter((e) => !isPast(e));

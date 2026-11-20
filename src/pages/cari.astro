@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Cari Acara Jakarta — AdaAcara"
+  description="Cari acara di Jakarta berdasarkan nama acara, tempat, atau kategori. Konser, festival, pameran, teater, workshop."
+>
+  <div class="inner search-wrap">
+    <h1 class="search-h1">Mau cari apa?</h1>
+    <p class="search-sub">Nama acara, nama tempat, atau kategori. Contoh: jazz, Kemang, pameran.</p>
+
+    <input
+      id="q"
+      type="search"
+      class="search-input"
+      placeholder="Ketik di sini…"
+      autocomplete="off"
+      autofocus
+      aria-label="Cari acara"
+    />
+    <p class="search-count" id="count" aria-live="polite"></p>
+    <ul class="search-results" id="hasil"></ul>
+    <noscript><p class="search-sub">Pencarian butuh JavaScript. Semua acara tetap bisa dilihat di <a href="/jakarta/">/jakarta/</a>.</p></noscript>
+  </div>
+</BaseLayout>
+
+<script>
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const input = document.getElementById('q');
+  const list = document.getElementById('hasil');
+  const count = document.getElementById('count');
+  let semua = [];
+
+  function tgl(iso) {
+    const d = new Date(iso);
+    return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  function render(rows, kata) {
+    if (!list) return;
+    if (count) {
+      count.textContent = kata
+        ? `${rows.length} acara cocok dengan "${kata}"`
+        : `${rows.length} acara mendatang`;
+    }
+    list.innerHTML = rows
+      .slice(0, 40)
+      .map((e) => {
+        const judul = e.t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        return `<li><a href="/e/${e.s}/">
+          <span class="sr-date">${tgl(e.d)}</span>
+          <span class="sr-body">
+            <strong>${judul}</strong>
+            <span>${e.v}${e.c && e.c !== 'Jakarta' ? ' · ' + e.c : ''}</span>
+          </span>
+          <span class="sr-price">${e.p}</span>
+        </a></li>`;
+      })
+      .join('');
+  }
+
+  function cari(kata: string) {
+    const q = kata.trim().toLowerCase();
+    if (!q) return render(semua, '');
+    const bagian = q.split(/\s+/);
+    const hasil = semua.filter((e) => {
+      const isi = `${e.t} ${e.v} ${e.c} ${e.k}`.toLowerCase();
+      return bagian.every((b) => isi.includes(b));
+    });
+    render(hasil, q);
+  }
+
+  fetch('/data/events.json')
+    .then((r) => r.json())
+    .then((rows) => {
+      semua = rows;
+      render(semua, '');
+      const dariUrl = new URLSearchParams(location.search).get('q');
+      if (dariUrl) {
+        if (input) input.value = dariUrl;
+        cari(dariUrl);
+      }
+    })
+    .catch(() => {
+      if (count) count.textContent = 'Gagal memuat daftar acara. Coba muat ulang.';
+    });
+
+  input?.addEventListener('input', () => cari(input.value));
+</script>
+
+<style is:global>
+  .search-wrap { max-width: 760px; padding: 40px 20px 80px; }
+  .search-h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0 0 8px; }
+  .search-sub { color: var(--ink-soft); margin: 0 0 22px; }
+  .search-input {
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 1.1rem;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+  .search-count { color: var(--ink-soft); font-size: 0.9rem; margin: 14px 2px; }
+  .search-results { list-style: none; padding: 0; margin: 0; }
+  .search-results li { border-bottom: 1px solid var(--line); }
+  .search-results a {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    padding: 14px 4px;
+    color: var(--ink);
+  }
+  .search-results a:hover { background: #fffaf5; }
+  .sr-date { flex: 0 0 96px; font-size: 0.85rem; color: var(--accent); font-weight: 700; }
+  .sr-body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .sr-body span { font-size: 0.86rem; color: var(--ink-soft); }
+  .sr-price { flex: 0 0 auto; font-size: 0.86rem; color: var(--ink-soft); }
+  @media (max-width: 520px) {
+    .search-results a { flex-wrap: wrap; gap: 4px 12px; }
+    .sr-date { flex: 0 0 auto; }
+    .sr-price { margin-left: 96px; }
+  }
+</style>

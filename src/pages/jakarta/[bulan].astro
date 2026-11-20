@@ -1,16 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, eventsInMonth, monthKey, monthLabel, monthsOf, sortByDate, jakartaEvents } from '../../lib/events';
+import { fetchEvents, eventsInMonth, monthKey, monthLabel, monthsOf, sortByDate, jakartaShows } from '../../lib/events';
 
 export async function getStaticPaths() {
   // Bulan diambil dari data backend, jadi tiap bulan yang ada acaranya dapat halaman sendiri.
-  const months = monthsOf(jakartaEvents(await fetchEvents()));
+  const months = monthsOf(jakartaShows(await fetchEvents()));
   return months.map((m) => ({ params: { bulan: m } }));
 }
 
 const { bulan } = Astro.params;
-const all = jakartaEvents(await fetchEvents());
+const all = jakartaShows(await fetchEvents());
 const events = sortByDate(eventsInMonth(all, bulan));
 const label = monthLabel(bulan);
 
