@@ -91,6 +91,9 @@ function cleanBlock(value: unknown): string {
   return value
     .replace(/\r/g, '')
     .replace(/[\u00a0]/g, ' ')
+    // Em dash / en dash dilarang di situs ini, termasuk yang datang dari deskripsi
+    // mentah backend. Diganti strip spasi, sama seperti cleanText.
+    .replace(/\s*[\u2014\u2013]\s*/g, ' - ')
     .split('\n')
     .map((b) => b.replace(/[ \t]+/g, ' ').trim())
     .join('\n')
