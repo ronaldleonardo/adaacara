@@ -56,6 +56,28 @@ const catLabel = catRaw ? categoryLabel(catRaw) : 'Semua Acara';
 // /jakarta/2027-03/. Sekarang tautan cuma dibuat kalau path-nya benar-benar dibangun.
 const semuaEvents = await fetchEvents();
 const jakartaAll = jakartaShows(semuaEvents);
+
+// Dua halaman event bisa keluar dengan title tag identik kalau satu pementasan
+// dipecah jadi beberapa tanggal dengan judul sumber yang sama (BIGBANG 16 & 17
+// Jan 2027). Hanya kasus kembar itu yang diberi tanggal ringkas; halaman lain
+// dibiarkan apa adanya supaya title yang sudah terindeks tidak ikut berubah.
+const kunciJudul = (s?: string) =>
+  (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+const judulKembar = semuaEvents.some(
+  (e) =>
+    e.id !== event.id &&
+    kunciJudul(e.title) === kunciJudul(event.title) &&
+    kunciJudul(e.city) === kunciJudul(event.city)
+);
+const tanggalRingkas = judulKembar
+  ? new Date(event.start_datetime).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Jakarta',
+    })
+  : undefined;
+
 const kategoriJakarta = new Set(categoriesOf(jakartaAll).map((c) => c.slug));
 const bulanJakarta = new Set(monthsOf(jakartaAll));
 
@@ -212,6 +234,7 @@ const eventJsonLd = {
       minute: '2-digit',
       timeZone: 'Asia/Jakarta',
     }),
+    tanggalRingkas,
   )}
   description={metaDescription(event)}
   canonical={`/e/${event.slug}/`}

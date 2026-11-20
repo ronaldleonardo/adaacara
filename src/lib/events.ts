@@ -400,26 +400,55 @@ export function fetchEvents(): Promise<EventItem[]> {
 // Judul untuk tab browser + hasil Google. Tanggal sengaja tidak dimasukkan:
 // di SERP cuma ada ~60 karakter, dan tanggal sudah tampil di halaman.
 // Prioritas: nama acara dulu, lalu kota, brand paling akhir kalau masih muat.
-export function serpTitle(nama: string, kota?: string, tanggal?: string): string {
+// Pengecualian: kalau satu pementasan punya beberapa jadwal dan judul sumbernya
+// sama persis, dua halaman jadi punya title tag identik (BIGBANG 16 & 17 Jan).
+// Dalam kasus itu pemanggil mengirim tanggalPendek ("16 Jan 2027") dan tanggal
+// itu WAJIB ikut, walau nama acaranya harus dipotong.
+export function serpTitle(
+  nama: string,
+  kota?: string,
+  tanggal?: string,
+  tanggalPendek?: string
+): string {
   const bersih = cleanText(nama).replace(/\s+/g, ' ').trim();
   const kotaBersih = cleanText(kota || '').replace(/\s+/g, ' ').trim();
   const dasar = kotaBersih ? `${bersih} di ${kotaBersih}` : bersih;
   const tgl = (tanggal || '').trim();
+  const tglRingkas = (tanggalPendek || '').trim();
   // Tanggal pendek dipakai lebih dulu: satu acara bisa punya beberapa jadwal,
   // dan tanpa tanggal judulnya jadi kembar persis di mata Google.
   const kandidat = [
     tgl ? `${dasar} · ${tgl}` : '',
+    tglRingkas ? `${dasar} · ${tglRingkas}` : '',
     `${dasar} | AdaAcara`,
-    dasar,
-    bersih,
   ].filter(Boolean);
   for (const k of kandidat) {
     if (k.length <= 60) return k;
   }
-  const potong = dasar
-    .slice(0, 57)
-    .replace(/\s+\S*$/, '')
-    .replace(/[\s,;:\-–—|]+$/, '');
+
+  // Ujung nama yang menggantung ("... TOUR IN", "di") dibuang setelah dipotong.
+  const rapikan = (s: string) =>
+    s
+      .replace(/[\s,;:\-–—|·]+$/, '')
+      .replace(/\s+(di|in|at|on|for|the|of|and|&|x|ke|dan)$/i, '')
+      .replace(/[\s,;:\-–—|·&]+$/, '');
+
+  if (tglRingkas) {
+    const akhiran = ` · ${tglRingkas}`;
+    // Buang dulu "di Kota" kalau nama acaranya sudah menyebut kotanya
+    // ("BIGBANG ... IN JAKARTA di Jakarta" dobel dan memakan 11 karakter).
+    const tanpaKota =
+      kotaBersih && bersih.toLowerCase().includes(kotaBersih.toLowerCase()) ? bersih : dasar;
+    for (const t of [tanpaKota, dasar]) {
+      if ((t + akhiran).length <= 60) return `${t}${akhiran}`;
+    }
+    const sisa = 60 - akhiran.length;
+    const potong = rapikan(dasar.slice(0, sisa).replace(/\s+\S*$/, ''));
+    if (potong.length >= 10) return `${potong}${akhiran}`;
+  }
+
+  if (dasar.length <= 60) return dasar;
+  const potong = rapikan(dasar.slice(0, 57).replace(/\s+\S*$/, ''));
   return `${potong}...`;
 }
 
