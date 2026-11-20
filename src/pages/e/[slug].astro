@@ -96,7 +96,10 @@ const eventJsonLd = {
             '@type': 'Offer',
             price: event.price.min,
             priceCurrency: event.price.currency,
-            availability: past ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+            availability:
+              evStatus === 'sold_out' || past
+                ? 'https://schema.org/SoldOut'
+                : 'https://schema.org/InStock',
             validFrom: event.updated_at || event.start_datetime,
             url: event.url || `${site}/e/${event.slug}/`,
           },
