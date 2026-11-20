@@ -11,10 +11,13 @@ const DAY = 86400000;
 // Daftar ini harus sama dengan CATEGORY_ALIAS di src/lib/events.ts.
 const ALIAS_CATEGORY_SLUGS = new Set(['musik', 'kreatif', 'pendidikan', 'teknologi']);
 
-// Peta URL -> updated_at event, dan daftar slug yang sudah lewat >30 hari.
+// Peta URL -> updated_at event, dan daftar slug yang halamannya noindex.
 // Diambil sekali saat build. Kalau backend mati, fallback ke build stamp (situs tetap build).
 let updatedAt = {};
-let deadSlugs = new Set();
+// Slug event yang halamannya di-noindex (lihat src/pages/e/[slug].astro): dibatalkan,
+// quality_score <60, atau lewat >30 hari. Sitemap harus pakai predikat yang SAMA,
+// kalau nggak, sitemap minta dirayapi URL yang justru kita lepas dari indeks.
+let noindexSlugs = new Set();
 try {
   const res = await fetch(`${API}/v1/events`, { signal: AbortSignal.timeout(15000) });
   const body = await res.json();
@@ -31,7 +34,9 @@ try {
     })();
     updatedAt[`${SITE}/e/${slug}/`] = iso;
     const end = new Date(e?.end_datetime || e?.start_datetime || '');
-    if (!isNaN(end.getTime()) && now - end.getTime() > 30 * DAY) deadSlugs.add(slug);
+    const daysPast = isNaN(end.getTime()) ? 0 : (now - end.getTime()) / DAY;
+    const qs = typeof e?.quality_score === 'number' ? e.quality_score : null;
+    if (e?.status === 'cancelled' || (qs !== null && qs < 60) || daysPast > 30) noindexSlugs.add(slug);
   }
 } catch {
   // diam: sitemap tetap jalan pakai buildStamp
@@ -43,11 +48,12 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     sitemap({
-      // Event yang sudah lewat >30 hari dikeluarkan dari sitemap. Halamannya tetap ada,
-      // tapi di-noindex (lihat BaseLayout) dan nggak perlu dirayapi terus.
+      // Event yang halamannya noindex (dibatalkan / kualitas <60 / lewat >30 hari)
+      // dikeluarkan dari sitemap. Halamannya tetap 200, cuma dilepas dari indeks
+      // dan dari sitemap supaya sinyalnya nggak bertentangan.
       filter: (page) => {
         const m = page.match(/\/e\/([^/]+)\/?$/);
-        if (m && deadSlugs.has(m[1])) return false;
+        if (m && noindexSlugs.has(m[1])) return false;
         const cat = page.match(/\/jakarta\/([a-z0-9-]+)\/?$/);
         if (cat && ALIAS_CATEGORY_SLUGS.has(cat[1])) return false;
         return true;
