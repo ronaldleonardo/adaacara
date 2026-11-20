@@ -312,13 +312,32 @@ async function load(): Promise<EventItem[]> {
 
     const mentah = [...semua.values()];
     const events = mentah.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
-    // quality_score < 40 = sampah menurut backend sendiri. Jangan dipublish sama sekali.
-    const bersih = events.filter((e) => e.quality_score === null || e.quality_score >= 40);
+    // Skor rendah bukan vonis "sampah". Kasus nyata: My Chemical Romance di Jakarta
+    // dapat skor 0 cuma karena nggak ada gambarnya, padahal konser besar dan
+    // datanya lengkap. Jadi yang dipakai itu kelengkapan data, bukan angkanya.
+    //
+    // Dibuang kalau: deskripsi terlalu tipis atau nggak ada link resmi (pengunjung
+    // nggak bisa berbuat apa-apa), atau judulnya jelas acara internal/kursus.
+    const SAMPAH = /\b(bootcamp|ielts|toefl|mcu|medical check|training|assessment|webinar|online course)\b/i;
+    const layak = (e: EventItem) => {
+      const desk = (e.description || '').trim().length;
+      const adaLink = !!e.url;
+      const judulKotor = SAMPAH.test(e.title);
+      if (judulKotor && (e.quality_score ?? 0) < 60) return false;
+      return desk >= 60 && adaLink;
+    };
+    // Skor >= 40 lolos seperti sebelumnya. Skor rendah cuma lolos kalau datanya
+    // lengkap. Jangan dibalik: event bagus yang deskripsinya pendek jangan ikut dibuang.
+    const bersih = events.filter((e) => {
+      const q = e.quality_score;
+      if (q !== null && q >= 40) return true;
+      return layak(e);
+    });
     const dibuang = events.length - bersih.length;
     const unik = unikSlug(bersih);
     const ditandai = bersih.length - unik.length;
     console.log(
-      `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang quality_score < 40, ${ditandai} bentrok slug)`
+      `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang karena skor/kelengkapan, ${ditandai} bentrok slug)`
     );
     return unik;
   } catch (err) {
