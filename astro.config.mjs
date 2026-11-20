@@ -18,6 +18,11 @@ let updatedAt = {};
 // quality_score <60, atau lewat >30 hari. Sitemap harus pakai predikat yang SAMA,
 // kalau nggak, sitemap minta dirayapi URL yang justru kita lepas dari indeks.
 let noindexSlugs = new Set();
+// Bulan Jakarta yang halamannya noindex karena tipis (<3 acara mendatang).
+// Predikatnya harus sama dengan src/pages/jakarta/[bulan].astro: acara Jakarta,
+// satu pementasan = satu kartu (kolaps by series_key), yang sudah lewat dibuang.
+let thinMonths = new Set();
+const MIN_BULAN = 3;
 try {
   const res = await fetch(`${API}/v1/events`, { signal: AbortSignal.timeout(15000) });
   const body = await res.json();
@@ -38,6 +43,30 @@ try {
     const qs = typeof e?.quality_score === 'number' ? e.quality_score : null;
     if (e?.status === 'cancelled' || (qs !== null && qs < 60) || daysPast > 30) noindexSlugs.add(slug);
   }
+
+  // Halaman bulanan: hitung kartu per bulan untuk acara Jakarta mendatang,
+  // satu pementasan (series_key) = satu kartu, sama seperti jakartaShows().
+  const kartu = new Map();
+  for (const e of events) {
+    if (!/^jakarta\b/i.test(String(e?.city || '').trim())) continue;
+    const startIso = String(e?.start_datetime || '');
+    const start = new Date(startIso);
+    if (isNaN(start.getTime())) continue;
+    const end = new Date(e?.end_datetime || e?.start_datetime || '');
+    if (!isNaN(end.getTime()) && end.getTime() < now) continue;
+    const kunci = e?.series_key
+      ? `series:${e.series_key}`
+      : `${String(e?.title || '').toLowerCase()}|${String(e?.venue?.name || '').toLowerCase()}`;
+    const ada = kartu.get(kunci);
+    if (!ada || start.getTime() < new Date(ada).getTime()) kartu.set(kunci, startIso);
+  }
+  const perBulan = new Map();
+  for (const startIso of kartu.values()) {
+    // monthKey = 7 karakter pertama timestamp sumber, persis seperti lib/events.ts.
+    const key = startIso.slice(0, 7);
+    perBulan.set(key, (perBulan.get(key) || 0) + 1);
+  }
+  thinMonths = new Set([...perBulan.entries()].filter(([, n]) => n < MIN_BULAN).map(([k]) => k));
 } catch {
   // diam: sitemap tetap jalan pakai buildStamp
 }
@@ -56,6 +85,9 @@ export default defineConfig({
         if (m && noindexSlugs.has(m[1])) return false;
         const cat = page.match(/\/jakarta\/([a-z0-9-]+)\/?$/);
         if (cat && ALIAS_CATEGORY_SLUGS.has(cat[1])) return false;
+        // Halaman bulan tipis: noindex di halamannya, jadi jangan diminta dirayapi.
+        const bln = page.match(/\/jakarta\/(\d{4}-\d{2})\/?$/);
+        if (bln && thinMonths.has(bln[1])) return false;
         return true;
       },
       serialize(item) {

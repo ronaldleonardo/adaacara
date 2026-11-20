@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, eventsInMonth, monthKey, monthLabel, monthsOf, sortByDate, jakartaShows } from '../../lib/events';
+import { fetchEvents, eventsInMonth, monthKey, monthLabel, monthsOf, sortByDate, jakartaShows, isPast, MIN_ACARA_PER_BULAN } from '../../lib/events';
 
 export async function getStaticPaths() {
   // Bulan diambil dari data backend, jadi tiap bulan yang ada acaranya dapat halaman sendiri.
@@ -13,6 +13,12 @@ const { bulan } = Astro.params;
 const all = jakartaShows(await fetchEvents());
 const events = sortByDate(eventsInMonth(all, bulan));
 const label = monthLabel(bulan);
+
+// Gate halaman tipis: bulan dengan <3 acara mendatang nggak dilepas ke indeks.
+// Halaman tetap 200 (URL lama nggak mati), tapi noindex + tanpa ItemList.
+// Sitemap pakai predikat yang sama (lihat astro.config.mjs).
+const upcomingCount = events.filter((e) => !isPast(e)).length;
+const thin = upcomingCount < MIN_ACARA_PER_BULAN;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -32,7 +38,8 @@ const itemList = {
   title={`Acara di Jakarta ${label} (${events.length}) | AdaAcara`}
   description={`Jadwal acara di Jakarta ${label}: konser, festival, pameran, dan komunitas. Ada ${events.length} acara terdaftar bulan ini.`}
   canonical={`/jakarta/${bulan}/`}
-  itemListJsonLd={itemList}
+  noindex={thin}
+  itemListJsonLd={thin ? undefined : itemList}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
     { name: 'Semua Acara', url: '/jakarta/' },

@@ -552,6 +552,27 @@ export function monthsOf(events: EventItem[]): string[] {
   return [...new Set(events.map((e) => monthKey(e.start_datetime)))].filter(Boolean).sort();
 }
 
+// Gate halaman bulanan: bulan yang cuma punya <3 acara mendatang nggak dilepas
+// ke indeks. Polanya sama dengan gate kategori. Halaman tetap 200 supaya URL
+// yang sudah live nggak mati; yang dicabut cuma izin indeksnya.
+// astro.config.mjs memakai predikat yang sama untuk sitemap.
+export const MIN_ACARA_PER_BULAN = 3;
+
+export function thinJakartaMonths(events: EventItem[], min = MIN_ACARA_PER_BULAN): string[] {
+  const now = new Date();
+  const jumlah = new Map<string, number>();
+  for (const e of jakartaShows(events)) {
+    if (isPast(e, now)) continue;
+    const k = monthKey(e.start_datetime);
+    if (!k) continue;
+    jumlah.set(k, (jumlah.get(k) || 0) + 1);
+  }
+  return [...jumlah.entries()]
+    .filter(([, n]) => n < min)
+    .map(([k]) => k)
+    .sort();
+}
+
 export function monthLabel(key: string): string {
   const [year, month] = key.split('-');
   const name = new Date(Date.UTC(Number(year), Number(month) - 1, 1)).toLocaleDateString('id-ID', {
