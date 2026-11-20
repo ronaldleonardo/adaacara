@@ -179,6 +179,42 @@ function normalise(raw: any): EventItem | null {
 
 let pending: Promise<EventItem[]> | null = null;
 
+// Slug dari sumber nggak dijamin unik: satu pementasan dipecah jadi "Show 3" dan
+// "Show 4" dengan slug identik, dan dua workshop berbeda (peserta beda) juga bisa
+// dapat slug sama. Astro cuma bikin satu halaman per path, jadi selama ini satu
+// acara hilang tanpa jejak dari situs.
+// Aturan:
+//  - seri sama (series_key sama) = satu pementasan, satu halaman. Slug dibiarkan
+//    kembar, yang dedupe adalah getStaticPaths, dan jadwal lain tampil di halaman itu.
+//  - acara beda = dua halaman. Yang menempati slug asli adalah yang terakhir dari
+//    API (persis perilaku live sekarang, jadi URL terindeks nggak ganti isi),
+//    sisanya dapat akhiran -2, -3.
+function unikSlug(events: EventItem[]): EventItem[] {
+  const terakhir = new Map<string, EventItem>();
+  for (const e of events) terakhir.set(e.slug, e);
+  const dipakai = new Set(events.map((e) => e.slug));
+  const hitung = new Map<string, number>();
+  return events.map((e) => {
+    const juara = terakhir.get(e.slug);
+    if (juara === e || (juara && showKey(juara) === showKey(e))) return e;
+    let n = (hitung.get(e.slug) || 1) + 1;
+    let calon = `${e.slug}-${n}`;
+    while (dipakai.has(calon)) calon = `${e.slug}-${++n}`;
+    hitung.set(e.slug, n);
+    dipakai.add(calon);
+    console.log(`[events] slug kembar, acara beda: ${e.title} -> /e/${calon}/`);
+    return { ...e, slug: calon };
+  });
+}
+
+// Satu path per slug. Kalau dua event satu seri berbagi slug, halaman yang dipakai
+// adalah yang terakhir dari API, sama seperti kondisi live sebelum perbaikan ini.
+export function pageEvents(events: EventItem[]): EventItem[] {
+  const map = new Map<string, EventItem>();
+  for (const e of events) map.set(e.slug, e);
+  return [...map.values()];
+}
+
 async function ambilHalaman(cursor?: string): Promise<any> {
   const url = cursor ? `${API_URL}?cursor=${encodeURIComponent(cursor)}` : API_URL;
   const res = await fetch(url, {
@@ -254,8 +290,12 @@ async function load(): Promise<EventItem[]> {
     // quality_score < 40 = sampah menurut backend sendiri. Jangan dipublish sama sekali.
     const bersih = events.filter((e) => e.quality_score === null || e.quality_score >= 40);
     const dibuang = events.length - bersih.length;
-    console.log(`[events] ${bersih.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang quality_score < 40)`);
-    return bersih;
+    const unik = unikSlug(bersih);
+    const ditandai = bersih.length - unik.length;
+    console.log(
+      `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang quality_score < 40, ${ditandai} bentrok slug)`
+    );
+    return unik;
   } catch (err) {
     console.warn(`[events] GAGAL ambil data dari ${API_URL}: ${(err as Error).message}. Build lanjut dengan daftar kosong.`);
     return [];
@@ -347,7 +387,7 @@ export function sameVenue(events: EventItem[], event: EventItem): EventItem[] {
 export function siblingShows(events: EventItem[], event: EventItem): EventItem[] {
   const k = showKey(event);
   return events
-    .filter((e) => e.slug !== event.slug && showKey(e) === k)
+    .filter((e) => e.id !== event.id && showKey(e) === k)
     .sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
 }
 

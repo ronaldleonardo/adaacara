@@ -20,11 +20,14 @@ import {
   siblingShows,
   sameVenue,
   serpTitle,
+  pageEvents,
 } from '../../lib/events';
 
 export async function getStaticPaths() {
   const events = await fetchEvents();
-  return events.map((e) => ({ params: { slug: e.slug }, props: { event: e } }));
+  // Satu path per slug: satu pementasan yang dipecah sumber jadi beberapa "Show"
+  // tetap satu halaman, jadwal lainnya muncul di blok "Jadwal lain".
+  return pageEvents(events).map((e) => ({ params: { slug: e.slug }, props: { event: e } }));
 }
 
 const { event } = Astro.props;
@@ -286,7 +289,13 @@ const eventJsonLd = {
               <strong>Jadwal lain</strong>
               {siblings.map((s) => (
                 <span>
-                  <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatFullDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</a>
+                  {/* Satu pementasan bisa punya beberapa jadwal dengan slug sama:
+                      jadwal yang halamannya sama ditulis tanpa link. */}
+                  {s.slug === event.slug ? (
+                    <>{formatDayName(s.start_datetime)}, {formatFullDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</>
+                  ) : (
+                    <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatFullDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</a>
+                  )}
                 </span>
               ))}
             </div>
