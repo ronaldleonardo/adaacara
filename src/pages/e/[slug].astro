@@ -10,6 +10,7 @@ import {
   metaDescription,
   isPast,
   formatFullDate,
+  formatDate,
   formatTime,
   formatDayName,
   dateRangeLabel,
@@ -255,7 +256,7 @@ const eventJsonLd = {
             <span>
               {multiDay
                 ? dateRangeLabel(event.start_datetime, event.end_datetime)
-                : `${formatFullDate(event.start_datetime)}, ${formatTime(event.start_datetime)} WIB`}
+                : `${formatDate(event.start_datetime)}, ${formatTime(event.start_datetime)} WIB`}
             </span>
           </div>
         </div>
@@ -292,9 +293,9 @@ const eventJsonLd = {
                   {/* Satu pementasan bisa punya beberapa jadwal dengan slug sama:
                       jadwal yang halamannya sama ditulis tanpa link. */}
                   {s.slug === event.slug ? (
-                    <>{formatDayName(s.start_datetime)}, {formatFullDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</>
+                    <>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</>
                   ) : (
-                    <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatFullDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</a>
+                    <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</a>
                   )}
                 </span>
               ))}

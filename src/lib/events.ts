@@ -699,6 +699,17 @@ export function formatDayName(iso: string): string {
   return new Date(iso).toLocaleString('id-ID', { weekday: 'long', timeZone: TZ });
 }
 
+// Tanggal tanpa nama hari, buat dipasangkan dengan formatDayName() di satu baris.
+// formatFullDate() sudah memuat nama hari, jadi memakai keduanya bikin "Sabtu, Sabtu, 21 ...".
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: TZ,
+  });
+}
+
 export function formatFullDate(iso: string): string {
   return new Date(iso).toLocaleDateString('id-ID', {
     weekday: 'long',
