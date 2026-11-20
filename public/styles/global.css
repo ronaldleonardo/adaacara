@@ -195,6 +195,9 @@ a:hover { text-decoration: underline; }
   gap: 16px;
   margin-bottom: 40px;
 }
+.event-card[hidden],
+.event-card[hidden]:hover { display: none !important; }
+
 .event-card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -703,6 +706,15 @@ a:hover { text-decoration: underline; }
   outline-offset: 3px;
   border-radius: var(--radius);
 }
+.pf-note[hidden] { display: none !important; }
+
+.event-image-btn { display: block; position: relative; cursor: zoom-in; }
+.zoom-hint {
+  position: absolute; right: 10px; bottom: 10px;
+  background: rgba(0,0,0,.62); color: #fff;
+  font-size: 12px; padding: 5px 9px; border-radius: 999px;
+  pointer-events: none;
+}
 .lb-overlay {
   position: fixed;
   inset: 0;
@@ -742,3 +754,17 @@ a:hover { text-decoration: underline; }
   cursor: pointer;
 }
 .lb-overlay img { touch-action: pinch-zoom; }
+
+/* Filter harga di layar kecil: tombol jangan sampai kepotong. */
+@media (max-width: 520px) {
+  /* Grid, bukan flex: tiga tombol nggak akan pernah kepotong walau layarnya 320px. */
+  .price-filter {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .pf-label { grid-column: 1 / -1; margin-bottom: 2px; }
+  .pf-btn { padding: 7px 4px; font-size: 0.8rem; text-align: center; white-space: nowrap; }
+  .pf-btn em { margin-left: 3px; }
+  .pf-note { grid-column: 1 / -1; }
+}

@@ -235,9 +235,10 @@ const eventJsonLd = {
     </div>
 
     {hasImage ? (
-      <button type="button" class="event-image-btn" aria-label={`Perbesar gambar ${event.title}`}>
-        <img class="event-image" src={event.imageLarge} alt={event.title} loading="eager" decoding="async" />
-      </button>
+      <a class="event-image-btn" href={event.imageLarge} target="_blank" rel="noopener" aria-label={`Perbesar gambar: ${event.title}`} data-lightbox>
+      <img class="event-image" src={event.imageLarge} alt={event.title} loading="eager" decoding="async" />
+      <span class="zoom-hint">Klik untuk perbesar</span>
+    </a>
     ) : (
       <div class="event-placeholder" aria-hidden="true">
         <span>{categoryEmoji(catSlug)}</span>
@@ -450,10 +451,12 @@ const eventJsonLd = {
         });
         document.addEventListener('keydown', onKey);
       };
-      pemicu.closest('.event-image-btn')?.addEventListener('click', buka);
-      pemicu.addEventListener('click', (e) => {
-        // kalau tombol pembungkus tidak terpasang, tetap bisa dibuka
-        if (!(e.target as HTMLElement).closest('.event-image-btn')) buka();
+      // Satu handler saja, di pembungkus. preventDefault supaya anchor
+      // nggak buka tab baru; kalau JS mati, href tetap jadi jalan terakhir.
+      const wadah = pemicu.closest('.event-image-btn') || pemicu;
+      wadah.addEventListener('click', (e) => {
+        e.preventDefault();
+        buka();
       });
     }
   </script>

@@ -1,4 +1,19 @@
 ---
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+// Cache busting CSS: tanpa ini browser (dan Cloudflare) bisa memegang file lama
+// berhari-hari, jadi perbaikan tampilan nggak pernah sampai ke pengunjung.
+let cssVer = '1';
+try {
+  cssVer = createHash('sha1')
+    .update(readFileSync(process.cwd() + '/public/styles/global.css'))
+    .digest('hex')
+    .slice(0, 10);
+} catch {
+  cssVer = '1';
+}
+
 export interface Props {
   title: string;
   description: string;
@@ -99,7 +114,7 @@ const url = !canonical
 
   <title>{title}</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="stylesheet" href="/styles/global.css" />
+  <link rel="stylesheet" href={`/styles/global.css?v=${cssVer}`} />
 </head>
 <body>
   <header class="site-header">

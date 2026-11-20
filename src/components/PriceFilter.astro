@@ -34,10 +34,34 @@ const paid = events.filter((e) => !isFree(e) && (e.price?.min ?? null) !== null)
         if (match) shown += 1;
       }
       if (note) note.hidden = shown > 0;
+
+      // Angka di judul bagian ikut menyesuaikan. Tanpa ini filter aktif
+      // tapi judulnya masih bilang "17 acara", jadi kelihatan rusak.
+      document.querySelectorAll('h2.section-title').forEach((h) => {
+        const bagian = h.parentElement;
+        if (!bagian) return;
+        const kartu = bagian.querySelectorAll('.event-card');
+        if (!kartu.length) return;
+        const tampil = Array.from(kartu).filter((c) => !(c as HTMLElement).hidden).length;
+        const chip = h.querySelector('.chip');
+        if (chip) chip.textContent = `${tampil} acara`;
+      });
       bar.querySelectorAll('.pf-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.kind === kind);
       });
     };
+    // Angka di tombol dihitung ulang dari kartu yang benar-benar tampil.
+    // Sebelumnya angka datang dari daftar lain, jadi bisa bilang "Gratis 8"
+    // padahal kartunya cuma 3. Pengunjung yang lihat itu merasa filternya rusak.
+    const hitung = () => {
+      const jumlah = (k: string) => (k === 'all' ? cards.length : cards.filter((c) => c.dataset.kind === k).length);
+      bar.querySelectorAll('.pf-btn').forEach((b) => {
+        const em = b.querySelector('em');
+        if (em) em.textContent = String(jumlah(b.dataset.kind || 'all'));
+      });
+    };
+    hitung();
+
     bar.querySelectorAll('.pf-btn').forEach((b) => {
       b.addEventListener('click', () => apply(b.dataset.kind || 'all'));
     });
