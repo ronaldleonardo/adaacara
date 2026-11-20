@@ -1,17 +1,32 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, categoriesOf, eventsInCategory, sortByDate, categoryEmoji } from '../../lib/events';
+import { fetchEvents, categoriesOf, unmappedCategoriesOf, eventsInCategory, sortByDate, categoryEmoji, slugifyCategory } from '../../lib/events';
 
 export async function getStaticPaths() {
-  // Kategori diambil dari data backend, jadi halaman filter selalu sinkron dengan isi terbaru.
-  const categories = categoriesOf(await fetchEvents());
-  return categories.map((c) => ({ params: { kategori: c.slug }, props: { kategori: c } }));
+  const events = await fetchEvents();
+  const canon = categoriesOf(events).map((c) => ({
+    params: { kategori: c.slug },
+    props: { kategori: { ...c, target: null as string | null } },
+  }));
+  // Label lama yang halamannya sudah live (musik, kreatif, pendidikan, wisata) tetap dibuat
+  // supaya URL lama nggak 404. Yang punya padanan kanon: noindex + canonical ke halaman kanon.
+  const lain = unmappedCategoriesOf(events).map((c) => ({
+    params: { kategori: c.slug },
+    props: { kategori: c },
+  }));
+  return [...canon, ...lain];
 }
 
 const { kategori } = Astro.props;
-const events = sortByDate(eventsInCategory(await fetchEvents(), kategori.slug));
-const allCategories = categoriesOf(await fetchEvents());
+const all = await fetchEvents();
+// Halaman alias menampilkan event yang labelnya memang label lama itu; isi penuh ada di halaman kanon.
+const events = sortByDate(kategori.target ? all.filter((e) => e.category.some((c) => slugifyCategory(c) === kategori.slug)) : eventsInCategory(all, kategori.slug));
+const allCategories = categoriesOf(all);
+
+const isAlias = Boolean(kategori.target);
+const canonicalPath = isAlias ? `/jakarta/${kategori.target}/` : `/jakarta/${kategori.slug}/`;
+const kanonLabel = isAlias ? allCategories.find((c) => c.slug === kategori.target)?.label || kategori.label : kategori.label;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -30,8 +45,9 @@ const itemList = {
 <BaseLayout
   title={`Acara ${kategori.label} di Jakarta (${events.length}) | AdaAcara`}
   description={`Daftar acara ${kategori.label.toLowerCase()} di Jakarta: jadwal, lokasi, dan harga. ${kategori.label} terbaru di Jakarta, diupdate setiap hari.`}
-  canonical={`/jakarta/${kategori.slug}/`}
-  itemListJsonLd={itemList}
+  canonical={canonicalPath}
+  noindex={isAlias}
+  itemListJsonLd={isAlias ? undefined : itemList}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
     { name: 'Semua Acara', url: '/jakarta/' },
@@ -42,10 +58,17 @@ const itemList = {
     <div class="page-head">
       <div class="breadcrumb"><a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / {kategori.label}</div>
       <h1>{kategori.emoji} Acara {kategori.label} di Jakarta</h1>
-      <p>Ada {events.length} acara {kategori.label.toLowerCase()} terdaftar. Cek jadwal, lokasi, dan harga sebelum datang.</p>
+      {isAlias ? (
+        <p>
+          {events.length} acara yang dilabeli {kategori.label.toLowerCase()} oleh sumbernya. Semua acara ini
+          sekarang masuk kategori <a href={canonicalPath}>{kanonLabel}</a> di AdaAcara.
+        </p>
+      ) : (
+        <p>Ada {events.length} acara {kategori.label.toLowerCase()} terdaftar. Cek jadwal, lokasi, dan harga sebelum datang.</p>
+      )}
       <div class="cat-pills" style="justify-content:flex-start">
         {allCategories.map((c) => (
-          <a href={`/jakarta/${c.slug}/`} class:list={[{ active: c.slug === kategori.slug }]}>
+          <a href={`/jakarta/${c.slug}/`} class:list={[{ active: c.slug === kategori.slug || c.slug === kategori.target }]}>
             {categoryEmoji(c.slug)} {c.label} ({c.count})
           </a>
         ))}
@@ -61,6 +84,13 @@ const itemList = {
         <div class="big">🤷</div>
         <p>Belum ada acara {kategori.label.toLowerCase()} terdaftar. Coba kategori lain.</p>
       </div>
+    )}
+
+    {isAlias && (
+      <p style="color:var(--ink-soft);font-size:0.9rem;margin-top:16px">
+        Halaman ini dipertahankan supaya tautan lama tetap jalan. Daftar lengkapnya ada di{' '}
+        <a href={canonicalPath}>Acara {kanonLabel} di Jakarta</a>.
+      </p>
     )}
   </div>
 </BaseLayout>

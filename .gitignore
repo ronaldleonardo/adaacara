@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist.prev/
+.dist-new/
 .backend-snapshot
 .DS_Store
 .astro/preview.json

@@ -38,6 +38,16 @@ export interface EventItem {
   price: Price;
   source: string;
   updated_at: string;
+  // Field additive dari Atlas (semua nullable). Frontend wajib tahan null:
+  // selama backend belum ngisi, nilainya kosong dan perilaku lama nggak berubah.
+  area: string; // "Jakarta Barat" (city tetap Jakarta)
+  status: string; // scheduled | postponed | cancelled | sold_out | past
+  is_free: boolean | null;
+  price_note: string;
+  quality_score: number | null; // <60 = noindex, <40 = nggak dikirim backend
+  first_seen_at: string;
+  last_seen_at: string;
+  dedupe_key: string;
 }
 
 export interface CategoryMeta {
@@ -100,6 +110,14 @@ function normalise(raw: any): EventItem | null {
     },
     source: cleanText(raw?.source),
     updated_at: cleanText(raw?.updated_at),
+    area: cleanText(raw?.area),
+    status: cleanText(raw?.status),
+    is_free: typeof raw?.is_free === 'boolean' ? raw.is_free : null,
+    price_note: cleanText(raw?.price_note),
+    quality_score: typeof raw?.quality_score === 'number' ? raw.quality_score : null,
+    first_seen_at: toIso(raw?.first_seen_at),
+    last_seen_at: toIso(raw?.last_seen_at),
+    dedupe_key: cleanText(raw?.dedupe_key),
   };
 }
 
@@ -173,35 +191,63 @@ export function slugifyCategory(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-export function eventsInCategory(events: EventItem[], slug: string): EventItem[] {
-  return events.filter((e) => e.category.some((c) => slugifyCategory(c) === slug));
-}
+// ---------- Taksonomi kategori ----------
+// 10 kategori kanonik dari Atlas. Ini satu-satunya daftar yang boleh muncul di nav,
+// pill kategori, dan sitemap. Urutan di sini = urutan tampil (stabil antar build).
+export const CANON_CATEGORIES: CategoryMeta[] = [
+  { slug: 'konser', label: 'Konser', emoji: '🎵', count: 0 },
+  { slug: 'festival', label: 'Festival', emoji: '🎪', count: 0 },
+  { slug: 'pameran', label: 'Pameran', emoji: '🖼️', count: 0 },
+  { slug: 'teater', label: 'Teater', emoji: '🎭', count: 0 },
+  { slug: 'workshop', label: 'Workshop', emoji: '🛠️', count: 0 },
+  { slug: 'komunitas', label: 'Komunitas', emoji: '🤝', count: 0 },
+  { slug: 'kuliner', label: 'Kuliner', emoji: '🍜', count: 0 },
+  { slug: 'olahraga', label: 'Olahraga', emoji: '🏃', count: 0 },
+  { slug: 'keluarga', label: 'Keluarga', emoji: '👨‍👩‍👧', count: 0 },
+  { slug: 'belanja', label: 'Belanja', emoji: '🛍️', count: 0 },
+];
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  konser: '🎵',
-  musik: '🎶',
-  festival: '🎪',
-  pameran: '🖼️',
-  workshop: '🛠️',
-  komunitas: '🤝',
-  kuliner: '🍜',
-  olahraga: '🏃',
-  teater: '🎭',
-  budaya: '🎨',
-  belanja: '🛍️',
-  hiburan: '🎡',
-  keluarga: '👨‍👩‍👧',
-  lifestyle: '✨',
-  teknologi: '💻',
-  pendidikan: '📚',
+// Label lama dari backend yang artinya sama dengan kategori kanon.
+// Ini cuma pemetaan label, bukan filter editorial: event tetap tampil semua.
+export const CATEGORY_ALIAS: Record<string, string> = {
+  musik: 'konser',
+  kreatif: 'workshop',
+  pendidikan: 'workshop',
+  teknologi: 'workshop',
 };
 
-export function categoryEmoji(slug: string): string {
-  return CATEGORY_EMOJI[slug] || '🎪';
+const CANON_BY_SLUG = new Map(CANON_CATEGORIES.map((c) => [c.slug, c]));
+
+export function isCanonCategory(slug: string): boolean {
+  return CANON_BY_SLUG.has(slug);
 }
 
-// Kategori dari backend disimpan huruf kecil ("festival"). Buat tampilan, kita rapikan jadi "Festival".
-export function categoryLabel(raw: string): string {
+// 'musik' -> 'konser', 'workshop' -> 'workshop', 'wisata' -> null.
+// null artinya belum ada di taksonomi Atlas: JANGAN dikarang di frontend, lapor ke Atlas.
+export function canonicalCategory(raw: string): string | null {
+  const slug = slugifyCategory(raw || '');
+  if (!slug) return null;
+  if (CANON_BY_SLUG.has(slug)) return slug;
+  return CATEGORY_ALIAS[slug] ?? null;
+}
+
+export function canonMeta(slug: string): CategoryMeta | undefined {
+  return CANON_BY_SLUG.get(slug);
+}
+
+export function eventsInCategory(events: EventItem[], slug: string): EventItem[] {
+  const target = canonicalCategory(slug) || slug;
+  return events.filter((e) => e.category.some((c) => canonicalCategory(c) === target));
+}
+
+export function categoryEmoji(slug: string): string {
+  const canon = canonicalCategory(slug);
+  return canon ? CANON_BY_SLUG.get(canon)!.emoji : '🎪';
+}
+
+// Label apa adanya dari backend, tanpa dipetakan ke kanon. Dipakai halaman label lama
+// supaya judulnya nggak kembar dengan judul halaman kategori kanon.
+export function rawCategoryLabel(raw: string): string {
   return (raw || '')
     .trim()
     .split(/\s+/)
@@ -209,19 +255,66 @@ export function categoryLabel(raw: string): string {
     .join(' ');
 }
 
-// Daftar kategori diambil dari data backend, bukan daftar hardcode.
+// Kategori dari backend disimpan huruf kecil ("festival"). Buat tampilan, kita rapikan jadi "Festival".
+// Kalau labelnya punya padanan kanon, label kanon yang dipakai ("musik" tampil sebagai "Konser").
+export function categoryLabel(raw: string): string {
+  const canon = canonicalCategory(raw);
+  if (canon) return CANON_BY_SLUG.get(canon)!.label;
+  return rawCategoryLabel(raw);
+}
+
+// Cuma 10 kategori kanon yang dihitung. Event yang cuma punya label lama (mis. "kreatif")
+// tetap muncul di hub kota dan hub bulan, cuma nggak bikin kategori baru.
+// Satu event dihitung sekali per kategori, walau punya dua label alias ke kategori yang sama.
 export function categoriesOf(events: EventItem[]): CategoryMeta[] {
-  const map = new Map<string, CategoryMeta>();
+  const counts = new Map<string, number>();
+  for (const e of events) {
+    const unik = new Set<string>();
+    for (const raw of e.category) {
+      const canon = canonicalCategory(raw);
+      if (canon) unik.add(canon);
+    }
+    for (const canon of unik) counts.set(canon, (counts.get(canon) || 0) + 1);
+  }
+  return CANON_CATEGORIES.filter((c) => (counts.get(c.slug) || 0) > 0).map((c) => ({
+    ...c,
+    count: counts.get(c.slug) || 0,
+  }));
+}
+
+// Label yang belum ada di taksonomi Atlas tapi masih dilayani backend (mis. "wisata").
+// Halamannya sudah live, jadi jangan dihapus: tetap dirender, dan dilaporkan ke Atlas
+// supaya dipetakan di backend. target = kategori kanon kalau ini alias, null kalau belum dikenal.
+export interface UnmappedCategory extends CategoryMeta {
+  target: string | null;
+}
+
+export function unmappedCategoriesOf(events: EventItem[]): UnmappedCategory[] {
+  const map = new Map<string, UnmappedCategory>();
   for (const e of events) {
     for (const raw of e.category) {
       const slug = slugifyCategory(raw);
-      if (!slug) continue;
+      if (!slug || isCanonCategory(slug)) continue;
       const found = map.get(slug);
-      if (found) found.count += 1;
-      else map.set(slug, { slug, label: categoryLabel(raw), emoji: categoryEmoji(slug), count: 1 });
+      if (found) {
+        found.count += 1;
+      } else {
+        map.set(slug, {
+          slug,
+          label: rawCategoryLabel(raw),
+          emoji: categoryEmoji(slug),
+          count: 1,
+          target: CATEGORY_ALIAS[slug] ?? null,
+        });
+      }
     }
   }
-  return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  return [...map.values()].sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
+}
+
+// Slug halaman kategori yang statusnya alias (untuk dikeluarkan dari sitemap + noindex).
+export function aliasCategorySlugs(): string[] {
+  return Object.keys(CATEGORY_ALIAS);
 }
 
 export function monthsOf(events: EventItem[]): string[] {
@@ -250,7 +343,11 @@ export function priceInfo(event: EventItem): { kind: PriceKind; label: string; n
   const max = event.price?.max ?? null;
 
   if (min === null && max === null) {
-    return { kind: 'unknown', label: 'Cek harga', note: 'Harga diumumkan penyelenggara' };
+    // Atlas kadang sudah tahu gratis walau angka harganya nggak dipublikasi.
+    if (event.is_free === true) {
+      return { kind: 'free', label: 'Gratis', note: event.price_note || 'Tiket tidak dipungut biaya' };
+    }
+    return { kind: 'unknown', label: 'Cek harga', note: event.price_note || 'Harga diumumkan penyelenggara' };
   }
   if (min === 0 && (max === null || max === 0)) {
     return { kind: 'free', label: 'Gratis', note: 'Tiket tidak dipungut biaya' };

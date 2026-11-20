@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   fetchEvents,
   bySlug,
-  slugifyCategory,
+  canonicalCategory,
   categoryEmoji,
   categoryLabel,
   priceInfo,
@@ -28,8 +28,13 @@ if (!event) {
 }
 
 const price = priceInfo(event);
-const catSlug = event.category.length > 0 ? slugifyCategory(event.category[0]) : 'semua';
-const catLabel = event.category.length > 0 ? categoryLabel(event.category[0]) : 'Semua Acara';
+// Kategori di PDP selalu menunjuk halaman kanon. Label lama (musik, kreatif, pendidikan)
+// dipetakan ke kanon, label yang belum dikenal Atlas jatuh ke hub /jakarta/.
+const catRaw = event.category.find((c) => canonicalCategory(c)) || event.category[0] || '';
+const catCanon = canonicalCategory(catRaw);
+const catSlug = catCanon || 'semua';
+const catHref = catCanon ? `/jakarta/${catCanon}/` : '/jakarta/';
+const catLabel = catRaw ? categoryLabel(catRaw) : 'Semua Acara';
 const past = isPast(event);
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
@@ -110,14 +115,14 @@ const eventJsonLd = {
   breadcrumb={[
     { name: 'Beranda', url: '/' },
     { name: 'Semua Acara', url: '/jakarta/' },
-    ...(event.category.length > 0 ? [{ name: catLabel, url: `/jakarta/${catSlug}/` }] : []),
+    ...(event.category.length > 0 ? [{ name: catLabel, url: catHref }] : []),
     { name: event.title },
   ]}
 >
   <div class="event-page">
     <div class="breadcrumb">
       <a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> /{' '}
-      <a href={`/jakarta/${catSlug}/`}>{catLabel}</a> / {event.title}
+      <a href={catHref}>{catLabel}</a> / {event.title}
     </div>
 
     {hasImage ? (
@@ -169,7 +174,7 @@ const eventJsonLd = {
           <span class="ic">📍</span>
           <div>
             <strong>{event.venue.name}</strong>
-            <span>{event.venue.address || event.city}</span>
+            <span>{[event.area, event.venue.address || event.city].filter(Boolean).join(', ')}</span>
           </div>
         </div>
         <div class="row">

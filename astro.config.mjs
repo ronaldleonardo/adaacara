@@ -6,6 +6,11 @@ const API = (process.env.ADAACARA_API_BASE || 'http://192.168.18.4:8100').replac
 const buildStamp = new Date().toISOString();
 const DAY = 86400000;
 
+// Halaman kategori label lama (/jakarta/musik/, /jakarta/kreatif/, /jakarta/pendidikan/)
+// tetap hidup supaya URL lama nggak 404, tapi di-noindex dan nggak boleh masuk sitemap.
+// Daftar ini harus sama dengan CATEGORY_ALIAS di src/lib/events.ts.
+const ALIAS_CATEGORY_SLUGS = new Set(['musik', 'kreatif', 'pendidikan', 'teknologi']);
+
 // Peta URL -> updated_at event, dan daftar slug yang sudah lewat >30 hari.
 // Diambil sekali saat build. Kalau backend mati, fallback ke build stamp (situs tetap build).
 let updatedAt = {};
@@ -42,7 +47,10 @@ export default defineConfig({
       // tapi di-noindex (lihat BaseLayout) dan nggak perlu dirayapi terus.
       filter: (page) => {
         const m = page.match(/\/e\/([^/]+)\/?$/);
-        return !(m && deadSlugs.has(m[1]));
+        if (m && deadSlugs.has(m[1])) return false;
+        const cat = page.match(/\/jakarta\/([a-z0-9-]+)\/?$/);
+        if (cat && ALIAS_CATEGORY_SLUGS.has(cat[1])) return false;
+        return true;
       },
       serialize(item) {
         if (!item.url.endsWith('/')) item.url += '/';
