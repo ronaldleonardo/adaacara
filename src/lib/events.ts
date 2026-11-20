@@ -44,6 +44,7 @@ export interface EventItem {
   status: string; // scheduled | postponed | cancelled | sold_out | past
   is_free: boolean | null;
   price_note: string;
+  series_key?: string; // dari Atlas: satu pementasan = satu series, dipakai buat ngelompokin jadwal
   quality_score: number | null; // <60 = noindex, <40 = nggak dikirim backend
   first_seen_at: string;
   last_seen_at: string;
@@ -150,6 +151,7 @@ function normalise(raw: any): EventItem | null {
     is_free: typeof raw?.is_free === 'boolean' ? raw.is_free : null,
     price_note: cleanText(raw?.price_note),
     quality_score: typeof raw?.quality_score === 'number' ? raw.quality_score : null,
+    series_key: cleanText(raw?.series_key),
     first_seen_at: toIso(raw?.first_seen_at),
     last_seen_at: toIso(raw?.last_seen_at),
     dedupe_key: cleanText(raw?.dedupe_key),
@@ -281,6 +283,10 @@ export function sortByDate(events: EventItem[]): EventItem[] {
 // orang cukup lihat sekali - jadwal lain muncul di halaman detail. Tanpa ini,
 // homepage keisi tiga kartu yang isinya sama dan kelihatan seperti situs mesin.
 export function showKey(e: EventItem): string {
+  // series_key dari Atlas otoritatif: satu pementasan dengan 3 jadwal punya
+  // series yang sama, dan dua acara beda nggak akan ketuker walau judulnya mirip.
+  // Fallback ke judul+venue buat data lama yang belum punya series_key.
+  if (e.series_key) return `series:${e.series_key}`;
   return `${(e.title || '').toLowerCase()}|${(e.venue?.name || '').toLowerCase()}`;
 }
 
