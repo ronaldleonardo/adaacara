@@ -29,7 +29,15 @@ const ogImagePath = isAbsolute(image)
   ? image
   : (pubExists(image) ? image : (pubExists(defaultImage) ? defaultImage : undefined));
 const ogImageUrl = ogImagePath && (isAbsolute(ogImagePath) ? ogImagePath : `${site}${ogImagePath}`);
-const url = canonical ? `${site}${canonical}` : site;
+// Canonical: halaman boleh kirim path relatif ('/bandung/') atau URL absolut.
+// Dulu BaseLayout selalu menempelkan `site`, jadi halaman yang sudah mengirim URL
+// absolut keluar sebagai "https://adaacara.idhttps://adaacara.id/bandung/" -
+// canonical nggak valid, dan Google membuang sinyalnya.
+const url = !canonical
+  ? site
+  : /^https?:\/\//i.test(canonical)
+    ? canonical.replace(/^https?:\/\/[^/]+(?=https?:\/\/)/i, '')
+    : `${site}${canonical.startsWith('/') ? '' : '/'}${canonical}`;
 ---
 
 <!doctype html>

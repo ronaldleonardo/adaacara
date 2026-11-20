@@ -38,7 +38,7 @@ const itemList = {
 <BaseLayout
   title={`Acara di ${nama} (${events.length}) | AdaAcara`}
   description={`${events.length} acara mendatang di ${nama}: konser, festival, pameran, workshop, dan komunitas. Jadwal, lokasi, dan harga tiket, diperbarui tiap hari.`}
-  canonical={`https://adaacara.id/${slugifyCity(nama)}/`}
+  canonical={`/${slugifyCity(nama)}/`}
   itemListJsonLd={itemList}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
@@ -50,8 +50,8 @@ const itemList = {
       <div class="breadcrumb"><a href="/">Home</a> / {nama}</div>
       <h1>Acara di {nama}</h1>
       <p>
-        {events.length} acara mendatang di {asal}. Jadwal, lokasi, dan harga sudah dicek —
-        yang tanggalnya lewat nggak kami tampilkan.
+        {events.length} acara mendatang di {asal}. Jadwal, lokasi, dan harga sudah dicek.
+        Yang tanggalnya lewat nggak kami tampilkan.
       </p>
     </div>
 
@@ -61,7 +61,7 @@ const itemList = {
 
     <div style="margin-top:34px;padding-top:20px;border-top:1px solid #eee;font-size:.92rem;color:#5a5a5a">
       <p style="margin:0 0 10px">
-        Lagi di Jakarta? <a href="/jakarta/">Lihat semua acara Jakarta</a> — di sana ada
+        Lagi di Jakarta? <a href="/jakarta/">Lihat semua acara Jakarta</a>. Di sana ada
         per kategori, per bulan, dan pilihan hari ini.
       </p>
       <p style="margin:0">
