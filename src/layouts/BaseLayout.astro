@@ -15,8 +15,10 @@ const site = 'https://adaacara.id';
 const defaultImage = '/images/og-default.png';
 
 // Nav kategori ikut data backend, biar link header/footer nggak pernah nunjuk kategori kosong (404).
-import { fetchEvents, categoriesOf } from '../lib/events';
-const navCategories = categoriesOf(await fetchEvents());
+// Wajib pakai jakartaShows(): hub kategori yang dibangun cuma yang punya acara Jakarta,
+// jadi kategori yang cuma ada di kota lain (mis. olahraga Bandung) bikin link 404.
+import { fetchEvents, categoriesOf, jakartaShows } from '../lib/events';
+const navCategories = categoriesOf(jakartaShows(await fetchEvents()));
 
 // Only emit og:image/twitter:image when the file exists on disk (build-time check).
 // URL absolut (mis. gambar event dari sumber luar) dipakai langsung, nggak dicek ke folder public.

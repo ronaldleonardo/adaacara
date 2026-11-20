@@ -18,6 +18,9 @@ import {
   slugifyCity,
   citiesOf,
   isJakartaCity,
+  jakartaShows,
+  categoriesOf,
+  monthsOf,
   siblingShows,
   sameVenue,
   serpTitle,
@@ -43,13 +46,25 @@ const price = priceInfo(event);
 const catRaw = event.category.find((c) => canonicalCategory(c)) || event.category[0] || '';
 const catCanon = canonicalCategory(catRaw);
 const catSlug = catCanon || 'semua';
-const catHref = catCanon ? `/jakarta/${catCanon}/` : '/jakarta/';
 const catLabel = catRaw ? categoryLabel(catRaw) : 'Semua Acara';
+
+// Hub kategori & hub bulan cuma dibangun dari acara Jakarta (lihat getStaticPaths
+// /jakarta/[kategori].astro dan /jakarta/[bulan].astro). Acara dari kota lain
+// (Bandung, Bogor, Yogyakarta, Mojokerto) nggak boleh menautkan hub yang nggak ada.
+// Dulu keluar 6 link 404: /jakarta/belanja/, /jakarta/olahraga/, /jakarta/kuliner/,
+// /jakarta/2027-03/. Sekarang tautan cuma dibuat kalau path-nya benar-benar dibangun.
+const semuaEvents = await fetchEvents();
+const jakartaAll = jakartaShows(semuaEvents);
+const kategoriJakarta = new Set(categoriesOf(jakartaAll).map((c) => c.slug));
+const bulanJakarta = new Set(monthsOf(jakartaAll));
+
+const catHref = catCanon && kategoriJakarta.has(catCanon) ? `/jakarta/${catCanon}/` : null;
+const bulanKey = monthKey(event.start_datetime);
+const bulanHref = bulanJakarta.has(bulanKey) ? `/jakarta/${bulanKey}/` : null;
 const past = isPast(event);
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
 // Kalau nggak, biarkan teks biasa - link mati lebih buruk daripada nggak ada link.
-const semuaEvents = await fetchEvents();
 const kotaBerhalaman = new Set(
   citiesOf(semuaEvents, 5).filter((c) => !isJakartaCity(c.nama)).map((c) => c.slug)
 );
@@ -59,6 +74,10 @@ const cityHref = isJakartaCity(event.city)
   : kotaBerhalaman.has(citySlug)
     ? `/${citySlug}/`
     : null;
+// Remah roti: kota asal acara, bukan selalu Jakarta. Acara Bandung dulu muncul
+// sebagai "Home / Jakarta / ..." yang menyesatkan (dan Jakarta nggak ada hubungannya).
+const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city;
+const kotaCrumbHref = isJakartaCity(event.city) ? '/jakarta/' : cityHref;
 
 // Deskripsi dari sumber datang sebagai satu blok panjang tanpa baris baru.
 // Dipecah per tiga kalimat supaya bisa dibaca di HP tanpa terasa seperti tembok teks.
@@ -176,15 +195,18 @@ const eventJsonLd = {
   eventJsonLd={noindex ? undefined : eventJsonLd}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
-    { name: 'Semua Acara', url: '/jakarta/' },
-    ...(event.category.length > 0 ? [{ name: catLabel, url: catHref }] : []),
+    ...(kotaCrumbHref
+      ? [{ name: kotaCrumbLabel, url: kotaCrumbHref }]
+      : [{ name: kotaCrumbLabel }]),
+    ...(catHref ? [{ name: catLabel, url: catHref }] : []),
     { name: event.title },
   ]}
 >
   <div class="event-page">
     <div class="breadcrumb">
-      <a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> /{' '}
-      <a href={catHref}>{catLabel}</a> / {event.title}
+      <a href="/">Home</a> /{' '}
+      {kotaCrumbHref ? <a href={kotaCrumbHref}>{kotaCrumbLabel}</a> : <span>{kotaCrumbLabel}</span>}
+      {catHref && <> / <a href={catHref}>{catLabel}</a></>} / {event.title}
     </div>
 
     {hasImage ? (
@@ -279,8 +301,17 @@ const eventJsonLd = {
         <div class="row">
           <span class="ic">🔗</span>
           <div>
-            <strong><a href={`/jakarta/${monthKey(event.start_datetime)}/`}>Acara lain bulan ini</a></strong>
-            <span><a href={`/jakarta/${catSlug}/`}>Semua acara {catLabel}</a></span>
+            {bulanHref ? (
+              <>
+                <strong><a href={bulanHref}>{isJakartaCity(event.city) ? 'Acara lain bulan ini' : 'Acara Jakarta bulan ini'}</a></strong>
+                {catHref && <span><a href={catHref}>Semua acara {catLabel}</a></span>}
+              </>
+            ) : (
+              <>
+                <strong><a href="/jakarta/">Semua acara Jakarta</a></strong>
+                {catHref && <span><a href={catHref}>Semua acara {catLabel}</a></span>}
+              </>
+            )}
           </div>
         </div>
         {siblings.length > 0 && (
