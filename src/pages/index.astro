@@ -28,6 +28,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
   title="AdaAcara: Ada Acara Apa di Jakarta Hari Ini?"
   description={`Acara di Jakarta: konser, festival, pameran, kuliner, dan komunitas. ${events.length} acara terdaftar, diupdate dari sumber publik.`}
   canonical="/"
+  image={upcoming[0]?.image}
 >
   <section class="hero">
     <div class="inner">
@@ -72,7 +73,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
         <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>
         {mingguIni.length > 0 ? (
           <div class="event-grid">
-            {mingguIni.map((e) => <EventCard event={e} />)}
+            {mingguIni.slice(0, 12).map((e) => <EventCard event={e} />)}
           </div>
         ) : (
           <div class="empty">
@@ -80,13 +81,23 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <p>Tujuh hari ke depan belum ada acara. Yang sudah terdaftar ada di bawah.</p>
           </div>
         )}
+        {mingguIni.length > 12 && (
+          <p class="more-link">
+            <a href="/jakarta/">Lihat semua {mingguIni.length} acara minggu ini &rarr;</a>
+          </p>
+        )}
 
         {setelahnya.length > 0 && (
           <>
             <h2 class="section-title">Setelahnya <span class="chip">{setelahnya.length} acara</span></h2>
             <div class="event-grid">
-              {setelahnya.map((e) => <EventCard event={e} />)}
+              {setelahnya.slice(0, 12).map((e) => <EventCard event={e} />)}
             </div>
+            {setelahnya.length > 12 && (
+              <p class="more-link">
+                <a href="/jakarta/">Lihat semua {setelahnya.length} acara setelahnya &rarr;</a>
+              </p>
+            )}
           </>
         )}
 

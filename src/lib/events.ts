@@ -21,6 +21,21 @@ export interface Price {
   currency: string;
 }
 
+import fs from 'node:fs';
+
+// Peta poster asli -> WebP lokal hasil scripts/adaacara_img.mjs.
+// Dibaca sekali saat build; kalau file belum ada, jatuh ke URL asli.
+let IMG_MAP: Record<string, string> = {};
+try {
+  // process.cwd() = root proyek saat build. import.meta.url berubah setelah
+  // Vite bundle, jadi jangan dipakai buat baca file di folder public.
+  IMG_MAP = JSON.parse(
+    fs.readFileSync(process.cwd() + '/public/data/img-map.json', 'utf8'),
+  );
+} catch {
+  IMG_MAP = {};
+}
+
 export interface EventItem {
   id: string;
   slug: string;
@@ -116,7 +131,11 @@ function normalise(raw: any): EventItem | null {
     title: cleanTitle(cleanText(raw?.title) || slug),
     description: cleanText(raw?.description),
     url: typeof raw?.url === 'string' ? raw.url.trim() : '',
-    image: typeof raw?.image === 'string' ? raw.image.trim() : '',
+    image: (() => {
+      const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
+      // Versi lokal 640px jauh lebih ringan (25 KB vs 240 KB).
+      return IMG_MAP[asli] || asli;
+    })(),
     start_datetime: start,
     end_datetime: toIso(raw?.end_datetime) || start,
     city: cleanText(raw?.city) || 'Jakarta',
