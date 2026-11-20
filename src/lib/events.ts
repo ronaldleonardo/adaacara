@@ -78,7 +78,13 @@ function toIso(value: unknown): string {
 }
 
 function normalise(raw: any): EventItem | null {
-  const slug = cleanText(raw?.slug);
+  // Atlas pernah ngirim slug dengan spasi ("sekadar-bandar lampung-..."), itu jadi
+  // URL %20 yang nggak valid dan nggak bisa di-canonical-kan. Paksa format URL.
+  const slug = cleanText(raw?.slug)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
   const start = toIso(raw?.start_datetime);
   if (!slug || !start) return null;
   // Atlas: jangan render event yang title/venue-nya kosong
