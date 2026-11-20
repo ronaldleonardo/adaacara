@@ -1,0 +1,22 @@
+---
+import DateHub from '../../components/DateHub.astro';
+import { fetchEvents, isPast, jakartaEvents } from '../../lib/events';
+import { dayRange, eventsInRange, fmtLong, fmtShort } from '../../lib/dates';
+
+const events = jakartaEvents(await fetchEvents());
+const { start, end } = dayRange(0);
+const hari = eventsInRange(events, start, end).filter((e) => !isPast(e));
+const tanggal = fmtLong(start);
+---
+
+<DateHub
+  h1="Acara Hari Ini di Jakarta"
+  title={`Acara Hari Ini di Jakarta ${fmtShort(start)} | AdaAcara`}
+  description={`Acara yang berlangsung hari ini, ${tanggal}, di Jakarta. ${hari.length} acara: jadwal, lokasi, dan harga. Diperbarui tiap jam.`}
+  intro={`Yang bisa lu datangi hari ini, ${tanggal}. Total ${hari.length} acara — termasuk pameran dan acara multi-hari yang masih jalan.`}
+  events={hari}
+  canonical="https://adaacara.id/jakarta/hari-ini/"
+  breadcrumbName="Hari Ini"
+  minItems={2}
+  kosong="Nggak ada acara terjadwal hari ini. Cek besok atau akhir pekan."
+/>

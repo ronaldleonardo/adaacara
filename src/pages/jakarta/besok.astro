@@ -1,0 +1,22 @@
+---
+import DateHub from '../../components/DateHub.astro';
+import { fetchEvents, isPast, jakartaEvents } from '../../lib/events';
+import { dayRange, eventsInRange, fmtLong, fmtShort } from '../../lib/dates';
+
+const events = jakartaEvents(await fetchEvents());
+const { start, end } = dayRange(1);
+const besok = eventsInRange(events, start, end).filter((e) => !isPast(e));
+const tanggal = fmtLong(start);
+---
+
+<DateHub
+  h1="Acara Besok di Jakarta"
+  title={`Acara Besok di Jakarta ${fmtShort(start)} | AdaAcara`}
+  description={`Acara yang berlangsung besok, ${tanggal}, di Jakarta. ${besok.length} acara: jadwal, lokasi, dan harga tiket.`}
+  intro={`Rencana buat besok, ${tanggal}. ${besok.length} acara yang belum mulai atau masih berjalan.`}
+  events={besok}
+  canonical="https://adaacara.id/jakarta/besok/"
+  breadcrumbName="Besok"
+  minItems={2}
+  kosong="Belum ada acara terjadwal besok. Cek akhir pekan atau semua acara Jakarta."
+/>

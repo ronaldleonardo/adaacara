@@ -2,9 +2,12 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventCard from '../components/EventCard.astro';
 import PriceFilter from '../components/PriceFilter.astro';
-import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji } from '../lib/events';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji, jakartaEvents, citiesOf, isJakartaCity } from '../lib/events';
 
-const events = sortByDate(await fetchEvents());
+const semua = await fetchEvents();
+const events = sortByDate(jakartaEvents(semua));
+// Kota lain yang punya cukup acara. Jakarta nggak masuk daftar ini karena punya hub sendiri.
+const kotaLain = citiesOf(semua, 5).filter((c) => !isJakartaCity(c.nama));
 const upcoming = events.filter((e) => !isPast(e));
 const past = events.filter((e) => isPast(e)).reverse();
 const categories = categoriesOf(events);
@@ -89,6 +92,17 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <div class="cat-pills" style="justify-content:flex-start">
               {categories.map((c) => (
                 <a href={`/jakarta/${c.slug}/`}>{categoryEmoji(c.slug)} {c.label} ({c.count})</a>
+              ))}
+            </div>
+          </>
+        )}
+
+        {kotaLain.length > 0 && (
+          <>
+            <h2 class="section-title">Acara di Kota Lain</h2>
+            <div class="cat-pills" style="justify-content:flex-start">
+              {kotaLain.map((c) => (
+                <a href={`/${c.slug}/`}>{c.nama} ({c.count})</a>
               ))}
             </div>
           </>

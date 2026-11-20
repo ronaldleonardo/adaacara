@@ -14,6 +14,9 @@ import {
   formatDayName,
   dateRangeLabel,
   monthKey,
+  slugifyCity,
+  citiesOf,
+  isJakartaCity,
 } from '../../lib/events';
 
 export async function getStaticPaths() {
@@ -36,6 +39,19 @@ const catSlug = catCanon || 'semua';
 const catHref = catCanon ? `/jakarta/${catCanon}/` : '/jakarta/';
 const catLabel = catRaw ? categoryLabel(catRaw) : 'Semua Acara';
 const past = isPast(event);
+
+// Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
+// Kalau nggak, biarkan teks biasa - link mati lebih buruk daripada nggak ada link.
+const semuaEvents = await fetchEvents();
+const kotaBerhalaman = new Set(
+  citiesOf(semuaEvents, 5).filter((c) => !isJakartaCity(c.nama)).map((c) => c.slug)
+);
+const citySlug = slugifyCity(event.city);
+const cityHref = isJakartaCity(event.city)
+  ? '/jakarta/'
+  : kotaBerhalaman.has(citySlug)
+    ? `/${citySlug}/`
+    : null;
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
 const hasImage = Boolean(event.image);
@@ -155,7 +171,7 @@ const eventJsonLd = {
           : (
             <p class="thin-note">
               Sumber data acara ini belum menyertakan deskripsi. Yang tercatat dari sumber publik:
-              <strong>{event.title}</strong> berlangsung {kapan} di {event.venue.name}, {event.city}.
+              <strong>{event.title}</strong> berlangsung {kapan} di {event.venue.name}, {cityHref ? <a href={cityHref}>{event.city}</a> : event.city}.
               Status harga: {price.label.toLowerCase()}.
               {event.url ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
             </p>

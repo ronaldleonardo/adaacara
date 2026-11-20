@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import { fetchEvents, citiesOf, isJakartaCity, isPast, sortByDate, slugifyCity } from '../../lib/events';
+
+// Halaman kota untuk kota yang punya cukup acara. Jakarta punya halaman sendiri
+// (/jakarta/) yang lebih dalam - kategori & bulan - jadi Jakarta dilewati di sini.
+export async function getStaticPaths() {
+  const events = await fetchEvents();
+  const kota = citiesOf(events, 5).filter((c) => !isJakartaCity(c.nama));
+  return kota.map((c) => ({
+    params: { kota: c.slug },
+    props: { nama: c.nama },
+  }));
+}
+
+const { nama } = Astro.props;
+const all = await fetchEvents();
+const events = sortByDate(
+  all.filter((e) => !isPast(e) && slugifyCity(e.city) === slugifyCity(nama))
+);
+const asal = events[0]?.city || nama;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Acara di ${nama}`,
+  numberOfItems: events.length,
+  itemListElement: events.map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+---
+
+<BaseLayout
+  title={`Acara di ${nama} (${events.length}) | AdaAcara`}
+  description={`${events.length} acara mendatang di ${nama}: konser, festival, pameran, workshop, dan komunitas. Jadwal, lokasi, dan harga tiket, diperbarui tiap hari.`}
+  canonical={`https://adaacara.id/${slugifyCity(nama)}/`}
+  itemListJsonLd={itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: `Acara ${nama}` },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <div class="breadcrumb"><a href="/">Home</a> / {nama}</div>
+      <h1>Acara di {nama}</h1>
+      <p>
+        {events.length} acara mendatang di {asal}. Jadwal, lokasi, dan harga sudah dicek —
+        yang tanggalnya lewat nggak kami tampilkan.
+      </p>
+    </div>
+
+    <div class="event-grid">
+      {events.map((e) => <EventCard event={e} />)}
+    </div>
+
+    <div style="margin-top:34px;padding-top:20px;border-top:1px solid #eee;font-size:.92rem;color:#5a5a5a">
+      <p style="margin:0 0 10px">
+        Lagi di Jakarta? <a href="/jakarta/">Lihat semua acara Jakarta</a> — di sana ada
+        per kategori, per bulan, dan pilihan hari ini.
+      </p>
+      <p style="margin:0">
+        Mau otomatis masuk kalender? <a href="/kalender.ics">Langganan feed AdaAcara</a>.
+      </p>
+    </div>
+  </div>
+</BaseLayout>

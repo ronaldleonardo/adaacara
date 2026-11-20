@@ -136,25 +136,67 @@ async function ambilHalaman(cursor?: string): Promise<any> {
 // Ambil SEMUA halaman. Sekarang backend balikin 25 event dalam satu halaman (has_more=false),
 // tapi begitu Atlas punya ratusan event dia bakal pakai cursor. Loop disiapin dari sekarang:
 // kalau halaman berikutnya nggak nambah event baru (mis. nama parameter cursor beda), stop.
+async function ambilJson(url: string): Promise<any> {
+  const res = await fetch(url, {
+    headers: { accept: 'application/json' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+  return res.json();
+}
+
+function denganParam(params: Record<string, string | number>): string {
+  const q = new URLSearchParams(
+    Object.entries(params).map(([k, v]) => [k, String(v)])
+  ).toString();
+  return q ? `${API_URL}?${q}` : API_URL;
+}
+
+// Backend membatasi 50 event per respons DAN cursor-nya nggak jalan (halaman 2 isinya sama).
+// Jadi 139 acara cuma kebaca 50. Akal-akalan: pecah query per kota, dan kota yang >50
+// dipecah lagi per kategori (lalu per bulan kalau masih mentok). Dedupe pakai id.
 async function load(): Promise<EventItem[]> {
   try {
-    const kumpulan: any[] = [];
-    let cursor: string | undefined = undefined;
-    let hasMore = true;
-    let halaman = 0;
-    while (hasMore && halaman < 25) {
-      halaman += 1;
-      const body: any = await ambilHalaman(cursor);
-      const raw: any[] = Array.isArray(body?.data) ? body.data : [];
-      const baru = raw.filter((e: any) => e && typeof e.id === 'string' && !kumpulan.some((k) => k && k.id === e.id));
-      kumpulan.push(...baru);
-      hasMore = Boolean(body?.has_more) && Boolean(body?.next_cursor);
-      cursor = body?.next_cursor ?? undefined;
-      if (hasMore && baru.length === 0) break;
+    const semua = new Map<string, any>();
+    const tambah = (arr: any[]) => {
+      for (const e of arr) if (e && typeof e.id === 'string' && !semua.has(e.id)) semua.set(e.id, e);
+    };
+
+    const pertama = await ambilJson(API_URL);
+    tambah(pertama?.data || []);
+
+    if (pertama?.has_more) {
+      const facets = await ambilJson(`${API_BASE}/v1/facets`);
+      const kota: Record<string, number> = facets?.cities || {};
+      const kategori = Object.keys(facets?.categories || {});
+      const bulan = Object.keys(facets?.months || {});
+
+      for (const [namaKota, jumlah] of Object.entries(kota)) {
+        if (Number(jumlah) < 5) continue; // di bawah gate kota, nggak kita render
+        if (Number(jumlah) <= 50) {
+          tambah((await ambilJson(denganParam({ city: namaKota })))?.data || []);
+          continue;
+        }
+        for (const kat of kategori) {
+          const body = await ambilJson(denganParam({ city: namaKota, category: kat }));
+          if (body?.has_more) {
+            for (const bln of bulan) {
+              tambah((await ambilJson(denganParam({ city: namaKota, category: kat, month: bln })))?.data || []);
+            }
+          } else {
+            tambah(body?.data || []);
+          }
+        }
+      }
     }
-    const events = kumpulan.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
-    console.log(`[events] ${events.length} event dari ${API_URL} (${halaman} halaman)`);
-    return events;
+
+    const mentah = [...semua.values()];
+    const events = mentah.map(normalise).filter((e: EventItem | null): e is EventItem => e !== null);
+    // quality_score < 40 = sampah menurut backend sendiri. Jangan dipublish sama sekali.
+    const bersih = events.filter((e) => e.quality_score === null || e.quality_score >= 40);
+    const dibuang = events.length - bersih.length;
+    console.log(`[events] ${bersih.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang quality_score < 40)`);
+    return bersih;
   } catch (err) {
     console.warn(`[events] GAGAL ambil data dari ${API_URL}: ${(err as Error).message}. Build lanjut dengan daftar kosong.`);
     return [];
@@ -169,6 +211,49 @@ export function fetchEvents(): Promise<EventItem[]> {
 
 export function sortByDate(events: EventItem[]): EventItem[] {
   return [...events].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
+}
+
+// Backend sekarang 8+ kota. Situs ini struktur URL-nya Jakarta, jadi semua halaman
+// listing wajib disaring. "Jakarta Barat"/"Jakarta Selatan" tetap dihitung Jakarta.
+export function isJakartaCity(city: string): boolean {
+  return /^jakarta\b/i.test((city || '').trim());
+}
+
+export function jakartaEvents(events: EventItem[]): EventItem[] {
+  return events.filter((e) => isJakartaCity(e.city));
+}
+
+export function slugifyCity(nama: string): string {
+  return (nama || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export interface CityEntry {
+  nama: string;
+  slug: string;
+  count: number;
+}
+
+/**
+ * Kota yang layak dapat halaman: minimal `min` acara mendatang.
+ * Dihitung dari event yang sudah lolos quality gate, bukan dari facets backend,
+ * supaya angka yang tampil sama dengan isi halamannya.
+ */
+export function citiesOf(events: EventItem[], min = 5): CityEntry[] {
+  const peta = new Map<string, number>();
+  for (const e of events) {
+    if (isPast(e)) continue;
+    const nama = (e.city || '').trim();
+    if (!nama) continue;
+    peta.set(nama, (peta.get(nama) || 0) + 1);
+  }
+  return [...peta.entries()]
+    .filter(([, n]) => n >= min)
+    .map(([nama, count]) => ({ nama, slug: slugifyCity(nama), count }))
+    .sort((a, b) => b.count - a.count);
 }
 
 export function bySlug(events: EventItem[], slug: string): EventItem | undefined {
@@ -214,6 +299,9 @@ export const CATEGORY_ALIAS: Record<string, string> = {
   kreatif: 'workshop',
   pendidikan: 'workshop',
   teknologi: 'workshop',
+  // Atlas pakai label "kesehatan" untuk 5 event (seminar/gathering kesehatan).
+  // Nggak ada di 10 kanon, dan bikin halaman kategori ke-11 yang tipis. Masuk komunitas.
+  kesehatan: 'komunitas',
 };
 
 const CANON_BY_SLUG = new Map(CANON_CATEGORIES.map((c) => [c.slug, c]));

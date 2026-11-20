@@ -1,0 +1,23 @@
+---
+import DateHub from '../../components/DateHub.astro';
+import { fetchEvents, isPast, jakartaEvents } from '../../lib/events';
+import { weekendRange, eventsInRange, fmtShort } from '../../lib/dates';
+
+const events = jakartaEvents(await fetchEvents());
+const { start, end } = weekendRange();
+const pekan = eventsInRange(events, start, end).filter((e) => !isPast(e));
+const sabtu = fmtShort(start);
+const minggu = fmtShort(start + 24 * 60 * 60 * 1000);
+---
+
+<DateHub
+  h1="Acara Akhir Pekan Ini di Jakarta"
+  title={`Acara Akhir Pekan di Jakarta (${sabtu} - ${minggu}) | AdaAcara`}
+  description={`${pekan.length} acara akhir pekan di Jakarta, ${sabtu} sampai ${minggu}. Konser, pameran, festival, dan bazaar: jadwal, lokasi, harga.`}
+  intro={`Rencana Sabtu-Minggu, ${sabtu} sampai ${minggu}. ${pekan.length} acara yang masih bisa lu datangi.`}
+  events={pekan}
+  canonical="https://adaacara.id/jakarta/akhir-pekan/"
+  breadcrumbName="Akhir Pekan"
+  minItems={3}
+  kosong="Belum ada acara akhir pekan yang terdaftar. Cek semua acara Jakarta untuk yang lebih jauh."
+/>

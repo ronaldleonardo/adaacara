@@ -2,9 +2,9 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
 import PriceFilter from '../../components/PriceFilter.astro';
-import { fetchEvents, categoriesOf, monthsOf, monthLabel, monthKey, sortByDate, categoryEmoji } from '../../lib/events';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, monthKey, sortByDate, categoryEmoji, jakartaEvents } from '../../lib/events';
 
-const events = sortByDate(await fetchEvents());
+const events = sortByDate(jakartaEvents(await fetchEvents()));
 const categories = categoriesOf(events);
 const months = monthsOf(events);
 

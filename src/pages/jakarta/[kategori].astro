@@ -1,10 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, categoriesOf, unmappedCategoriesOf, eventsInCategory, sortByDate, categoryEmoji, slugifyCategory } from '../../lib/events';
+import { fetchEvents, categoriesOf, unmappedCategoriesOf, eventsInCategory, sortByDate, categoryEmoji, slugifyCategory, isPast, jakartaEvents } from '../../lib/events';
 
 export async function getStaticPaths() {
-  const events = await fetchEvents();
+  const events = jakartaEvents(await fetchEvents());
   const canon = categoriesOf(events).map((c) => ({
     params: { kategori: c.slug },
     props: { kategori: { ...c, target: null as string | null } },
@@ -19,7 +19,7 @@ export async function getStaticPaths() {
 }
 
 const { kategori } = Astro.props;
-const all = await fetchEvents();
+const all = jakartaEvents(await fetchEvents());
 // Halaman alias menampilkan event yang labelnya memang label lama itu; isi penuh ada di halaman kanon.
 const events = sortByDate(kategori.target ? all.filter((e) => e.category.some((c) => slugifyCategory(c) === kategori.slug)) : eventsInCategory(all, kategori.slug));
 const allCategories = categoriesOf(all);
@@ -27,6 +27,12 @@ const allCategories = categoriesOf(all);
 const isAlias = Boolean(kategori.target);
 const canonicalPath = isAlias ? `/jakarta/${kategori.target}/` : `/jakarta/${kategori.slug}/`;
 const kanonLabel = isAlias ? allCategories.find((c) => c.slug === kategori.target)?.label || kategori.label : kategori.label;
+
+// Gate halaman tipis: kategori kanon dengan <3 acara mendatang nggak dilepas ke indeks.
+// Halaman tetap 200 supaya tautan internal nggak mati, tapi noindex + tanpa ItemList.
+const upcomingCount = events.filter((e) => !isPast(e)).length;
+const thin = !isAlias && upcomingCount < 3;
+const hide = isAlias || thin;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -46,8 +52,8 @@ const itemList = {
   title={`Acara ${kategori.label} di Jakarta (${events.length}) | AdaAcara`}
   description={`Daftar acara ${kategori.label.toLowerCase()} di Jakarta: jadwal, lokasi, dan harga. ${kategori.label} terbaru di Jakarta, diupdate setiap hari.`}
   canonical={canonicalPath}
-  noindex={isAlias}
-  itemListJsonLd={isAlias ? undefined : itemList}
+  noindex={hide}
+  itemListJsonLd={hide ? undefined : itemList}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
     { name: 'Semua Acara', url: '/jakarta/' },
