@@ -125,7 +125,17 @@ function normalise(raw: any): EventItem | null {
       lat: typeof raw?.venue?.lat === 'number' ? raw.venue.lat : null,
       lng: typeof raw?.venue?.lng === 'number' ? raw.venue.lng : null,
     },
-    category: Array.isArray(raw?.category) ? raw.category.map(cleanText).filter(Boolean) : [],
+    // Koreksi taksonomi: sumber sering menaruh pertunjukan panggung di
+    // "konser". Musikal/drama yang jelas panggung dipindah ke "teater".
+    category: (() => {
+      const dasar = Array.isArray(raw?.category) ? raw.category.map(cleanText).filter(Boolean) : [];
+      const judul = cleanText(raw?.title);
+      const panggung = /\b(musical|teater|theatre|drama|opera|wayang|sendratari)\b/i.test(judul);
+      if (panggung && dasar.includes('konser') && !dasar.includes('teater')) {
+        return dasar.map((c: string) => (c === 'konser' ? 'teater' : c));
+      }
+      return dasar;
+    })(),
     tags: Array.isArray(raw?.tags) ? raw.tags.map(cleanText).filter(Boolean) : [],
     organizer: cleanText(raw?.organizer),
     price: {
@@ -237,6 +247,32 @@ export function fetchEvents(): Promise<EventItem[]> {
   return pending;
 }
 
+// Judul untuk tab browser + hasil Google. Tanggal sengaja tidak dimasukkan:
+// di SERP cuma ada ~60 karakter, dan tanggal sudah tampil di halaman.
+// Prioritas: nama acara dulu, lalu kota, brand paling akhir kalau masih muat.
+export function serpTitle(nama: string, kota?: string, tanggal?: string): string {
+  const bersih = cleanText(nama).replace(/\s+/g, ' ').trim();
+  const kotaBersih = cleanText(kota || '').replace(/\s+/g, ' ').trim();
+  const dasar = kotaBersih ? `${bersih} di ${kotaBersih}` : bersih;
+  const tgl = (tanggal || '').trim();
+  // Tanggal pendek dipakai lebih dulu: satu acara bisa punya beberapa jadwal,
+  // dan tanpa tanggal judulnya jadi kembar persis di mata Google.
+  const kandidat = [
+    tgl ? `${dasar} · ${tgl}` : '',
+    `${dasar} | AdaAcara`,
+    dasar,
+    bersih,
+  ].filter(Boolean);
+  for (const k of kandidat) {
+    if (k.length <= 60) return k;
+  }
+  const potong = dasar
+    .slice(0, 57)
+    .replace(/\s+\S*$/, '')
+    .replace(/[\s,;:\-–—|]+$/, '');
+  return `${potong}...`;
+}
+
 export function sortByDate(events: EventItem[]): EventItem[] {
   return [...events].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
 }
@@ -258,6 +294,29 @@ export function collapseShows(events: EventItem[]): EventItem[] {
     if (!ada || e.start_datetime < ada.start_datetime) pilih.set(k, e);
   }
   return [...pilih.values()].map((e) => ({ ...e, show_count: jumlah.get(showKey(e)) || 1 }));
+}
+
+// Acara lain di tempat yang sama. venue.slug dari Atlas belum ada, jadi
+// dicocokkan dari nama venue yang dinormalisasi. Nama generik ("Jakarta",
+// "online", "TBA") ditolak — blok "acara lain di Jakarta" cuma nyampah.
+export function sameVenue(events: EventItem[], event: EventItem): EventItem[] {
+  const rapikan = (s: any) =>
+    String(s || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const kunci = rapikan(event.venue?.name);
+  if (kunci.length < 6) return [];
+  if (/^(jakarta|indonesia|online|zoom|tba|unknown|jakarta pusat|jakarta selatan|jakarta barat|jakarta timur|jakarta utara)$/.test(kunci)) return [];
+  if (kunci.startsWith('online')) return [];
+  const kunciAcara = showKey(event);
+  return events.filter(
+    (e) =>
+      e.slug !== event.slug &&
+      showKey(e) !== kunciAcara &&
+      rapikan(e.venue?.name) === kunci &&
+      !isPast(e),
+  );
 }
 
 export function siblingShows(events: EventItem[], event: EventItem): EventItem[] {

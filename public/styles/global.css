@@ -210,6 +210,27 @@ a:hover { text-decoration: underline; }
   box-shadow: 0 6px 18px rgba(34, 22, 15, 0.1);
   text-decoration: none;
 }
+/* Foto acara. Rasio dikunci 16:9 supaya tinggi kartu nggak lompat-lompat
+   waktu gambar selesai dimuat; yang nggak punya gambar dapat blok emoji. */
+.event-thumb {
+  aspect-ratio: 16 / 9;
+  background: #fdf0e6;
+  overflow: hidden;
+}
+.event-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+.event-thumb.empty-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.1rem;
+  opacity: 0.55;
+}
 .event-card-inner {
   display: flex;
   gap: 14px;
@@ -470,6 +491,20 @@ a:hover { text-decoration: underline; }
   .event-placeholder { height: 110px; font-size: 2.2rem; }
 }
 
+/* Foto besar di halaman detail. */
+.event-hero {
+  margin: 18px 0 6px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fdf0e6;
+}
+.event-hero img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  display: block;
+}
+
 /* ---------- CTA tiket ---------- */
 .ticket-cta {
   display: flex;
@@ -500,6 +535,15 @@ a:hover { text-decoration: underline; }
   max-width: 320px;
   line-height: 1.45;
 }
+
+/* Keterangan kecil di bawah judul section. */
+.section-sub {
+  margin: -6px 0 16px;
+  color: var(--ink-soft, #6b6259);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.section-sub a { color: var(--orange, #e2673a); }
 
 /* ---------- Mobile: filter jadi satu baris geser ---------- */
 @media (max-width: 860px) {

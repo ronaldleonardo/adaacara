@@ -10,6 +10,12 @@ const events = sortByDate(jakartaShows(semua));
 const kotaLain = citiesOf(semua, 5).filter((c) => !isJakartaCity(c.nama));
 const upcoming = events.filter((e) => !isPast(e));
 const past = events.filter((e) => isPast(e)).reverse();
+
+// Tujuh hari ke depan dipisah dari sisanya: pengunjung homepage hampir selalu
+// nanya "minggu ini apa", bukan "April 2027 ada apa".
+const batasMinggu = Date.now() + 7 * 86400000;
+const mingguIni = upcoming.filter((e) => new Date(e.start_datetime).getTime() <= batasMinggu);
+const setelahnya = upcoming.filter((e) => new Date(e.start_datetime).getTime() > batasMinggu);
 const categories = categoriesOf(events);
 const months = monthsOf(events);
 
@@ -61,17 +67,27 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
       </div>
     ) : (
       <>
-        <h2 class="section-title">Acara Mendatang <span class="chip">{upcoming.length} acara</span></h2>
-        <PriceFilter events={events} />
-        {upcoming.length > 0 ? (
+        <PriceFilter events={upcoming} />
+        <h2 class="section-title">Minggu Ini <span class="chip">{mingguIni.length} acara</span></h2>
+        <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>
+        {mingguIni.length > 0 ? (
           <div class="event-grid">
-            {upcoming.map((e) => <EventCard event={e} />)}
+            {mingguIni.map((e) => <EventCard event={e} />)}
           </div>
         ) : (
           <div class="empty">
             <div class="big">🗓️</div>
-            <p>Belum ada acara mendatang yang terdaftar. Lihat arsip di bawah.</p>
+            <p>Tujuh hari ke depan belum ada acara. Yang sudah terdaftar ada di bawah.</p>
           </div>
+        )}
+
+        {setelahnya.length > 0 && (
+          <>
+            <h2 class="section-title">Setelahnya <span class="chip">{setelahnya.length} acara</span></h2>
+            <div class="event-grid">
+              {setelahnya.map((e) => <EventCard event={e} />)}
+            </div>
+          </>
         )}
 
         {past.length > 0 && (

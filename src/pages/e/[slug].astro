@@ -18,6 +18,8 @@ import {
   citiesOf,
   isJakartaCity,
   siblingShows,
+  sameVenue,
+  serpTitle,
 } from '../../lib/events';
 
 export async function getStaticPaths() {
@@ -78,6 +80,7 @@ const descParas = (() => {
 })();
 
 const siblings = siblingShows(semuaEvents, event);
+const venueLain = sameVenue(semuaEvents, event);
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
 const hasImage = Boolean(event.image);
@@ -151,7 +154,17 @@ const eventJsonLd = {
 ---
 
 <BaseLayout
-  title={`${event.title} - ${formatFullDate(event.start_datetime)} | AdaAcara`}
+  title={serpTitle(
+    event.title,
+    event.city,
+    new Date(event.start_datetime).toLocaleString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Jakarta',
+    }),
+  )}
   description={metaDescription(event)}
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}
@@ -189,6 +202,12 @@ const eventJsonLd = {
       <span class:list={['b', { free: price.kind === 'free' }]}>{price.label}</span>
       {past && <span class="b">Sudah lewat</span>}
     </div>
+
+    {event.image && (
+      <div class="event-hero">
+        <img src={event.image} alt={event.title} loading="eager" decoding="async" width="1200" height="500" />
+      </div>
+    )}
 
     {event.url && !past && (
       <div class="ticket-cta">
@@ -268,6 +287,19 @@ const eventJsonLd = {
               {siblings.map((s) => (
                 <span>
                   <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatFullDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</a>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {venueLain.length > 0 && (
+          <div class="row">
+            <span class="ic">📍</span>
+            <div>
+              <strong>Acara lain di tempat ini</strong>
+              {venueLain.slice(0, 4).map((v) => (
+                <span>
+                  <a href={`/e/${v.slug}/`}>{v.title}</a> · {formatFullDate(v.start_datetime)}
                 </span>
               ))}
             </div>
