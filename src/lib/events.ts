@@ -371,13 +371,28 @@ async function load(): Promise<EventItem[]> {
       for (const e of arr) if (e && typeof e.id === 'string' && !semua.has(e.id)) semua.set(e.id, e);
     };
 
-    // Atlas benerin cursor 20 Nov 11:37. ?limit=200 balikin semua event sekali jalan,
-    // jadi sharding per kota nggak perlu lagi. Kalau has_more balik true (regresi),
-    // blok di bawah masih jadi jaring pengaman.
+    // Cursor Atlas jalan penuh sejak 22 Nov (katalog Megatix Bali masuk): 1013 event
+    // dalam 6 halaman. ?limit=200 cuma halaman pertama, dan sharding per kota nggak
+    // bisa menyelamatkan kota raksasa (Bali 841, per kategori masih >50 event), jadi
+    // situs cuma tahu 4 dari 105 acara Jakarta yang mendatang. Sekarang ikuti
+    // next_cursor sampai habis, dengan pengaman kalau cursor mandek (halaman sama).
     const pertama = await ambilJson(denganParam({ limit: '200' }));
+    const halamanPertama = (pertama?.data || []).length;
     tambah(pertama?.data || []);
 
-    if (pertama?.has_more) {
+    let cursor = pertama?.next_cursor;
+    for (let i = 0; pertama?.has_more && cursor && i < 20; i += 1) {
+      const lanjut = await ambilJson(denganParam({ limit: '200', cursor }));
+      const sebelum = semua.size;
+      tambah(lanjut?.data || []);
+      if (semua.size === sebelum) break; // cursor balik halaman yang sama: stop
+      cursor = lanjut?.next_cursor;
+      if (!lanjut?.has_more) break;
+    }
+
+    // Jaring pengaman lama: kalau cursor ternyata nggak nambah apa pun (regresi
+    // backend), pecah per kota/kategori/bulan seperti sebelumnya.
+    if (pertama?.has_more && semua.size <= halamanPertama) {
       const facets = await ambilJson(`${API_BASE}/v1/facets`);
       const kota: Record<string, number> = facets?.cities || {};
       const kategori = Object.keys(facets?.categories || {});
