@@ -603,6 +603,8 @@ const eventJsonLd = {
           overlay = null;
           document.body.style.overflow = '';
           document.removeEventListener('keydown', onKey);
+          window.removeEventListener('resize', refit);
+          window.removeEventListener('orientationchange', refit);
         };
         const onKey = (e: KeyboardEvent) => {
           if (e.key === 'Escape') tutup();
@@ -678,18 +680,26 @@ const eventJsonLd = {
           }
         });
 
+        // Titik ketuk benar-benar di atas gambar yang kelihatan?
+        // getBoundingClientRect sudah ikut transform, jadi saat poster diperbesar
+        // area gelap yang tersisa (kalau ada) tetap kehitung "di luar gambar".
+        const diDalamGambar = (x: number, y: number) => {
+          const r = besar.getBoundingClientRect();
+          return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        };
+
         const lepas = (e: PointerEvent) => {
           const ada = pointers.has(e.pointerId);
           pointers.delete(e.pointerId);
           if (!ada) return;
 
-          if (pointers.size === 0 && gerak < 12 && Date.now() - mulai < 350) {
+          // Ketukan tanpa geser selalu dianggap ketukan, tanpa batas kecepatan.
+          if (pointers.size === 0 && gerak < 12) {
             // Tap di tombol (×, +, −) jangan dianggap tap di luar.
-            if (targetAwal instanceof HTMLElement && targetAwal.closest('button')) return;
-            const diGambar = targetAwal === besar;
-            const sekarang = Date.now();
-            if (diGambar) {
+            if (targetAwal instanceof Element && targetAwal.closest('button')) return;
+            if (diDalamGambar(e.clientX, e.clientY)) {
               // ketuk gambar: zoom masuk/keluar
+              const sekarang = Date.now();
               if (sekarang - terakhirKetuk < 320) {
                 setSkala(skala > 1.2 ? 1 : 2.5);
                 terakhirKetuk = 0;
@@ -711,6 +721,21 @@ const eventJsonLd = {
           e.preventDefault();
           setSkala(skala - e.deltaY * 0.002);
         }, { passive: false });
+
+        // Putar HP / layar berubah: ukur ulang dasar dan rapikan geseran,
+        // tanpa membuang zoom yang sedang dipakai.
+        const refit = () => {
+          if (!overlay) return;
+          const w = besar.clientWidth || besar.naturalWidth;
+          const h = besar.clientHeight || besar.naturalHeight;
+          if (!w || !h) return;
+          dasarW = w;
+          dasarH = h;
+          batas();
+          terapkan();
+        };
+        window.addEventListener('resize', refit);
+        window.addEventListener('orientationchange', refit);
 
         document.addEventListener('keydown', onKey);
       };
