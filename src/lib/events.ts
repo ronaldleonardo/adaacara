@@ -132,6 +132,21 @@ export function cleanTitle(judul: string): string {
   return t.length >= 3 ? t : judul.trim();
 }
 
+// Sebagian sumber (terutama workshop berulang di Bali) mengirim end_datetime
+// placeholder 2036-12-30. Rentang 12 tahun itu bukan jadwal: kartu jadi menulis
+// "3 Juli 2024 - 30 Desember 2036" dan acara 2024 terus dihitung "mendatang",
+// padahal sudah lewat. Rentang di atas setahun dianggap tanggal selesai tidak sah,
+// acara diperlakukan sebagai satu hari. Batas setahun masih longgar untuk acara
+// multi-hari sungguhan (pameran, festival bulanan).
+function akhirWajar(startIso: string, endIso: string): string {
+  if (!endIso) return startIso;
+  const a = new Date(startIso).getTime();
+  const b = new Date(endIso).getTime();
+  if (isNaN(a) || isNaN(b) || b <= a) return startIso;
+  if (b - a > 366 * 86400000) return startIso;
+  return endIso;
+}
+
 function normalise(raw: any): EventItem | null {
   // Atlas pernah ngirim slug dengan spasi ("sekadar-bandar lampung-..."), itu jadi
   // URL %20 yang nggak valid dan nggak bisa di-canonical-kan. Paksa format URL.
@@ -170,7 +185,7 @@ function normalise(raw: any): EventItem | null {
       return /^https?:\/\//i.test(asli) ? asli : '';
     })(),
     start_datetime: start,
-    end_datetime: toIso(raw?.end_datetime) || start,
+    end_datetime: akhirWajar(start, toIso(raw?.end_datetime)),
     city: cleanText(raw?.city) || 'Jakarta',
     venue: {
       name: cleanText(raw?.venue?.name) || 'Lokasi belum diumumkan',
@@ -299,11 +314,15 @@ function beriPembeda(events: EventItem[]): EventItem[] {
 // Satu path per slug. Kalau dua event satu seri berbagi slug, halaman yang dipakai
 // adalah yang terakhir dari API, sama seperti kondisi live sebelum perbaikan ini.
 export function pageEvents(events: EventItem[]): EventItem[] {
-  // Situs ini Jakarta. Backend sudah 8+ kota, jadi halaman hanya dibangun untuk
-  // acara Jakarta yang belum lewat, satu halaman per slug, satu per judul+tanggal.
+  // Satu halaman per acara mendatang, SATU PATH PER ACARA, semua kota.
+  // Daftar ini yang menentukan alamat mana yang benar-benar dibangun, jadi semua
+  // tautan ke /e/... harus diambil dari sini. Commit 6c00098 sempat membatasi ke
+  // Jakarta saja tanpa menyaring tautannya: hub kota, /jabodetabek/, beranda, dan
+  // blok "acara lain" terus menautkan halaman yang nggak pernah dibangun (866 link
+  // 404). Acara kota lain tetap dipakai (POSISI = PILIHAN), gerbangnya quality_score.
   const map = new Map<string, EventItem>();
   const kunciJudul = new Set<string>();
-  for (const e of jakartaEvents(events)) {
+  for (const e of events) {
     if (isPast(e)) continue;
     const kj = `${(e.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}|${e.start_datetime.slice(0, 10)}`;
     if (map.has(e.slug) || kunciJudul.has(kj)) continue;

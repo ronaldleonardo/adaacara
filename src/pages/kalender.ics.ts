@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { fetchEvents, isPast, priceInfo } from '../lib/events';
+import { fetchEvents, pageEvents, priceInfo } from '../lib/events';
 
 // Feed kalender yang bisa dilangganan sekali ke Google Calendar / Apple Calendar.
 // URL-nya stabil, isinya berubah tiap rebuild (per jam), jadi acara baru otomatis muncul
@@ -40,7 +40,9 @@ function toUtc(iso: string): string {
 
 export const GET: APIRoute = async () => {
   const all = await fetchEvents();
-  const upcoming = all.filter((e) => !isPast(e)).sort(
+  // Sumbernya pageEvents(): tautan "Sumber" di tiap entri harus menunjuk halaman
+  // yang benar-benar ada, dan duplikat judul+tanggal nggak masuk dua kali.
+  const upcoming = pageEvents(all).sort(
     (a, b) => new Date(a.start_datetime).getTime() - new Date(b.start_datetime).getTime()
   );
 

@@ -140,8 +140,12 @@ const descParas = (() => {
   return hasil;
 })();
 
-const siblings = siblingShows(semuaEvents, event);
-const venueLain = sameVenue(semuaEvents, event);
+// Alamat yang benar-benar dibangun. Semua tautan /e/... di halaman ini harus
+// lewat set ini: blok "acara lain" dan "jadwal lain" dulu menautkan acara yang
+// nggak punya halaman (kota lain, acara yang sudah lewat), hasilnya 404.
+const dibangun = new Set(pageEvents(semuaEvents).map((e) => e.slug));
+const siblings = siblingShows(semuaEvents, event).filter((e) => dibangun.has(e.slug));
+const venueLain = sameVenue(semuaEvents, event).filter((e) => dibangun.has(e.slug));
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
 const hasImage = Boolean(event.image);
@@ -157,11 +161,12 @@ const noindex = evStatus === 'cancelled' || (qs !== null && qs < 60) || (past &&
 
 // Acara lain: venue sama didahulukan, lalu kategori, lalu bulan yang sama. Ini internal link.
 const semua = await fetchEvents();
-const sevenue = semua.filter((e) => e.slug !== event.slug && event.venue.name && e.venue.name === event.venue.name);
-const sekategori = semua.filter(
+const hanyaHalaman = semua.filter((e) => dibangun.has(e.slug));
+const sevenue = hanyaHalaman.filter((e) => e.slug !== event.slug && event.venue.name && e.venue.name === event.venue.name);
+const sekategori = hanyaHalaman.filter(
   (e) => e.slug !== event.slug && event.category.length > 0 && e.category.some((c) => event.category.includes(c))
 );
-const sebulan = semua.filter(
+const sebulan = hanyaHalaman.filter(
   (e) => e.slug !== event.slug && monthKey(e.start_datetime) === monthKey(event.start_datetime)
 );
 const acaraLain = [...new Map([...sevenue, ...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
