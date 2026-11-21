@@ -536,26 +536,10 @@ const eventJsonLd = {
         const tombolPlus = buatTombol('+', 'Perbesar gambar', '70px');
         const tombolMin = buatTombol('−', 'Perkecil gambar', '124px');
 
-        const ket = document.createElement('span');
-        ket.textContent = 'Tombol + atau cubit untuk zoom · geser untuk memindah · ketuk luar untuk tutup';
-        Object.assign(ket.style, {
-          position: 'absolute',
-          left: '12px',
-          right: '12px',
-          bottom: '10px',
-          zIndex: '3',
-          textAlign: 'center',
-          color: 'rgba(255,255,255,.75)',
-          fontSize: '11px',
-          fontFamily: 'system-ui, sans-serif',
-          pointerEvents: 'none',
-        });
-
         o.appendChild(besar);
         o.appendChild(tombol);
         o.appendChild(tombolPlus);
         o.appendChild(tombolMin);
-        o.appendChild(ket);
         document.body.appendChild(o);
         overlay = o;
         document.body.style.overflow = 'hidden';
