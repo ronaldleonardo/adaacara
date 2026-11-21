@@ -155,14 +155,19 @@ function normalise(raw: any): EventItem | null {
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
       // Versi lokal 640px jauh lebih ringan (25 KB vs 240 KB).
       const peta = IMG_MAP[asli];
-      return typeof peta === 'string' ? peta : peta?.thumb || asli;
+      if (peta) return (typeof peta === 'string' ? peta : peta.thumb) || '';
+      // Path relatif dari backend (mis. /images/fallbacks/redesign/...) menunjuk
+      // aset milik Atlas, bukan aset situs ini, jadi kalau dirender jadi 404.
+      // Anggap tanpa gambar: sampul tipografi otomatis yang dipakai.
+      return /^https?:\/\//i.test(asli) ? asli : '';
     })(),
     // Versi 1200px khusus halaman detail. Kalau peta belum punya, pakai yang ada.
     imageLarge: (() => {
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
       const peta = IMG_MAP[asli];
       if (typeof peta === 'string') return peta;
-      return peta?.large || peta?.thumb || asli;
+      if (peta) return peta.large || peta.thumb;
+      return /^https?:\/\//i.test(asli) ? asli : '';
     })(),
     start_datetime: start,
     end_datetime: toIso(raw?.end_datetime) || start,
