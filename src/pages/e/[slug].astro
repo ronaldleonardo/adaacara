@@ -536,7 +536,7 @@ const eventJsonLd = {
         const tombolMin = buatTombol('−', 'Perkecil gambar', '124px');
 
         const ket = document.createElement('span');
-        ket.textContent = 'Cubit atau ketuk dua kali untuk zoom · geser untuk memindah · ketuk luar untuk tutup';
+        ket.textContent = 'Tombol + atau cubit untuk zoom · geser untuk memindah · ketuk luar untuk tutup';
         Object.assign(ket.style, {
           position: 'absolute',
           left: '12px',
@@ -581,7 +581,7 @@ const eventJsonLd = {
 
         const setSkala = (baru: number, fokusX = 0, fokusY = 0) => {
           const lama = skala;
-          skala = Math.min(5, Math.max(1, baru));
+          skala = Math.min(3, Math.max(1, baru));
           // jaga titik yang disentuh tetap di bawah jari
           const rasio = skala / lama;
           tx = fokusX - (fokusX - tx) * rasio;
