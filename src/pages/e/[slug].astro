@@ -240,6 +240,7 @@ const eventJsonLd = {
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}
   noindex={noindex}
+  modified={event.updated_at}
   eventJsonLd={noindex ? undefined : eventJsonLd}
   breadcrumb={[
     { name: 'Beranda', url: '/' },

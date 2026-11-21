@@ -23,9 +23,13 @@ export interface Props {
   eventJsonLd?: object;
   itemListJsonLd?: object;
   breadcrumb?: { name: string; url?: string }[];
+  // Kapan isi halaman terakhir berubah menurut data sumber (bukan jam build).
+  // Dipakai sitemap lastmod lewat /root/tools/adaacara_lastmod.py, yang membaca
+  // meta article:modified_time dari HTML hasil build.
+  modified?: string;
 }
 
-const { title, description, canonical, image, noindex, eventJsonLd, itemListJsonLd, breadcrumb } = Astro.props;
+const { title, description, canonical, image, noindex, eventJsonLd, itemListJsonLd, breadcrumb, modified } = Astro.props;
 const site = 'https://adaacara.id';
 const defaultImage = '/images/og-default.png';
 
@@ -55,6 +59,14 @@ const url = !canonical
   : /^https?:\/\//i.test(canonical)
     ? canonical.replace(/^https?:\/\/[^/]+(?=https?:\/\/)/i, '')
     : `${site}${canonical.startsWith('/') ? '' : '/'}${canonical}`;
+
+// Waktu ubah isi menurut data sumber. Backend kadang kirim timestamp tanpa offset,
+// jadi dinormalkan ke ISO; nilai rusak dibuang daripada mengirim tanggal ngawur.
+const modifiedIso = (() => {
+  if (!modified) return undefined;
+  const d = new Date(modified);
+  return isNaN(d.getTime()) ? undefined : d.toISOString();
+})();
 ---
 
 <!doctype html>
@@ -78,6 +90,7 @@ const url = !canonical
 
   <!-- Canonical -->
   <link rel="canonical" href={url} />
+  {modifiedIso && <meta property="article:modified_time" content={modifiedIso} />}
 
   <!-- JSON-LD -->
   {eventJsonLd && (
