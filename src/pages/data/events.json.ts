@@ -1,9 +1,10 @@
 // Indeks pencarian. Dibuat sekali saat build, dipakai /cari/ di browser.
 // Cuma field yang dibutuhkan untuk cari + tampil ringkas, bukan payload penuh.
-import { fetchEvents, isPast, sortByDate } from '../../lib/events';
+import { fetchEvents, sortByDate, pageEvents } from '../../lib/events';
 
 export async function GET() {
-  const events = sortByDate((await fetchEvents()).filter((e) => !isPast(e)));
+  // Samakan dengan halaman yang benar-benar dibangun: Jakarta, belum lewat, tanpa dobel.
+  const events = sortByDate(pageEvents(await fetchEvents()));
   const ringkas = events.map((e) => ({
     s: e.slug,
     t: e.title,

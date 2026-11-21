@@ -253,10 +253,11 @@ function unikSlug(events: EventItem[]): EventItem[] {
 function kalimatPembuka(e: EventItem): string {
   const mulai = e.start_datetime;
   const selesai = e.end_datetime || mulai;
+  const jam = formatTime(mulai);
   const hari =
     mulai.slice(0, 10) !== selesai.slice(0, 10)
       ? dateRangeLabel(mulai, selesai)
-      : `${formatFullDate(mulai)}, pukul ${formatTime(mulai)} WIB`;
+      : `${formatFullDate(mulai)}${jam ? `, pukul ${jam} WIB` : ''}`;
   const tempat = [e.venue?.name, e.city].filter(Boolean).join(', ');
   const judul = (e.title || '').replace(/[\s.]+$/, '');
   return `${judul} berlangsung ${hari}${tempat ? ` di ${tempat}` : ''}.`;
@@ -298,8 +299,17 @@ function beriPembeda(events: EventItem[]): EventItem[] {
 // Satu path per slug. Kalau dua event satu seri berbagi slug, halaman yang dipakai
 // adalah yang terakhir dari API, sama seperti kondisi live sebelum perbaikan ini.
 export function pageEvents(events: EventItem[]): EventItem[] {
+  // Situs ini Jakarta. Backend sudah 8+ kota, jadi halaman hanya dibangun untuk
+  // acara Jakarta yang belum lewat, satu halaman per slug, satu per judul+tanggal.
   const map = new Map<string, EventItem>();
-  for (const e of events) map.set(e.slug, e);
+  const kunciJudul = new Set<string>();
+  for (const e of jakartaEvents(events)) {
+    if (isPast(e)) continue;
+    const kj = `${(e.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}|${e.start_datetime.slice(0, 10)}`;
+    if (map.has(e.slug) || kunciJudul.has(kj)) continue;
+    kunciJudul.add(kj);
+    map.set(e.slug, e);
+  }
   return [...map.values()];
 }
 
@@ -899,7 +909,11 @@ export function formatFullDate(iso: string): string {
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  const d = new Date(iso);
+  // 10.59 dipakai sumber sebagai penanda "jam belum diumumkan" — jangan tampilkan jam palsu.
+  const bagian = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).format(d);
+  if (bagian === '10:59') return '';
+  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 }
 
 // Buat event multi-hari (mis. Jakarta Fair 11 Jun - 12 Jul).

@@ -154,6 +154,28 @@
   "source": "megatix"
  },
  {
+  "slug": "joyland-sessions-2026-11-28",
+  "title": "Joyland Sessions",
+  "start_datetime": "2026-11-28T17:00:00+07:00",
+  "end_datetime": "2026-11-28T17:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Central Jakarta",
+  "venue": {
+   "name": "Bung Karno Sports Complex",
+   "address": "Bung Karno Sports Complex"
+  },
+  "category": [
+   "festival"
+  ],
+  "description": "Joyland Sessions di Bung Karno Sports Complex pada 28 November 2026. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://www.loket.com/event/joylandsessions2026",
+  "image": "https://assets.loket.com/neo/production/images/banner/20260929110808_6abb39a877f97.jpeg",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
+ },
+ {
   "slug": "new-vibrations-featuring-joey-alexander-indonesia-all-stars-1st-show-530-pm",
   "title": "New Vibrations Featuring Joey Alexander & Indonesia All-Stars - 1st Show 5:30 PM",
   "start_datetime": "2026-11-28T17:30:00+07:00",
@@ -240,6 +262,28 @@
   "is_free": false,
   "price_note": "Rp145.000",
   "source": "megatix"
+ },
+ {
+  "slug": "joyland-festival-2026-11-29",
+  "title": "Joyland Festival",
+  "start_datetime": "2026-11-29T16:00:00+07:00",
+  "end_datetime": "2026-11-29T16:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Central Jakarta",
+  "venue": {
+   "name": "Gelora Bung Karno Main Stadium",
+   "address": "Gelora Bung Karno Main Stadium"
+  },
+  "category": [
+   "festival"
+  ],
+  "description": "Joyland Festival di Gelora Bung Karno Main Stadium pada 29 November 2026. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://joylandfest.com/about/",
+  "image": "https://joylandfest.com/wp-content/uploads/2024/12/TBE01985-scaled.jpg",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
  },
  {
   "slug": "whycantwejakarta",
@@ -352,6 +396,28 @@
   "source": "megatix"
  },
  {
+  "slug": "boyz-ii-men-2026-12-09",
+  "title": "Boyz II Men",
+  "start_datetime": "2026-12-09T18:00:00+07:00",
+  "end_datetime": "2026-12-09T18:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Central Jakarta",
+  "venue": {
+   "name": "Indonesia Arena",
+   "address": "Indonesia Arena"
+  },
+  "category": [
+   "konser"
+  ],
+  "description": "Boyz II Men di Indonesia Arena pada 09 December 2026. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://boyziimenjakarta.com/",
+  "image": "http://boyziimenjakarta.com/wp-content/uploads/2026/09/BBIIM_banner.webp",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
+ },
+ {
   "slug": "a-metropolitan-christmas-ft-lea-simanjuntak-aminoto-kosin",
   "title": "A Metropolitan Christmas Ft. Lea Simanjuntak, Aminoto Kosin",
   "start_datetime": "2026-12-11T19:00:00+07:00",
@@ -374,6 +440,28 @@
   "source": "megatix"
  },
  {
+  "slug": "djakarta-warehouse-project-2026-12-11",
+  "title": "Djakarta Warehouse Project",
+  "start_datetime": "2026-12-11T19:00:00+07:00",
+  "end_datetime": "2026-12-11T19:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Jakarta",
+  "venue": {
+   "name": "Hall D2 JIEXPO Kemayoran",
+   "address": "Hall D2 JIEXPO Kemayoran"
+  },
+  "category": [
+   "festival"
+  ],
+  "description": "Djakarta Warehouse Project di Hall D2 JIEXPO Kemayoran pada 11 December 2026. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://dwpfest.com/",
+  "image": "https://dwpfest.com/icons/richlink.jpg",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
+ },
+ {
   "slug": "bjorn-again-saturday-matinee",
   "title": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Matinee 2pm",
   "start_datetime": "2026-12-12T14:00:00+07:00",
@@ -394,6 +482,28 @@
   "is_free": false,
   "price_note": "Rp550.000",
   "source": "megatix"
+ },
+ {
+  "slug": "pok-mon-run-30-indonesia-2026-12-12",
+  "title": "Pokémon RUN 30 Indonesia",
+  "start_datetime": "2026-12-12T19:00:00+07:00",
+  "end_datetime": "2026-12-12T19:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Central Jakarta",
+  "venue": {
+   "name": "Plaza Parkir Timur",
+   "address": "Plaza Parkir Timur"
+  },
+  "category": [
+   "olahraga"
+  ],
+  "description": "Pokémon RUN 30 Indonesia di Plaza Parkir Timur pada 12 December 2026. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://www.pokemon.com/us",
+  "image": "https://www.pokemon.com/static-assets/app/static3/img/og-default-image.jpeg",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
  },
  {
   "slug": "bjorn-again-saturday-evening",
@@ -526,6 +636,28 @@
   "is_free": false,
   "price_note": "Rp576.470",
   "source": "megatix"
+ },
+ {
+  "slug": "bts-world-tour-2026-12-28",
+  "title": "BTS World Tour",
+  "start_datetime": "2026-12-28T10:59:00+07:00",
+  "end_datetime": "2026-12-28T10:59:00+07:00",
+  "city": "Jakarta",
+  "area": "Central Jakarta",
+  "venue": {
+   "name": "Gelora Bung Karno Main Stadium",
+   "address": "Gelora Bung Karno Main Stadium"
+  },
+  "category": [
+   "konser"
+  ],
+  "description": "BTS World Tour di Gelora Bung Karno Main Stadium pada 28 December 2026. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://btsworldtourofficial.com/",
+  "image": "https://s3.amazonaws.com/busites_www/btsworldtourofficial-com/img/og_image.jpg",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
  },
  {
   "slug": "si-doel-the-musical-weekend",

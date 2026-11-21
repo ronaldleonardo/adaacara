@@ -278,8 +278,10 @@ const eventJsonLd = {
       <span class="b">
         📅 {multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime)}
       </span>
-      {!multiDay && (
-        <span class="b">⏰ {formatTime(event.start_datetime)} - {formatTime(event.end_datetime)} WIB</span>
+      {!multiDay && formatTime(event.start_datetime) && (
+        <span class="b">
+          ⏰ {[formatTime(event.start_datetime), formatTime(event.end_datetime)].filter(Boolean).join(' - ')} WIB
+        </span>
       )}
       <span class:list={['b', { free: price.kind === 'free' }]}>{price.label}</span>
       {past && <span class="b">Sudah lewat</span>}
@@ -349,7 +351,7 @@ const eventJsonLd = {
             <span>
               {multiDay
                 ? dateRangeLabel(event.start_datetime, event.end_datetime)
-                : `${formatDate(event.start_datetime)}, ${formatTime(event.start_datetime)} WIB`}
+                : `${formatDate(event.start_datetime)}${formatTime(event.start_datetime) ? `, ${formatTime(event.start_datetime)} WIB` : ''}`}
             </span>
           </div>
         </div>
@@ -395,9 +397,9 @@ const eventJsonLd = {
                   {/* Satu pementasan bisa punya beberapa jadwal dengan slug sama:
                       jadwal yang halamannya sama ditulis tanpa link. */}
                   {s.slug === event.slug ? (
-                    <>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</>
+                    <>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)}{formatTime(s.start_datetime) ? ` · ${formatTime(s.start_datetime)} WIB` : ''}</>
                   ) : (
-                    <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)} · {formatTime(s.start_datetime)} WIB</a>
+                    <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)}{formatTime(s.start_datetime) ? ` · ${formatTime(s.start_datetime)} WIB` : ''}</a>
                   )}
                 </span>
               ))}

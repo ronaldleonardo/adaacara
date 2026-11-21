@@ -40,7 +40,7 @@ const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== e
         <span class="venue">📍 {event.venue.name}</span>
         {multiDay
           ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime)}</span>
-          : <span>⏰ {time} WIB</span>}
+          : time ? <span>⏰ {time} WIB</span> : null}
       </div>
     </div>
   </div>
