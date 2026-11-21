@@ -91,23 +91,27 @@ const past = isPast(event);
 // "bagikan" artinya WhatsApp, bukan tombol copy link.
 const keGcal = (d: string) =>
   new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const namaVenue = event.venue?.name || '';
+// Sebagian data cuma menulis kota di kolom venue ("Jakarta"). Itu nggak menambah
+// informasi apa pun, jadi jangan ditampilkan sebagai lokasi.
+const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
+// event.venue itu objek; jangan pernah disisipkan mentah ke string (dulu jadi "[object Object]").
+const lokasiTeks = [namaVenue, event.venue?.address].filter(Boolean).join(', ');
 const gcalUrl = (() => {
   const mulai = keGcal(event.start_datetime);
   const selesai = event.end_datetime
     ? keGcal(event.end_datetime)
     : keGcal(new Date(new Date(event.start_datetime).getTime() + 2 * 3600 * 1000).toISOString());
   const teks = encodeURIComponent(event.title);
-  const lokasi = encodeURIComponent([event.venue, event.address].filter(Boolean).join(', '));
+  const lokasi = encodeURIComponent(lokasiTeks || event.city);
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${teks}&dates=${mulai}/${selesai}&location=${lokasi}&ctz=Asia/Jakarta`;
 })();
-const namaVenue = event.venue?.name || '';
-// Sebagian data cuma menulis kota di kolom venue ("Jakarta"). Itu nggak menambah
-// informasi apa pun, jadi jangan ditampilkan sebagai lokasi.
-const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
   [namaVenue, event.venue?.address, event.city].filter(Boolean).join(' '),
 )}`;
-const shareText = `${event.title} - ${formatFullDate(event.start_datetime)} di ${event.venue}. ${`https://adaacara.id/e/${event.slug}/`}`;
+const shareText = `${event.title} - ${formatFullDate(event.start_datetime)}${
+  venueBerguna ? ` di ${namaVenue}` : ''
+}. ${`https://adaacara.id/e/${event.slug}/`}`;
 const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
