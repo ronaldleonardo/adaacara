@@ -431,19 +431,20 @@ const eventJsonLd = {
   </div>
 
   <script>
-    // Penampil poster layar penuh.
-    // Pelajaran dari keluhan pertama: poster landscape di ponsel sudah selebar
-    // layar, jadi "diperbesar" dengan ukuran yang sama terasa seperti nggak
-    // terjadi apa-apa. Sekarang poster landscape langsung dibuka 1.6x lebar
-    // layar dan bisa digeser, jadi benar-benar terlihat lebih besar.
-    // Semua gaya inline supaya tetap jalan walau CSS ketinggalan di cache.
+    // Penampil poster layar penuh dengan geser dan cubit.
+    // Dulu pakai overflow:auto di dalam overlay fixed; di iOS itu sering mati,
+    // jadi poster kepotong dan nggak bisa digeser. Sekarang pakai transform
+    // (translate + scale) yang dikendalikan pointer, jalan di semua browser.
+    // Semua gaya inline supaya nggak bergantung file CSS.
     const pemicu = document.querySelector('.event-image');
     if (pemicu) {
       let overlay: HTMLDivElement | null = null;
-      let diperbesar = true;
 
       const buka = () => {
         if (overlay) return;
+
+        const vw = () => window.innerWidth;
+        const vh = () => window.innerHeight;
 
         const o = document.createElement('div');
         o.className = 'lb-overlay';
@@ -455,61 +456,30 @@ const eventJsonLd = {
           inset: '0',
           zIndex: '2147483000',
           background: 'rgba(8, 6, 5, 0.97)',
+          overflow: 'hidden',
+          touchAction: 'none',
           opacity: '0',
           transition: 'opacity .15s ease',
           WebkitTapHighlightColor: 'transparent',
-          overflow: 'hidden',
-        });
-
-        const geser = document.createElement('div');
-        Object.assign(geser.style, {
-          position: 'absolute',
-          inset: '0',
-          overflow: 'auto',
-          WebkitOverflowScrolling: 'touch',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
         });
 
         const besar = document.createElement('img');
         besar.src = pemicu.getAttribute('src') || '';
         besar.alt = pemicu.getAttribute('alt') || '';
+        besar.draggable = false;
         Object.assign(besar.style, {
-          display: 'block',
-          width: 'auto',
-          height: 'auto',
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
           maxWidth: '100vw',
           maxHeight: '100vh',
-          objectFit: 'contain',
-          margin: 'auto',
-          cursor: 'zoom-out',
+          width: 'auto',
+          height: 'auto',
+          userSelect: 'none',
+          pointerEvents: 'auto',
+          willChange: 'transform',
         });
-
-        const atur = () => {
-          const lebarAsli = besar.naturalWidth || 0;
-          const tinggiAsli = besar.naturalHeight || 0;
-          const lanskap = tinggiAsli > 0 && lebarAsli / tinggiAsli > 1.2;
-          geser.style.justifyContent = diperbesar ? 'flex-start' : 'center';
-          geser.style.alignItems = diperbesar ? 'flex-start' : 'center';
-          if (diperbesar && lanskap) {
-            // Poster lebar: besarkan melewati lebar layar, sisanya digeser.
-            besar.style.width = '170vw';
-            besar.style.maxWidth = 'none';
-            besar.style.maxHeight = 'none';
-          } else if (diperbesar) {
-            besar.style.width = '100vw';
-            besar.style.maxWidth = 'none';
-            besar.style.maxHeight = 'none';
-          } else {
-            besar.style.width = 'auto';
-            besar.style.maxWidth = '100vw';
-            besar.style.maxHeight = '100vh';
-          }
-          o.dataset.zoom = diperbesar ? 'in' : 'fit';
-        };
-        besar.addEventListener('load', atur);
-        if (besar.complete) atur();
 
         const tombol = document.createElement('button');
         tombol.type = 'button';
@@ -519,7 +489,7 @@ const eventJsonLd = {
           position: 'absolute',
           top: '10px',
           right: '10px',
-          zIndex: '2',
+          zIndex: '3',
           width: '46px',
           height: '46px',
           borderRadius: '999px',
@@ -535,31 +505,105 @@ const eventJsonLd = {
           cursor: 'pointer',
         });
 
+        const buatTombol = (teks: string, label: string, bottom: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('aria-label', label);
+          b.textContent = teks;
+          Object.assign(b.style, {
+            position: 'absolute',
+            right: '10px',
+            bottom,
+            zIndex: '3',
+            width: '46px',
+            height: '46px',
+            borderRadius: '999px',
+            border: '0',
+            background: 'rgba(255,255,255,.18)',
+            color: '#fff',
+            fontSize: '26px',
+            lineHeight: '1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0',
+            cursor: 'pointer',
+            fontFamily: 'system-ui, sans-serif',
+          });
+          return b;
+        };
+        const tombolPlus = buatTombol('+', 'Perbesar gambar', '70px');
+        const tombolMin = buatTombol('−', 'Perkecil gambar', '124px');
+
         const ket = document.createElement('span');
-        ket.textContent = 'Geser untuk lihat sisi lain · ketuk gambar: ukuran pas · ketuk luar: tutup';
+        ket.textContent = 'Cubit atau ketuk dua kali untuk zoom · geser untuk memindah · ketuk luar untuk tutup';
         Object.assign(ket.style, {
           position: 'absolute',
-          left: '0',
-          right: '0',
-          bottom: '12px',
-          zIndex: '2',
+          left: '12px',
+          right: '12px',
+          bottom: '10px',
+          zIndex: '3',
           textAlign: 'center',
-          color: 'rgba(255,255,255,.76)',
-          fontSize: '11.5px',
+          color: 'rgba(255,255,255,.75)',
+          fontSize: '11px',
           fontFamily: 'system-ui, sans-serif',
           pointerEvents: 'none',
         });
 
-        geser.appendChild(besar);
-        const gaya = document.createElement('style');
-        gaya.textContent = '.lb-overlay div::-webkit-scrollbar{width:0;height:0}';
-        o.appendChild(gaya);
-        o.appendChild(geser);
+        o.appendChild(besar);
         o.appendChild(tombol);
+        o.appendChild(tombolPlus);
+        o.appendChild(tombolMin);
         o.appendChild(ket);
         document.body.appendChild(o);
         overlay = o;
         document.body.style.overflow = 'hidden';
+
+        // ---- state ----
+        let skala = 1;
+        let tx = 0;
+        let ty = 0;
+        let dasarW = 0;
+        let dasarH = 0;
+
+        const terapkan = () => {
+          besar.style.transform = `translate(-50%, -50%) translate(${tx}px, ${ty}px) scale(${skala})`;
+        };
+
+        const batas = () => {
+          const lebar = dasarW * skala;
+          const tinggi = dasarH * skala;
+          const maxX = Math.max(0, (lebar - vw()) / 2);
+          const maxY = Math.max(0, (tinggi - vh()) / 2);
+          tx = Math.min(maxX, Math.max(-maxX, tx));
+          ty = Math.min(maxY, Math.max(-maxY, ty));
+        };
+
+        const setSkala = (baru: number, fokusX = 0, fokusY = 0) => {
+          const lama = skala;
+          skala = Math.min(5, Math.max(1, baru));
+          // jaga titik yang disentuh tetap di bawah jari
+          const rasio = skala / lama;
+          tx = fokusX - (fokusX - tx) * rasio;
+          ty = fokusY - (fokusY - ty) * rasio;
+          batas();
+          terapkan();
+        };
+
+        const ukurDasar = () => {
+          // ukuran gambar saat skala 1 (CSS max 100vw/100vh)
+          dasarW = besar.clientWidth || besar.naturalWidth;
+          dasarH = besar.clientHeight || besar.naturalHeight;
+          // Mulai dari ukuran pas: seluruh poster kelihatan, nggak kepotong.
+          // Pengunjung yang mau detail mencubit atau mengetuk dua kali.
+          skala = 1;
+          tx = 0;
+          ty = 0;
+          batas();
+          terapkan();
+        };
+        besar.addEventListener('load', ukurDasar);
+        if (besar.complete) ukurDasar();
         requestAnimationFrame(() => {
           o.style.opacity = '1';
         });
@@ -575,24 +619,116 @@ const eventJsonLd = {
           if (e.key === 'Escape') tutup();
         };
 
-        // Ketuk gambar = tukar ukuran. Ketuk area gelap = keluar.
-        besar.addEventListener('click', (e) => {
+        tombol.addEventListener('click', (e) => {
           e.stopPropagation();
-          diperbesar = !diperbesar;
-          atur();
-          geser.scrollTop = 0;
-          geser.scrollLeft = 0;
+          tutup();
         });
-        o.addEventListener('click', (e) => {
-          if (e.target === o || e.target === geser) tutup();
+        tombolPlus.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSkala(skala + 0.5);
         });
+        tombolMin.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSkala(skala - 0.5);
+          if (skala <= 1) {
+            tx = 0;
+            ty = 0;
+            terapkan();
+          }
+        });
+
+        // ---- gestur ----
+        const pointers = new Map<number, { x: number; y: number }>();
+        let awalJarak = 0;
+        let awalSkala = 1;
+        let geserAwal = { x: 0, y: 0 };
+        let gerak = 0;
+        let mulai = 0;
+        let terakhirKetuk = 0;
+        let targetAwal: EventTarget | null = null;
+
+        const jarak = () => {
+          const p = [...pointers.values()];
+          return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        };
+
+        o.addEventListener('pointerdown', (e) => {
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          gerak = 0;
+          mulai = Date.now();
+          if (pointers.size === 1) {
+            geserAwal = { x: tx, y: ty };
+            targetAwal = e.target;
+          } else if (pointers.size === 2) {
+            awalJarak = jarak();
+            awalSkala = skala;
+          }
+        });
+
+        o.addEventListener('pointermove', (e) => {
+          if (!pointers.has(e.pointerId)) return;
+          const lama = pointers.get(e.pointerId)!;
+          const dx = e.clientX - lama.x;
+          const dy = e.clientY - lama.y;
+          gerak += Math.abs(dx) + Math.abs(dy);
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (pointers.size === 2) {
+            const j = jarak();
+            if (awalJarak > 0) {
+              const tengah = [...pointers.values()];
+              const cx = (tengah[0].x + tengah[1].x) / 2 - vw() / 2 - tx;
+              const cy = (tengah[0].y + tengah[1].y) / 2 - vh() / 2 - ty;
+              setSkala((awalSkala * j) / awalJarak, cx, cy);
+            }
+          } else if (pointers.size === 1 && skala > 1) {
+            tx += dx;
+            ty += dy;
+            batas();
+            terapkan();
+          }
+        });
+
+        const lepas = (e: PointerEvent) => {
+          const ada = pointers.has(e.pointerId);
+          pointers.delete(e.pointerId);
+          if (!ada) return;
+
+          if (pointers.size === 0 && gerak < 12 && Date.now() - mulai < 350) {
+            // Tap di tombol (×, +, −) jangan dianggap tap di luar.
+            if (targetAwal instanceof HTMLElement && targetAwal.closest('button')) return;
+            const diGambar = targetAwal === besar;
+            const sekarang = Date.now();
+            if (diGambar) {
+              // ketuk gambar: zoom masuk/keluar
+              if (sekarang - terakhirKetuk < 320) {
+                setSkala(skala > 1.2 ? 1 : 2.5);
+                terakhirKetuk = 0;
+              } else {
+                terakhirKetuk = sekarang;
+                setSkala(skala > 1.2 ? 1 : 2.2);
+              }
+            } else {
+              // ketuk di luar gambar: tutup
+              tutup();
+            }
+          }
+        };
+        o.addEventListener('pointerup', lepas);
+        o.addEventListener('pointercancel', lepas);
+
+        // desktop: roda mouse untuk zoom
+        o.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          setSkala(skala - e.deltaY * 0.002);
+        }, { passive: false });
+
         document.addEventListener('keydown', onKey);
       };
 
       const wadah = pemicu.closest('.event-image-btn') || pemicu;
       wadah.addEventListener('click', (e) => {
         e.preventDefault();
-        diperbesar = true;
         buka();
       });
     }
