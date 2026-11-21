@@ -24,6 +24,7 @@ import {
   siblingShows,
   sameVenue,
   serpTitle,
+  judulHalaman,
   pageEvents,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
@@ -58,25 +59,11 @@ const semuaEvents = await fetchEvents();
 const jakartaAll = jakartaShows(semuaEvents);
 
 // Dua halaman event bisa keluar dengan title tag identik kalau satu pementasan
-// dipecah jadi beberapa tanggal dengan judul sumber yang sama (BIGBANG 16 & 17
-// Jan 2027). Hanya kasus kembar itu yang diberi tanggal ringkas; halaman lain
-// dibiarkan apa adanya supaya title yang sudah terindeks tidak ikut berubah.
-const kunciJudul = (s?: string) =>
-  (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
-const judulKembar = semuaEvents.some(
-  (e) =>
-    e.id !== event.id &&
-    kunciJudul(e.title) === kunciJudul(event.title) &&
-    kunciJudul(e.city) === kunciJudul(event.city)
-);
-const tanggalRingkas = judulKembar
-  ? new Date(event.start_datetime).toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'Asia/Jakarta',
-    })
-  : undefined;
+// dipecah jadi beberapa jadwal dan bagian pembedanya (jam / "Matinee 2pm") ada di
+// ujung yang kepotong batas 60 karakter. judulHalaman() mendeteksi tabrakan dari
+// title JADI, bukan dari judul mentah, lalu hanya halaman yang bentrok diberi
+// pembeda (tanggal kalau beda hari, jam kalau harinya sama).
+const judul = judulHalaman(semuaEvents).get(event.slug) ?? serpTitle(event.title, event.city);
 
 const kategoriJakarta = new Set(categoriesOf(jakartaAll).map((c) => c.slug));
 const bulanJakarta = new Set(monthsOf(jakartaAll));
@@ -228,18 +215,7 @@ const eventJsonLd = {
 ---
 
 <BaseLayout
-  title={serpTitle(
-    event.title,
-    event.city,
-    new Date(event.start_datetime).toLocaleString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Jakarta',
-    }),
-    tanggalRingkas,
-  )}
+  title={judul}
   description={metaDescription(event)}
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}

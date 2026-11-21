@@ -526,6 +526,91 @@ export function sortByDate(events: EventItem[]): EventItem[] {
   return [...events].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
 }
 
+// Cache hasil judulHalaman() untuk satu build (lihat komentar di fungsinya).
+let judulCache: { sumber: EventItem[]; hasil: Map<string, string> } | null = null;
+
+// Title tab browser wajib unik per halaman, dan tabrakan baru kelihatan SETELAH
+// nama dipotong 60 karakter. Satu pementasan dengan dua jadwal (Matinee 2pm /
+// Evening 7.30pm) judul sumbernya beda, tapi bagian pembedanya ada di ujung yang
+// kepotong, jadi dua halaman keluar dengan title identik di SERP.
+// Di sini judul dihitung untuk semua halaman sekaligus: hanya halaman yang
+// benar-benar bentrok diberi pembeda, jadi title yang sudah terindeks dan tidak
+// bentrok tidak ikut berubah.
+export function judulHalaman(events: EventItem[]): Map<string, string> {
+  // Satu build memanggil ini dari 125+ halaman. Cache per daftar event supaya
+  // kerja dan log cuma sekali, bukan 125 kali.
+  if (judulCache && judulCache.sumber === events) return judulCache.hasil;
+  const halaman = pageEvents(events);
+  // Judul dasar = persis yang dipakai halaman sebelum ini (tanggal penuh ikut
+  // kalau muat 60 karakter), supaya halaman yang tidak bentrok tidak berubah.
+  const tanggalPanjang = (e: EventItem) =>
+    new Date(e.start_datetime).toLocaleString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: TZ,
+    });
+  const dasar = new Map<string, string>();
+  for (const e of halaman) dasar.set(e.slug, serpTitle(e.title, e.city, tanggalPanjang(e)));
+
+  // Kelompokkan halaman per title dasar. Grup isi 1 = sudah aman.
+  const grup = new Map<string, EventItem[]>();
+  for (const e of halaman) {
+    const k = dasar.get(e.slug) as string;
+    const isi = grup.get(k);
+    if (isi) isi.push(e);
+    else grup.set(k, [e]);
+  }
+
+  const hasil = new Map(dasar);
+  const terpakai = new Set<string>();
+  for (const [t, isi] of grup) if (isi.length === 1) terpakai.add(t);
+
+  const tanggalPendek = (e: EventItem) =>
+    new Date(e.start_datetime).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: TZ,
+    });
+
+  for (const [t, isi] of grup) {
+    if (isi.length < 2) continue;
+    // Beda hari -> tanggal sudah jadi pembeda (BIGBANG 16 & 17 Jan 2027).
+    // Hari sama -> jam yang membedakan (BJORN AGAIN 14.00 vs 19.30).
+    const bedaHari = new Set(isi.map((e) => e.start_datetime.slice(0, 10))).size > 1;
+    const urut = [...isi].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
+    for (let i = 0; i < urut.length; i++) {
+      const e = urut[i];
+      const jam = formatTime(e.start_datetime);
+      const tanggal = tanggalPendek(e);
+      const kandidat = (bedaHari ? [tanggal, [tanggal, jam].filter(Boolean).join(' '), jam] : [jam, [tanggal, jam].filter(Boolean).join(' '), tanggal])
+        .filter(Boolean);
+      let judul = '';
+      for (const pembeda of kandidat) {
+        const coba = serpTitle(e.title, e.city, undefined, pembeda);
+        if (!terpakai.has(coba)) {
+          judul = coba;
+          break;
+        }
+      }
+      // Jaring terakhir: kalau tanggal dan jam sama, pakai ujung slug sebagai pembeda.
+      if (!judul) {
+        const ujung = e.slug.split('-').slice(-1)[0];
+        judul = serpTitle(e.title, e.city, undefined, `${kandidat[0] || ''} ${ujung}`.trim());
+      }
+      hasil.set(e.slug, judul);
+      terpakai.add(judul);
+    }
+  }
+
+  const dup = halaman.length - new Set(hasil.values()).size;
+  if (dup > 0) console.warn(`[events] masih ada ${dup} title tab dobel setelah pembeda`);
+  judulCache = { sumber: events, hasil };
+  return hasil;
+}
+
 // Satu pementasan sering dipecah sumber jadi beberapa baris (Show 1..4). Di daftar,
 // orang cukup lihat sekali - jadwal lain muncul di halaman detail. Tanpa ini,
 // homepage keisi tiga kartu yang isinya sama dan kelihatan seperti situs mesin.
