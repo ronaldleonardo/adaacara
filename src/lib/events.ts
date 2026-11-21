@@ -235,6 +235,61 @@ function unikSlug(events: EventItem[]): EventItem[] {
   });
 }
 
+// Satu halaman promo kadang dipakai sumber untuk beberapa paket/tanggal, jadi
+// deskripsinya kembar persis: BOOTCAMP 109 (Alumni/Personal/Family Package),
+// RENCANG 2026 (dua sesi), WLT Day Bandung (offline vs live streaming).
+// Teks kembar itu bikin meta description kembar (Google pilih satu, sisanya
+// dianggap duplikat) dan pembaca nggak tahu halaman mana yang sedang dibuka.
+// Aturan: HANYA halaman yang deskripsinya dipakai lebih dari satu halaman yang
+// disentuh. Kalimat pembukanya disusun dari fakta acara itu sendiri (judul,
+// tanggal, jam, venue, kota), jadi tidak ada karangan dan tidak ada acara lain
+// yang berubah. Kalau fakta itu masih belum membedakan (mis. seri yang sama,
+// tanggal sama), halaman dibiarkan apa adanya dan dicatat di log build.
+function kalimatPembuka(e: EventItem): string {
+  const mulai = e.start_datetime;
+  const selesai = e.end_datetime || mulai;
+  const hari =
+    mulai.slice(0, 10) !== selesai.slice(0, 10)
+      ? dateRangeLabel(mulai, selesai)
+      : `${formatFullDate(mulai)}, pukul ${formatTime(mulai)} WIB`;
+  const tempat = [e.venue?.name, e.city].filter(Boolean).join(', ');
+  const judul = (e.title || '').replace(/[\s.]+$/, '');
+  return `${judul} berlangsung ${hari}${tempat ? ` di ${tempat}` : ''}.`;
+}
+
+function beriPembeda(events: EventItem[]): EventItem[] {
+  const kunci = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const grup = new Map<string, EventItem[]>();
+  for (const e of events) {
+    const d = (e.description || '').trim();
+    if (d.length < 40) continue;
+    const k = kunci(d).slice(0, 200);
+    const arr = grup.get(k);
+    if (arr) arr.push(e);
+    else grup.set(k, [e]);
+  }
+
+  const pembeda = new Map<string, string>();
+  for (const arr of grup.values()) {
+    const halaman = new Set(arr.map((e) => e.slug));
+    if (halaman.size < 2) continue;
+    const perHalaman = new Map<string, string>();
+    for (const e of arr) perHalaman.set(e.id, kalimatPembuka(e));
+    if (new Set(perHalaman.values()).size !== halaman.size) {
+      console.log(`[events] deskripsi kembar, pembeda belum cukup: ${[...halaman].join(', ')}`);
+      continue;
+    }
+    for (const [id, s] of perHalaman) pembeda.set(id, s);
+  }
+
+  if (!pembeda.size) return events;
+  console.log(`[events] ${pembeda.size} acara diberi kalimat pembeda (deskripsi sumber kembar)`);
+  return events.map((e) => {
+    const s = pembeda.get(e.id);
+    return s ? { ...e, description: `${s}\n${e.description}` } : e;
+  });
+}
+
 // Satu path per slug. Kalau dua event satu seri berbagi slug, halaman yang dipakai
 // adalah yang terakhir dari API, sama seperti kondisi live sebelum perbaikan ini.
 export function pageEvents(events: EventItem[]): EventItem[] {
@@ -379,7 +434,7 @@ async function load(): Promise<EventItem[]> {
       return layak(e);
     });
     const dibuang = events.length - bersih.length;
-    const unik = unikSlug(bersih);
+    const unik = beriPembeda(unikSlug(bersih));
     const ditandai = bersih.length - unik.length;
     console.log(
       `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang karena skor/kelengkapan, ${ditandai} bentrok slug)`
