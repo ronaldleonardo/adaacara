@@ -959,16 +959,34 @@ export function priceLabel(event: EventItem): string {
 // Meta description: banyak event (terutama hasil scraping) deskripsinya kosong atau cuma
 // beberapa kata. Kalau dipakai apa adanya, meta description jadi tipis / kembar.
 // Jadi kalau kurang dari 70 karakter, disusun dari fakta event yang ada (nggak ngarang).
+//
+// Potong di batas kata, bukan di tengah kata: dulu `slice(0, 155)` bikin 237 halaman
+// berakhir seperti "... info tiket acara ini di Jakar" dan "... tetapi juga media".
+// Kalimat penutup juga memakai kota acaranya, bukan selalu Jakarta (52 halaman Bali
+// mengaku "info tiket acara ini di Jakarta").
+const BATAS_DESC = 155;
+
+function potongKata(teks: string, batas: number = BATAS_DESC): string {
+  const rapi = teks.replace(/\s+/g, ' ').trim();
+  if (rapi.length <= batas) return rapi;
+  const potong = rapi.slice(0, batas);
+  const spasi = potong.lastIndexOf(' ');
+  let hasil = (spasi > batas * 0.6 ? potong.slice(0, spasi) : potong).replace(/[\s,;:.\-\u2014\u2013]+$/, '');
+  if (!/[.!?]$/.test(hasil)) hasil += '.';
+  return hasil;
+}
+
 export function metaDescription(event: EventItem): string {
   const deskripsi = (event.description || '').trim();
-  if (deskripsi.length >= 70) return deskripsi.slice(0, 155);
+  if (deskripsi.length >= 70) return potongKata(deskripsi);
 
   const kapan = formatFullDate(event.start_datetime);
   const lokasi = event.venue?.name ? `${event.venue.name}, ${event.city}` : event.city;
   const harga = priceInfo(event).label;
-  const dibikin = `${event.title} di ${lokasi}. ${kapan}. ${harga}. Jadwal, lokasi, dan info tiket acara ini di Jakarta.`;
+  const kotaLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city;
+  const dibikin = `${event.title} di ${lokasi}. ${kapan}. ${harga}. Jadwal, lokasi, dan info tiket acara ini di ${kotaLabel}.`;
   const gabung = deskripsi ? `${deskripsi} ${dibikin}` : dibikin;
-  return gabung.slice(0, 155);
+  return potongKata(gabung);
 }
 
 export function isPast(event: EventItem, now: Date = new Date()): boolean {

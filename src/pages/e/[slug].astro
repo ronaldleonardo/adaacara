@@ -176,7 +176,9 @@ const eventJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Event',
   name: event.title,
-  description: event.description,
+  // Description kosong bikin 83 halaman event nggak lolos validasi rich result;
+  // pakai ringkasan yang sama dengan meta description (selalu ada isinya).
+  description: metaDescription(event),
   startDate: event.start_datetime,
   endDate: event.end_datetime || event.start_datetime,
   eventStatus:
@@ -197,7 +199,11 @@ const eventJsonLd = {
     },
   },
   ...(event.organizer ? { organizer: { '@type': 'Organization', name: event.organizer } } : {}),
-  ...(hasImage ? { image: event.image } : {}),
+  // Schema.org minta URL absolut. Dulu isinya path lokal (/img/ev/...) untuk 171 halaman,
+  // jadi Google membuangnya dan event kehilangan gambar di rich result.
+  ...(hasImage
+    ? { image: (event.image as string).startsWith('http') ? event.image : `${site}${event.image}` }
+    : {}),
   url: `${site}/e/${event.slug}/`,
   ...(price.kind === 'free'
     ? { isAccessibleForFree: true }
