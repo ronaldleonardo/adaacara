@@ -14,9 +14,22 @@ const price = priceInfo(event);
 const past = isPast(event);
 const emoji = categoryEmoji(event.category?.[0] || '');
 const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
+
+// Halaman detail cuma dibangun untuk acara mendatang (pageEvents() membuang isPast).
+// Kartu acara yang sudah lewat tetap tampil di arsip beranda, /jakarta/, hub kategori
+// dan hub bulan, dan dulu semuanya menaut ke /e/<slug>/ yang nggak ada: 8 tautan 404
+// begitu dua acara 21 Nov lewat tengah malam. Sekarang kartu lewat jadi <div>:
+// judul, tanggal, dan venue tetap terbaca, tanpa tautan mati. Kalau nanti halaman
+// acara lewat dibangun, tinggal balik lagi ke <a>.
+const Kartu = past ? 'div' : 'a';
 ---
 
-<a class:list={['event-card', { past }]} data-kind={price.kind} href={`/e/${event.slug}/`} aria-label={event.title}>
+<Kartu
+  class:list={['event-card', { past, 'tanpa-tautan': past }]}
+  data-kind={price.kind}
+  href={past ? undefined : `/e/${event.slug}/`}
+  aria-label={past ? undefined : event.title}
+>
   {event.image ? (
     <div class="event-thumb">
       <img src={event.image} alt="" loading="lazy" decoding="async" width="640" height="360" />
@@ -48,4 +61,4 @@ const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== e
     <span class={price.kind === 'free' ? 'free' : ''}>{price.label}</span>
     <span class="when">{month} {day}</span>
   </div>
-</a>
+</Kartu>

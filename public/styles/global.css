@@ -473,6 +473,14 @@ a:hover { text-decoration: underline; }
 .event-card.past {
   opacity: 0.72;
 }
+/* Kartu acara lewat nggak punya halaman detail, jadi bukan tautan: jangan kasih
+   isyarat klik (kursor/hover) yang menjanjikan halaman yang nggak ada. */
+.event-card.tanpa-tautan,
+.event-card.tanpa-tautan:hover {
+  cursor: default;
+  transform: none;
+  box-shadow: var(--shadow);
+}
 .event-placeholder {
   display: flex;
   align-items: center;
