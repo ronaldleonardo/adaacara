@@ -311,6 +311,14 @@ function beriPembeda(events: EventItem[]): EventItem[] {
   });
 }
 
+// Kunci satu acara yang dilihat pengunjung: judul (tanpa tanda baca) + hari.
+// Dua baris sumber dengan judul sama di hari yang sama = satu acara. Kunci ini
+// dipakai DUA tempat dan wajib sama, kalau tidak daftar kartu dan daftar halaman
+// yang dibangun bercerai (lihat satuPerAcara).
+function kunciAcara(e: EventItem): string {
+  return `${(e.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}|${e.start_datetime.slice(0, 10)}`;
+}
+
 // Satu path per slug. Kalau dua event satu seri berbagi slug, halaman yang dipakai
 // adalah yang terakhir dari API, sama seperti kondisi live sebelum perbaikan ini.
 export function pageEvents(events: EventItem[]): EventItem[] {
@@ -324,12 +332,36 @@ export function pageEvents(events: EventItem[]): EventItem[] {
   const kunciJudul = new Set<string>();
   for (const e of events) {
     if (isPast(e)) continue;
-    const kj = `${(e.title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}|${e.start_datetime.slice(0, 10)}`;
+    const kj = kunciAcara(e);
     if (map.has(e.slug) || kunciJudul.has(kj)) continue;
     kunciJudul.add(kj);
     map.set(e.slug, e);
   }
   return [...map.values()];
+}
+
+// Satu acara bisa masuk dua kali dari dua sumber dengan judul yang beda sedikit
+// (titik dua hilang) dan series_key yang beda, jadi collapseShows menganggapnya
+// dua pementasan. Akibatnya daftar kartu menampilkan acara itu dua kali, dan salah
+// satunya menaut ke slug yang nggak dibangun karena pageEvents() membuang baris
+// kembar (P33: beranda + 3 hub menaut /e/mfl-x-cnc-.../ yang 404).
+// Perbaikan di akarnya: buang baris kembar SEKALI di loader, pakai kunci yang
+// sama dengan pageEvents() dan urutan yang sama (yang pertama menang, jadi slug
+// dan halaman yang sudah live nggak pindah alamat). Semua pemakai fetchEvents()
+// (daftar kartu, sitemap, kalender, JSON-LD) lalu melihat himpunan yang sama.
+export function satuPerAcara(events: EventItem[]): EventItem[] {
+  const kunciJudul = new Set<string>();
+  const hasil: EventItem[] = [];
+  for (const e of events) {
+    const kj = kunciAcara(e);
+    if (kunciJudul.has(kj)) {
+      console.log(`[events] judul+tanggal kembar dibuang: ${e.title} (/e/${e.slug}/)`);
+      continue;
+    }
+    kunciJudul.add(kj);
+    hasil.push(e);
+  }
+  return hasil;
 }
 
 async function ambilHalaman(cursor?: string): Promise<any> {
@@ -483,10 +515,14 @@ async function load(): Promise<EventItem[]> {
       return layak(e);
     });
     const dibuang = events.length - bersih.length;
-    const unik = beriPembeda(unikSlug(bersih));
+    // Urutan: slug unik dulu (URL yang sudah live nggak pindah), lalu buang baris
+    // kembar, baru beri pembeda deskripsi. Hasilnya satu himpunan untuk semua
+    // halaman: daftar kartu, pageEvents(), sitemap, dan kalender nggak bisa lagi
+    // menaut ke halaman yang tidak dibangun.
+    const unik = beriPembeda(satuPerAcara(unikSlug(bersih)));
     const ditandai = bersih.length - unik.length;
     console.log(
-      `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang karena skor/kelengkapan, ${ditandai} bentrok slug)`
+      `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang karena skor/kelengkapan, ${ditandai} kembar/bentrok slug)`
     );
     return unik;
   } catch (err) {
