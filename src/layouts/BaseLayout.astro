@@ -46,9 +46,20 @@ const pubExists = (p: string | undefined) => {
   try { return !!p && fs.existsSync(process.cwd() + '/public' + p); } catch { return false; }
 };
 const isAbsolute = (p: string | undefined) => !!p && /^https?:\/\//i.test(p);
+// Versi gambar OG bawaan ikut isi file, supaya Cloudflare/browser nggak memegang
+// salinan lama (dan 404 lama dari saat file ini belum ada) setelah gambarnya diganti.
+let ogVer = '';
+try {
+  ogVer = createHash('sha1')
+    .update(readFileSync(process.cwd() + '/public/images/og-default.png'))
+    .digest('hex')
+    .slice(0, 8);
+} catch {
+  ogVer = '';
+}
 const ogImagePath = isAbsolute(image)
   ? image
-  : (pubExists(image) ? image : (pubExists(defaultImage) ? defaultImage : undefined));
+  : (pubExists(image) ? image : (pubExists(defaultImage) ? `${defaultImage}${ogVer ? `?v=${ogVer}` : ''}` : undefined));
 const ogImageUrl = ogImagePath && (isAbsolute(ogImagePath) ? ogImagePath : `${site}${ogImagePath}`);
 // Canonical: halaman boleh kirim path relatif ('/bandung/') atau URL absolut.
 // Dulu BaseLayout selalu menempelkan `site`, jadi halaman yang sudah mengirim URL
