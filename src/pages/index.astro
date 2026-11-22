@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventCard from '../components/EventCard.astro';
 import PriceFilter from '../components/PriceFilter.astro';
+import QuickNav from '../components/QuickNav.astro';
 import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji, jakartaShows, pageEvents, citiesOf, isJakartaCity } from '../lib/events';
 
 const semua = await fetchEvents();
@@ -69,6 +70,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
       </div>
     ) : (
       <>
+        <QuickNav />
         <PriceFilter events={upcoming} />
         <h2 class="section-title">Minggu Ini <span class="chip">{mingguIni.length} acara</span></h2>
         <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>

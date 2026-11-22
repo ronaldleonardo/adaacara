@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
+import QuickNav from '../../components/QuickNav.astro';
 import { fetchEvents, jakartaShows, isPast, isFree, sortByDate } from '../../lib/events';
 
 const semua = sortByDate(jakartaShows(await fetchEvents()).filter((e) => !isPast(e)));
@@ -23,7 +24,7 @@ const itemList = {
 ---
 
 <BaseLayout
-  title="Acara Gratis di Jakarta Minggu Ini | AdaAcara"
+  title="Acara Gratis di Jakarta (Tanpa Tiket) | AdaAcara"
   description={`${events.length} acara gratis di Jakarta yang masih bisa didatangi: konser, pameran, workshop, dan komunitas tanpa tiket. Diperbarui tiap jam.`}
   canonical="/jakarta/gratis/"
   noindex={hide}
@@ -33,22 +34,25 @@ const itemList = {
     { name: 'Gratis' },
   ]}
 >
-  <section class="listing-head">
-    <h1>Acara Gratis di Jakarta</h1>
-    <p class="sub">
-      Yang nggak perlu bayar tiket: {events.length} acara. Tetap cek kanal resmi
-      penyelenggara. Sebagian acara gratis butuh daftar dulu walau nggak dipungut biaya.
-    </p>
-  </section>
+  <div class="inner">
+    <div class="page-head">
+      <h1>Acara Gratis di Jakarta</h1>
+      <p>
+        Yang nggak perlu bayar tiket: {events.length} acara. Tetap cek kanal resmi
+        penyelenggara. Sebagian acara gratis butuh daftar dulu walau nggak dipungut biaya.
+      </p>
+    </div>
+    <QuickNav />
 
-  {events.length > 0 ? (
-    <div class="event-grid">
-      {events.map((e) => <EventCard event={e} />)}
-    </div>
-  ) : (
-    <div class="empty">
-      <div class="big">🎟️</div>
-      <p>Belum ada acara gratis yang terdaftar. <a href="/jakarta/">Lihat semua acara Jakarta</a>.</p>
-    </div>
-  )}
+    {events.length > 0 ? (
+      <div class="event-grid">
+        {events.map((e) => <EventCard event={e} />)}
+      </div>
+    ) : (
+      <div class="empty">
+        <div class="big">🎟️</div>
+        <p>Belum ada acara gratis yang terdaftar. <a href="/jakarta/">Lihat semua acara Jakarta</a>.</p>
+      </div>
+    )}
+  </div>
 </BaseLayout>
