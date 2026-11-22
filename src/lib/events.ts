@@ -304,11 +304,17 @@ function kalimatPembuka(e: EventItem): string {
 
 function beriPembeda(events: EventItem[]): EventItem[] {
   const kunci = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Jendela pembanding HARUS sependek yang benar-benar tampil di hasil pencarian.
+  // Dulu 200 karakter, sementara meta description dipotong ~155: dua deskripsi yang
+  // baru berbeda di karakter 156-200 keluar sebagai meta identik tapi tidak pernah
+  // dikelompokkan, jadi tidak pernah dapat kalimat pembeda (kasus Secret Comedy Night
+  // 26 vs 29 Nov, Heart of Tea 18 Jan / 1 Mar / 12 Apr 2027).
+  const JENDELA = 140;
   const grup = new Map<string, EventItem[]>();
   for (const e of events) {
     const d = (e.description || '').trim();
     if (d.length < 40) continue;
-    const k = kunci(d).slice(0, 200);
+    const k = kunci(d).slice(0, JENDELA);
     const arr = grup.get(k);
     if (arr) arr.push(e);
     else grup.set(k, [e]);
