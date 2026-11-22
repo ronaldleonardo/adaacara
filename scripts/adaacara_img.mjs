@@ -259,11 +259,22 @@ const bungkus = (teks, maks) => {
   return baris.slice(0, 4);
 };
 
+// Poster yang sumbernya divonis nggak layak (1x1 piksel / 404 berulang) tidak
+// masuk peta, tapi URL-nya masih ada di data event. Loader menganggapnya tanpa
+// poster, jadi di sini juga harus dapat sampul tipografi, kalau tidak halaman
+// detailnya cuma kotak kosong.
+const tanpaPoster = (e) => {
+  const img = typeof e.image === 'string' ? e.image.trim() : '';
+  if (!img) return true;
+  if (!/^https?:\/\//i.test(img)) return true;
+  return (gagalLog[img] || 0) >= BATAS_COBA;
+};
+
 const daftarGen = [
-  ...events.filter((e) => !e.image).map((e) => ({
+  ...events.filter(tanpaPoster).map((e) => ({
     slug: e.slug, judul: e.title, tanggal: e.start_datetime, venue: e.venue?.name, kota: e.city,
   })),
-  ...tambahan.filter((e) => !e.image).map((e) => ({
+  ...tambahan.filter(tanpaPoster).map((e) => ({
     slug: e.slug, judul: e.title, tanggal: e.start_datetime, venue: e.venue?.name, kota: e.city,
   })),
 ];

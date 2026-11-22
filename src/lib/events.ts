@@ -36,6 +36,25 @@ try {
   IMG_MAP = {};
 }
 
+// Poster yang sumbernya sudah divonis nggak layak oleh scripts/adaacara_img.mjs
+// (hasil kompres < 1 KB = gambar sumber 1x1 piksel / kosong). URL-nya sengaja
+// TIDAK masuk IMG_MAP, tapi tanpa daftar ini loader jatuh ke "pakai URL asli",
+// jadi halaman detail merender kotak putih. Anggap tanpa poster.
+let IMG_BURUK: Set<string> = new Set();
+try {
+  const state = JSON.parse(
+    fs.readFileSync(process.cwd() + '/public/data/img-state.json', 'utf8'),
+  );
+  // 2 = batas percobaan di script gambar: permanen (1x1) atau 404 berulang.
+  IMG_BURUK = new Set(
+    Object.entries(state?.gagal || {})
+      .filter(([, n]) => Number(n) >= 2)
+      .map(([url]) => url),
+  );
+} catch {
+  IMG_BURUK = new Set();
+}
+
 export interface EventItem {
   id: string;
   slug: string;
@@ -168,6 +187,10 @@ function normalise(raw: any): EventItem | null {
     url: typeof raw?.url === 'string' ? raw.url.trim() : '',
     image: (() => {
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
+      // Poster yang sumbernya cuma 1x1 piksel (sudah ditolak script gambar)
+      // jangan dirender: kartu/halaman jadi kotak putih. Dianggap tanpa poster,
+      // nanti dapat sampul tipografi dari gen-covers.
+      if (IMG_BURUK.has(asli)) return '';
       // Versi lokal 640px jauh lebih ringan (25 KB vs 240 KB).
       const peta = IMG_MAP[asli];
       if (peta) return (typeof peta === 'string' ? peta : peta.thumb) || '';
@@ -179,6 +202,7 @@ function normalise(raw: any): EventItem | null {
     // Versi 1200px khusus halaman detail. Kalau peta belum punya, pakai yang ada.
     imageLarge: (() => {
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
+      if (IMG_BURUK.has(asli)) return '';
       const peta = IMG_MAP[asli];
       if (typeof peta === 'string') return peta;
       if (peta) return peta.large || peta.thumb;
