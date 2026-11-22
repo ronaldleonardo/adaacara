@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EventCard from '../components/EventCard.astro';
+import { fetchEvents, citiesOf, pageEvents, sortByDate, slugifyCity, isJakartaCity } from '../lib/events';
+
+// Halaman 404. Sebelum ini astro preview menyajikan template bawaan Astro
+// ("404: Not Found", bahasa Inggris, tanpa nav, tanpa kolom cari): pengunjung
+// yang mendarat di URL mati nggak punya jalan kembali selain tombol back.
+// Sekarang: satu kalimat jelas, kolom cari, tautan hub, plus 4 acara terdekat.
+const semua = await fetchEvents();
+// Acara terdekat: Jakarta dulu (pangsa pengunjung terbesar), baru kota lain
+// kalau Jakarta sedang kosong. Salah alamat paling sering terjadi di tautan lama
+// yang dulu menunjuk acara Jakarta.
+const mendatang = sortByDate(pageEvents(semua));
+const jakartaMendatang = mendatang.filter((e) => isJakartaCity(e.city));
+const terdekat = (jakartaMendatang.length ? jakartaMendatang : mendatang).slice(0, 4);
+
+// Hub kota yang benar-benar dibangun (ambang sama dengan [kota]/index.astro),
+// supaya tautan di halaman ini nggak pernah menunjuk 404 baru.
+const kota = citiesOf(semua, 5)
+  .map((c) => ({ nama: c.nama, slug: slugifyCity(c.nama) }))
+  .filter((c) => c.slug !== 'jakarta')
+  .slice(0, 4);
+---
+
+<BaseLayout
+  title="Halaman tidak ditemukan | AdaAcara"
+  description="Alamat ini tidak ada. Cari acara lewat kolom pencarian, atau mulai dari daftar acara Jakarta, Bali, dan Bandung yang sedang berlangsung."
+  canonical="/404/"
+  noindex
+>
+  <div class="inner notfound">
+    <p class="kode">404</p>
+    <h1>Alamat ini tidak ada</h1>
+    <p class="ket">
+      Mungkin tautannya salah ketik, atau acaranya sudah selesai dan halamannya
+      kami tutup. Nggak perlu mundur, mulai dari sini saja.
+    </p>
+
+    <form class="cari-404" action="/cari/" method="get" role="search">
+      <input type="search" name="q" placeholder="Nama acara, tempat, atau kategori" aria-label="Cari acara" />
+      <button type="submit">Cari</button>
+    </form>
+
+    <div class="pintasan">
+      <a href="/jakarta/">Semua acara Jakarta</a>
+      <a href="/jakarta/hari-ini/">Hari ini</a>
+      <a href="/jakarta/akhir-pekan/">Akhir pekan ini</a>
+      <a href="/jakarta/gratis/">Gratis</a>
+      {kota.map((c) => <a href={`/${c.slug}/`}>{c.nama}</a>)}
+    </div>
+
+    {terdekat.length > 0 && (
+      <section class="terdekat">
+        <h2>Acara terdekat</h2>
+        <div class="daftar">
+          {terdekat.map((e) => <EventCard event={e} />)}
+        </div>
+      </section>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .notfound { max-width: 820px; padding: 48px 20px 80px; }
+  .kode {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 6px 0 10px; }
+  .ket { color: var(--ink-soft); max-width: 60ch; margin: 0 0 24px; }
+  .cari-404 { display: flex; gap: 10px; margin: 0 0 20px; }
+  .cari-404 input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 14px 18px;
+    font-size: 1rem;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .cari-404 input:focus { outline: none; border-color: var(--accent); }
+  .cari-404 button {
+    flex: 0 0 auto;
+    padding: 14px 24px;
+    font-size: 1rem;
+    font-weight: 700;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+  }
+  .pintasan { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 34px; }
+  .pintasan a {
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--card);
+  }
+  .pintasan a:hover { border-color: var(--accent); }
+  .terdekat h2 { font-size: 1.1rem; margin: 0 0 14px; }
+  .daftar { display: grid; gap: 12px; }
+  @media (max-width: 520px) {
+    .cari-404 { flex-direction: column; }
+    .cari-404 button { width: 100%; }
+  }
+</style>

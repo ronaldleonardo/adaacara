@@ -81,6 +81,9 @@ export default defineConfig({
       // dikeluarkan dari sitemap. Halamannya tetap 200, cuma dilepas dari indeks
       // dan dari sitemap supaya sinyalnya nggak bertentangan.
       filter: (page) => {
+        // Halaman 404 bukan halaman yang dirayapi. Tanpa baris ini @astrojs/sitemap
+        // mendaftarkannya seperti halaman biasa.
+        if (/\/404\/?$/.test(page)) return false;
         const m = page.match(/\/e\/([^/]+)\/?$/);
         if (m && noindexSlugs.has(m[1])) return false;
         const cat = page.match(/\/jakarta\/([a-z0-9-]+)\/?$/);
