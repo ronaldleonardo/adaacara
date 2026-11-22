@@ -6,15 +6,30 @@
 //   - <hash>.webp     640px  -> kartu di daftar (ringan)
 //   - <hash>-lg.webp  1200px -> gambar besar di halaman detail (tajam)
 // Dulu cuma 640px dan dipakai juga buat gambar besar: di HP kelihatan pecah.
+//
+// Sejak 22 Nov 2026 script ini mengikuti paginasi next_cursor. Dulu cuma
+// /v1/events?limit=200, jadi poster 600+ acara di luar halaman 1 masih hotlink
+// CDN Megatix (240-330 KB per halaman detail). Karena rebuild.sh membungkus
+// script ini dengan timeout 300 detik, unduhan dibatasi per run
+// (IMG_MAX_UNDUH, default 400 file) dan ada batas waktu (IMG_BUDGET_MS,
+// default 220 detik). Sisa yang belum keburu diunduh dicatat di
+// public/data/img-state.json, dan rebuild.sh menjadikan angka itu alasan
+// rebuild berikutnya supaya backfill jalan sendiri tiap jam sampai habis.
+// Urutan prioritas = acara mendatang terdekat dulu.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
 
 const SITE = '/root/adaacara';
-const API = 'http://192.168.18.4:8100/v1/events?limit=200';
+const API = 'http://192.168.18.4:8100/v1/events';
 const OUT_DIR = path.join(SITE, 'public/img/ev');
 const MAP_FILE = path.join(SITE, 'public/data/img-map.json');
+const STATE_FILE = path.join(SITE, 'public/data/img-state.json');
+
+const MAX_UNDUH = Number(process.env.IMG_MAX_UNDUH || 400);
+const BUDGET_MS = Number(process.env.IMG_BUDGET_MS || 220000);
+const MULAI = Date.now();
 
 const SIZES = [
   { suffix: '', width: 640, quality: 72 },
@@ -24,13 +39,37 @@ const SIZES = [
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(path.dirname(MAP_FILE), { recursive: true });
 
-const res = await fetch(API, { signal: AbortSignal.timeout(60000) });
-if (!res.ok) {
-  console.error(`[img] API ${res.status}, pakai peta lama kalau ada`);
-  process.exit(0);
+// ---------------------------------------------------------------
+// Ambil SEMUA event: ikuti next_cursor sampai has_more=false.
+// Pengaman: maksimal 20 halaman dan stop kalau cursor balik halaman
+// yang sama (backend regresi), sama seperti loader di src/lib/events.ts.
+// ---------------------------------------------------------------
+const semua = new Map();
+let cursor = null;
+let halaman = 0;
+try {
+  for (let i = 0; i < 20; i += 1) {
+    const u = `${API}?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const r = await fetch(u, { signal: AbortSignal.timeout(60000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    const data = j.data || j.events || [];
+    halaman += 1;
+    const sebelum = semua.size;
+    for (const e of data) if (e && typeof e.id === 'string' && !semua.has(e.id)) semua.set(e.id, e);
+    if (!j.has_more || !j.next_cursor) break;
+    if (semua.size === sebelum) break; // cursor mandek: halaman sama
+    cursor = j.next_cursor;
+  }
+} catch (e) {
+  if (semua.size === 0) {
+    console.error(`[img] API gagal (${e.message}), pakai peta lama kalau ada`);
+    process.exit(0);
+  }
+  console.error(`[img] paginasi berhenti di halaman ${halaman}: ${e.message}`);
 }
-const payload = await res.json();
-const events = payload.data || payload.events || [];
+const events = [...semua.values()];
+console.log(`[img] ${events.length} event dari ${halaman} halaman API`);
 
 let map = {};
 if (fs.existsSync(MAP_FILE)) {
@@ -40,6 +79,29 @@ if (fs.existsSync(MAP_FILE)) {
     map = {};
   }
 }
+// Rapikan peta lama: versi awal script menyimpan string (cuma 640px), dan ada
+// entri yang isinya bukan objek sama sekali. Loader menerima keduanya, tapi
+// bentuk seragam lebih gampang diperiksa: {thumb, large}.
+for (const [url, v] of Object.entries(map)) {
+  if (typeof v === 'string') {
+    map[url] = { thumb: v, large: v.replace(/\.webp$/, '-lg.webp') };
+  } else if (!v || typeof v !== 'object' || !v.thumb || !v.large) {
+    delete map[url];
+  }
+}
+
+// URL yang sudah dicoba berkali-kali tapi hasilnya nggak layak (404 terus,
+// atau gambar sumbernya cuma 1x1 piksel). Tanpa daftar ini "pending" nggak
+// pernah jadi 0 dan rebuild jalan tiap jam selamanya.
+let gagalLog = {};
+if (fs.existsSync(STATE_FILE)) {
+  try {
+    gagalLog = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')).gagal || {};
+  } catch {
+    gagalLog = {};
+  }
+}
+const BATAS_COBA = 2;
 
 // Poster acara tambahan (sumber resmi) juga ikut dikompres, supaya halaman detail
 // nggak tiba-tiba menarik gambar 1 MB dari CDN orang.
@@ -51,16 +113,35 @@ try {
   tambahan = [];
 }
 
+// Prioritas: acara mendatang terdekat dulu (itu yang halamannya paling sering
+// dibuka dan yang masuk beranda), acara lewat paling belakang. Tambahan resmi
+// didahulukan karena biasanya acara unggulan.
+const kini = Date.now();
+const waktu = (e) => {
+  const t = Date.parse(e?.start_datetime || '');
+  return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+};
+const mendatang = (e) => waktu(e) >= kini;
+const urut = (arr) =>
+  [...arr].sort((a, b) => {
+    const am = mendatang(a) ? 0 : 1;
+    const bm = mendatang(b) ? 0 : 1;
+    if (am !== bm) return am - bm;
+    return waktu(a) - waktu(b);
+  });
+
+const sumber = [...urut(tambahan), ...urut(events)];
 const urls = [
   ...new Set(
-    [...events.map((e) => e.image), ...tambahan.map((e) => e.image)].filter(
-      (u) => typeof u === 'string' && /^https?:\/\//.test(u),
-    ),
+    sumber
+      .map((e) => e.image)
+      .filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)),
   ),
 ];
 let baru = 0;
 let dilewati = 0;
 let gagal = 0;
+let ditunda = 0;
 
 const ada = (p) => fs.existsSync(p) && fs.statSync(p).size > 1000;
 
@@ -71,6 +152,21 @@ for (const url of urls) {
   if (ada(path.join(OUT_DIR, `${hash}.webp`)) && ada(path.join(OUT_DIR, `${hash}-lg.webp`))) {
     map[url] = entri;
     dilewati += 1;
+    continue;
+  }
+
+  // Batas per run: satu build nggak boleh kelamaan (timeout 300 detik).
+  // Yang belum keburu diunduh dibiarkan tanpa entri peta -> halaman memakai
+  // poster asli sampai rebuild berikutnya mengambilnya.
+  if (baru >= MAX_UNDUH || Date.now() - MULAI > BUDGET_MS) {
+    ditunda += 1;
+    continue;
+  }
+
+  // Sudah dicoba beberapa kali dan tetap nggak layak: jangan diulang terus,
+  // kalau tidak status pending nggak pernah selesai.
+  if ((gagalLog[url] || 0) >= BATAS_COBA) {
+    ditunda += 1;
     continue;
   }
 
@@ -88,16 +184,45 @@ for (const url of urls) {
         .webp({ quality: s.quality })
         .toFile(path.join(OUT_DIR, `${hash}${s.suffix}.webp`));
     }
+    // Hasil di bawah 1 KB = gambar sumbernya kosong/1x1 piksel. Jangan dipakai:
+    // kartu jadi kotak putih. Halaman lebih baik pakai poster asli/placeholder.
+    if (!ada(path.join(OUT_DIR, `${hash}.webp`)) || !ada(path.join(OUT_DIR, `${hash}-lg.webp`))) {
+      throw new Error('hasil terlalu kecil (gambar sumber kosong)');
+    }
     map[url] = entri;
     baru += 1;
   } catch (e) {
     gagal += 1;
     delete map[url];
+    // Hasil kosong/terlalu kecil itu permanen: nggak perlu dicoba berulang.
+    const permanen = /terlalu kecil/.test(e.message);
+    gagalLog[url] = (gagalLog[url] || 0) + (permanen ? BATAS_COBA : 1);
     console.error(`[img] gagal ${url.slice(0, 70)}: ${e.message}`);
   }
 }
 
 fs.writeFileSync(MAP_FILE, JSON.stringify(map));
+
+// Status backfill poster: dibaca rebuild.sh. Kalau masih ada sisa, rebuild
+// berikutnya tetap jalan walau data backend nggak berubah, jadi unduhan
+// nyicil sendiri tiap jam sampai habis tanpa perlu campur tangan manual.
+const sisa = urls.filter((u) => {
+  const hash = crypto.createHash('sha1').update(u).digest('hex').slice(0, 16);
+  const sudah = ada(path.join(OUT_DIR, `${hash}.webp`)) && ada(path.join(OUT_DIR, `${hash}-lg.webp`));
+  return !sudah && (gagalLog[u] || 0) < BATAS_COBA;
+}).length;
+fs.writeFileSync(
+  STATE_FILE,
+  JSON.stringify({
+    urls: urls.length,
+    mapped: Object.keys(map).length,
+    pending: sisa,
+    ditolak: Object.keys(gagalLog).length,
+    event: events.length,
+    gagal: gagalLog,
+    updated_at: new Date().toISOString(),
+  }),
+);
 
 // ---------------------------------------------------------------
 // Sampul tipografi untuk acara yang sumbernya nggak punya poster.
@@ -178,10 +303,14 @@ fs.writeFileSync(GEN_FILE, JSON.stringify(gen));
 if (daftarGen.length) console.log(`[img] ${daftarGen.length} sampul tipografi dibuat`);
 
 let total = 0;
+let jumlahFile = 0;
 for (const f of fs.readdirSync(OUT_DIR)) {
   total += fs.statSync(path.join(OUT_DIR, f)).size;
+  jumlahFile += 1;
 }
 console.log(
-  `[img] baru ${baru}, dilewati ${dilewati}, gagal ${gagal}, ` +
-    `total ${(total / 1024 / 1024).toFixed(1)} MB di ${OUT_DIR}`,
+  `[img] baru ${baru}, dilewati ${dilewati}, gagal ${gagal}, ditunda ${ditunda}, ` +
+    `peta ${Object.keys(map).length}/${urls.length} URL, ` +
+    `${jumlahFile} file ${(total / 1024 / 1024).toFixed(1)} MB di ${OUT_DIR}, ` +
+    `${Math.round((Date.now() - MULAI) / 1000)} detik`,
 );
