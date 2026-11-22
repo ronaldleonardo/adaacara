@@ -812,6 +812,66 @@ export function citiesOf(events: EventItem[], min = 5): CityEntry[] {
     .sort((a, b) => b.count - a.count);
 }
 
+export interface PriceSplit {
+  nama: string;
+  slug: string;
+  gratis: number;
+  berbayar: number;
+  /** Layak diindeks: kedua sisi >= 3 DAN total kota >= 10. */
+  layak: boolean;
+}
+
+// Ambang halaman pecahan harga, sama dengan ambang halaman kategori tipis.
+export const MIN_ACARA_HARGA = 3;
+// Ambang total acara kota supaya pecahannya bukan salinan hub kota.
+export const MIN_TOTAL_HARGA = 10;
+
+/**
+ * Pecahan gratis/berbayar untuk kota yang punya hub (P38), seperti /jakarta/gratis/.
+ *
+ * Halaman dibangun untuk SEMUA kota ber-hub (non-Jakarta) dan tiap sisi, tapi
+ * hanya diindeks kalau kedua sisi >= 3 acara DAN total kota >= 10. Dua lapis itu
+ * perlu: (1) sisi tipis / salinan hub kota (Bogor 0 gratis, 7 berbayar) tidak
+ * layak jadi halaman indeks, (2) kalau halaman cuma dibangun saat syaratnya
+ * terpenuhi, satu acara lewat bikin URL yang sudah live hilang 404. Dengan cara
+ * ini URL-nya stabil, yang tipis cukup di-noindex dan keluar dari sitemap.
+ * Jakarta dilewati: /jakarta/gratis/ dan /jakarta/berbayar/ sudah ada.
+ * Hitungan diambil dari pageEvents(), sumber yang sama dengan kartu di halaman
+ * kota, supaya angka di judul tidak pernah beda dengan isi halamannya.
+ */
+export function priceSplitCities(events: EventItem[], min = MIN_ACARA_HARGA): PriceSplit[] {
+  const berhub = new Set(
+    citiesOf(events, 5)
+      .filter((c) => !isJakartaCity(c.nama))
+      .map((c) => c.slug)
+  );
+  const peta = new Map<string, PriceSplit>();
+  for (const e of pageEvents(events)) {
+    const nama = (e.city || '').trim();
+    if (!nama || isJakartaCity(nama)) continue;
+    const slug = slugifyCity(nama);
+    if (!slug || !berhub.has(slug)) continue;
+    const entri = peta.get(slug) || { nama, slug, gratis: 0, berbayar: 0, layak: false };
+    if (isFree(e)) entri.gratis += 1;
+    else if ((e.price?.min ?? null) !== null) entri.berbayar += 1;
+    peta.set(slug, entri);
+  }
+  return [...peta.values()]
+    .map((c) => ({
+      ...c,
+      layak: c.gratis >= min && c.berbayar >= min && c.gratis + c.berbayar >= MIN_TOTAL_HARGA,
+    }))
+    .sort((a, b) => b.gratis + b.berbayar - (a.gratis + a.berbayar));
+}
+
+/** Isi halaman pecahan harga satu kota: predikatnya harus sama dengan priceSplitCities. */
+export function hargaShows(events: EventItem[], kotaSlug: string, harga: 'gratis' | 'berbayar'): EventItem[] {
+  const daftar = pageEvents(events).filter((e) => slugifyCity(e.city) === kotaSlug);
+  return daftar.filter((e) =>
+    harga === 'gratis' ? isFree(e) : !isFree(e) && (e.price?.min ?? null) !== null
+  );
+}
+
 export function bySlug(events: EventItem[], slug: string): EventItem | undefined {
   return events.find((e) => e.slug === slug);
 }

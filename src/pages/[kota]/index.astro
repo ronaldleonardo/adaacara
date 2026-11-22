@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, citiesOf, isJakartaCity, sortByDate, slugifyCity, pageEvents } from '../../lib/events';
+import { fetchEvents, citiesOf, isJakartaCity, sortByDate, slugifyCity, pageEvents, priceSplitCities } from '../../lib/events';
 
 // Halaman kota untuk kota yang punya cukup acara. Jakarta punya halaman sendiri
 // (/jakarta/) yang lebih dalam - kategori & bulan - jadi Jakarta dilewati di sini.
@@ -15,13 +15,19 @@ export async function getStaticPaths() {
 }
 
 const { nama } = Astro.props;
+const semua = await fetchEvents();
 // Sumber tautan = pageEvents(), bukan daftar mentah: kartu di halaman kota harus
 // menunjuk halaman yang benar-benar dibangun (dulu 866 link 404 dari sini).
 const events = sortByDate(
-  pageEvents(await fetchEvents()).filter((e) => slugifyCity(e.city) === slugifyCity(nama))
+  pageEvents(semua).filter((e) => slugifyCity(e.city) === slugifyCity(nama))
 );
 const asal = events[0]?.city || nama;
 const hide = events.length < 3;
+
+// Pecahan gratis/berbayar (P38) hanya ditautkan kalau layak diindeks. Ambil dari
+// fungsi yang sama dengan getStaticPaths [harga].astro, supaya tidak pernah ada
+// tautan ke halaman yang tidak dibangun.
+const split = priceSplitCities(semua).find((c) => c.slug === slugifyCity(nama) && c.layak);
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -57,6 +63,14 @@ const itemList = {
         Yang tanggalnya lewat nggak kami tampilkan.
       </p>
     </div>
+
+    {split && (
+      <nav class="quick-nav" aria-label={`Pintasan acara ${nama}`}>
+        <span class="quick-nav-label">Pintasan</span>
+        <a href={`/${split.slug}/gratis/`}>Gratis ({split.gratis})</a>
+        <a href={`/${split.slug}/berbayar/`}>Berbayar ({split.berbayar})</a>
+      </nav>
+    )}
 
     <div class="event-grid">
       {events.map((e) => <EventCard event={e} />)}
