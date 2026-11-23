@@ -1,5 +1,5 @@
 ---
-import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota } from '../lib/events';
+import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota, rentangAcara, formatDateShort } from '../lib/events';
 
 interface Props {
   event: any;
@@ -14,7 +14,10 @@ const time = formatTime(event.start_datetime, zona.tz);
 const price = priceInfo(event);
 const past = isPast(event);
 const emoji = categoryEmoji(event.category?.[0] || '');
-const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
+// P48: rentang > 7 hari itu masa berlaku tiket/promo, bukan durasi acara. Kartu menulis
+// "s.d. 16 Nov 2027" sebagai keterangan, bukan rentang "21 Nov 2026 - 16 Nov 2027".
+const rentang = rentangAcara(event.start_datetime, event.end_datetime);
+const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 
 // Halaman detail cuma dibangun untuk acara mendatang (pageEvents() membuang isPast).
 // Kartu acara yang sudah lewat tetap tampil di arsip beranda, /jakarta/, hub kategori
@@ -55,6 +58,9 @@ const Kartu = past ? 'div' : 'a';
         {multiDay
           ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)}</span>
           : time ? <span>⏰ {time} {zona.label}</span> : null}
+        {rentang.jendela && rentang.berlakuSampai && (
+          <span class="berlaku">s.d. {formatDateShort(rentang.berlakuSampai, zona.tz)}</span>
+        )}
       </div>
     </div>
   </div>

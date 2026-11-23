@@ -292,12 +292,12 @@ function unikSlug(events: EventItem[]): EventItem[] {
 function kalimatPembuka(e: EventItem): string {
   const zona = zonaKota(e.city);
   const mulai = e.start_datetime;
-  const selesai = e.end_datetime || mulai;
+  const rentang = rentangAcara(e.start_datetime, e.end_datetime);
   const jam = formatTime(mulai, zona.tz);
   const hari =
-    mulai.slice(0, 10) !== selesai.slice(0, 10)
-      ? dateRangeLabel(mulai, selesai, zona.tz)
-      : `${formatFullDate(mulai, zona.tz)}${jam ? `, pukul ${jam} ${zona.label}` : ''}`;
+    rentang.jendela || mulai.slice(0, 10) === rentang.selesai.slice(0, 10) || !rentang.selesai
+      ? `${formatFullDate(mulai, zona.tz)}${jam ? `, pukul ${jam} ${zona.label}` : ''}`
+      : dateRangeLabel(mulai, rentang.selesai, zona.tz);
   const tempat = [e.venue?.name, e.city].filter(Boolean).join(', ');
   const judul = (e.title || '').replace(/[\s.]+$/, '');
   return `${judul} berlangsung ${hari}${tempat ? ` di ${tempat}` : ''}.`;
@@ -1292,6 +1292,51 @@ export function formatTime(iso: string, tz: string = TZ): string {
   const bagian = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(d);
   if (bagian === '10:59') return '';
   return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+}
+
+// P48 (23 Nov 2026): sebagian sumber (Megatix) menyimpan MASA BERLAKU tiket/promo di
+// end_datetime, bukan durasi acara. Akibatnya 215 halaman menulis "Sabtu, 21 November
+// 2026 - 16 November 2027" dan JSON-LD mengirim endDate 8-12 bulan ke Google.
+// Ambang 7 hari diambil dari sebaran dist saat item ini dikerjakan (931 halaman punya
+// endDate): <=1 hari 697, 1-7 hari 62 (expo 3 hari, retret/training 5-7 hari), >7 hari
+// 215 yang semuanya jendela berlaku (spa pass, club night mingguan, babysitting
+// sebulan-tahunan). Jadi expo/festival multi-hari tetap tampil sebagai rentang.
+export const HARI_RENTANG_WAJAR = 7;
+export const JAM_SESI_TUNGGAL = 3;
+
+export interface RentangAcara {
+  jendela: boolean; // true = end_datetime itu masa berlaku, bukan durasi acara
+  selesai: string; // akhir yang dipakai untuk tampilan/JSON-LD (jendela: mulai + 3 jam)
+  berlakuSampai: string; // ISO akhir masa berlaku kalau jendela, '' kalau bukan
+}
+
+export function rentangAcara(startIso: string, endIso?: string | null): RentangAcara {
+  const a = new Date(startIso).getTime();
+  const b = endIso ? new Date(endIso).getTime() : NaN;
+  if (isNaN(a) || isNaN(b) || b <= a) return { jendela: false, selesai: '', berlakuSampai: '' };
+  if ((b - a) / 3600000 > HARI_RENTANG_WAJAR * 24) {
+    return {
+      jendela: true,
+      selesai: new Date(a + JAM_SESI_TUNGGAL * 3600000).toISOString(),
+      berlakuSampai: new Date(b).toISOString(),
+    };
+  }
+  return { jendela: false, selesai: new Date(b).toISOString(), berlakuSampai: '' };
+}
+
+// Satu-satunya tempat kalimat "Berlaku sampai ..." dibentuk, dipakai halaman detail,
+// kartu, share WhatsApp, dan /kalender.ics supaya tidak ada dua definisi.
+export function berlakuLabel(r: RentangAcara, tz: string = TZ): string {
+  return r.jendela && r.berlakuSampai ? `Berlaku sampai ${formatDate(r.berlakuSampai, tz)}` : '';
+}
+
+export function formatDateShort(iso: string, tz: string = TZ): string {
+  return new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: tz,
+  });
 }
 
 // Buat event multi-hari (mis. Jakarta Fair 11 Jun - 12 Jul).

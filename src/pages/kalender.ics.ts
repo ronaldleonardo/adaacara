@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { fetchEvents, pageEvents, priceInfo, formatDate } from '../lib/events';
+import { fetchEvents, pageEvents, priceInfo, rentangAcara, berlakuLabel, zonaKota } from '../lib/events';
 
 // Feed kalender yang bisa dilangganan sekali ke Google Calendar / Apple Calendar.
 // URL-nya stabil, isinya berubah tiap rebuild (per jam), jadi acara baru otomatis muncul
@@ -22,7 +22,6 @@ import { fetchEvents, pageEvents, priceInfo, formatDate } from '../lib/events';
 
 const SITE = 'adaacara.id';
 const BATAS_DESKRIPSI = 400;
-const HARI_RENTANG_WAJAR = 7;
 
 function esc(s: string): string {
   return String(s ?? '')
@@ -96,13 +95,15 @@ export const GET: APIRoute = async () => {
   for (const e of upcoming) {
     const mulai = new Date(e.start_datetime);
     if (isNaN(mulai.getTime())) continue;
-    const selesaiSumber = new Date(e.end_datetime || e.start_datetime);
+    // P48: definisi "jendela berlaku" (rentang > 7 hari) sekarang satu tempat di
+    // lib/events.ts, dipakai halaman detail, kartu, share WA, dan JSON-LD sekaligus.
+    const rentang = rentangAcara(e.start_datetime, e.end_datetime);
+    const selesaiSumber = rentang.selesai ? new Date(rentang.selesai) : mulai;
     const selesai = isNaN(selesaiSumber.getTime()) || selesaiSumber.getTime() < mulai.getTime()
       ? mulai
       : selesaiSumber;
-    const rentangHari = (selesai.getTime() - mulai.getTime()) / 86400000;
     // Rentang > 7 hari dianggap jendela berlaku (validity window), bukan durasi acara.
-    const jendelaBerlaku = rentangHari > HARI_RENTANG_WAJAR;
+    const jendelaBerlaku = rentang.jendela;
 
     // Feed = acara yang belum selesai. Jendela berlaku (validity window) diukur dari
     // tanggal mulainya: kalau tanggal mulai sudah lewat, entri itu cuma sampah kalender.
@@ -122,9 +123,8 @@ export const GET: APIRoute = async () => {
     const tempat = [e.venue?.name, e.city].filter(Boolean).join(', ');
     const desc = [
       potongTeks(e.description || '', BATAS_DESKRIPSI),
-      jendelaBerlaku && selesai.getTime() > mulai.getTime()
-        ? `Berlaku sampai ${formatDate(selesai.toISOString())}`
-        : '',
+      // Tanggal akhir jendela berlaku diambil dari helper (selesai sudah dipadatkan 3 jam).
+      berlakuLabel(rentang, zonaKota(e.city).tz),
       `Harga: ${price.label}`,
       e.url ? `Info/tiket: ${e.url}` : '',
       `Sumber: https://${SITE}/e/${e.slug}/`,

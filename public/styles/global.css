@@ -301,6 +301,9 @@ a:hover { text-decoration: underline; }
   gap: 2px;
 }
 .event-meta .venue { font-weight: 600; color: var(--ink); }
+/* P48: keterangan masa berlaku tiket/promo, bukan rentang acara berbulan-bulan. */
+.event-meta .berlaku { font-size: 0.78rem; color: var(--ink-soft); }
+.event-hero-badge .b.berlaku { background: #f3f1ec; border-color: #e0dccf; color: var(--ink-soft); font-weight: 500; }
 .event-price {
   margin-top: auto;
   padding: 10px 16px;
