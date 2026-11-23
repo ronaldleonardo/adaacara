@@ -16,7 +16,7 @@ import {
   dateRangeLabel,
   monthKey,
   slugifyCity,
-  citiesOf,
+  cityHubs,
   isJakartaCity,
   jakartaShows,
   categoriesOf,
@@ -103,9 +103,8 @@ const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
 // Kalau nggak, biarkan teks biasa - link mati lebih buruk daripada nggak ada link.
-const kotaBerhalaman = new Set(
-  citiesOf(semuaEvents, 5).filter((c) => !isJakartaCity(c.nama)).map((c) => c.slug)
-);
+// Sejak P44 semua kota ber-acara punya hub (>= 1 acara), jadi tautan ini hampir selalu ada.
+const kotaBerhalaman = new Set(cityHubs(semuaEvents).map((c) => c.slug));
 const citySlug = slugifyCity(event.city);
 const cityHref = isJakartaCity(event.city)
   ? '/jakarta/'

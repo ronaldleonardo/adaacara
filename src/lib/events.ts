@@ -821,6 +821,24 @@ export interface PriceSplit {
   layak: boolean;
 }
 
+// Ambang hub kota yang layak diindeks (P44). Hub dibangun untuk semua kota ber-acara,
+// tapi yang acaranya < 3 cukup noindex + keluar sitemap: 1-2 acara bukan halaman kota
+// yang berguna buat Google, dan URL-nya tetap hidup supaya tidak mendadak 404.
+export const MIN_ACARA_KOTA = 3;
+
+/**
+ * Semua kota yang punya hub (P44), selain Jakarta (punya /jakarta/ sendiri).
+ *
+ * Dulu rute [kota] cuma membangun kota dengan >= 5 acara, jadi /tangerang/ HILANG 404
+ * begitu acaranya turun ke 4 padahal URL itu sudah live dan kemungkinan terindeks.
+ * Sekarang hub dibangun untuk kota dengan >= 1 acara dan gerbang kualitasnya pindah ke
+ * noindex (< MIN_ACARA_KOTA), pola yang sama dengan [kota]/[harga] dan [kota]/[bulan].
+ * Sumber angka = event mendatang yang lolos quality gate (citiesOf), bukan facets backend.
+ */
+export function cityHubs(events: EventItem[]): CityEntry[] {
+  return citiesOf(events, 1).filter((c) => !isJakartaCity(c.nama));
+}
+
 // Ambang halaman pecahan harga, sama dengan ambang halaman kategori tipis.
 export const MIN_ACARA_HARGA = 3;
 // Ambang total acara kota supaya pecahannya bukan salinan hub kota.

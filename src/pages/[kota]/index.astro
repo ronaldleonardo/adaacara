@@ -1,14 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, citiesOf, isJakartaCity, sortByDate, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel } from '../../lib/events';
+import { fetchEvents, sortByDate, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel, cityHubs, MIN_ACARA_KOTA } from '../../lib/events';
 
-// Halaman kota untuk kota yang punya cukup acara. Jakarta punya halaman sendiri
-// (/jakarta/) yang lebih dalam - kategori & bulan - jadi Jakarta dilewati di sini.
+// Halaman kota dibangun untuk SEMUA kota yang punya acara mendatang (>= 1), bukan cuma
+// yang >= 5 seperti dulu: /tangerang/ sempat 404 begitu acaranya turun ke 4 padahal URL
+// itu sudah live. Gerbang kualitas sekarang ada di noindex (< MIN_ACARA_KOTA), bukan di
+// keberadaan halaman. Jakarta punya halaman sendiri (/jakarta/) yang lebih dalam -
+// kategori & bulan - jadi Jakarta dilewati di sini.
 export async function getStaticPaths() {
-  const events = await fetchEvents();
-  const kota = citiesOf(events, 5).filter((c) => !isJakartaCity(c.nama));
-  return kota.map((c) => ({
+  return cityHubs(await fetchEvents()).map((c) => ({
     params: { kota: c.slug },
     props: { nama: c.nama },
   }));
@@ -22,7 +23,9 @@ const events = sortByDate(
   pageEvents(semua).filter((e) => slugifyCity(e.city) === slugifyCity(nama))
 );
 const asal = events[0]?.city || nama;
-const hide = events.length < 3;
+// Gerbang indeks, bukan gerbang keberadaan halaman (P44): kota dengan 1-2 acara tetap
+// punya URL yang bisa dibuka, tapi tidak diminta diindeks dan keluar dari sitemap.
+const hide = events.length < MIN_ACARA_KOTA;
 
 // Pecahan gratis/berbayar (P38) hanya ditautkan kalau layak diindeks. Ambil dari
 // fungsi yang sama dengan getStaticPaths [harga].astro, supaya tidak pernah ada
