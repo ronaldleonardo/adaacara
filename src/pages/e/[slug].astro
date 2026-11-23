@@ -26,6 +26,7 @@ import {
   serpTitle,
   judulHalaman,
   pageEvents,
+  isoTimestamp,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
 
@@ -171,6 +172,17 @@ const sebulan = hanyaHalaman.filter(
 const acaraLain = [...new Map([...sevenue, ...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
 const kapan = multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime);
 
+// validFrom = kapan penawaran mulai berlaku (timestamp update Atlas). Kalau katalog baru
+// dimuat SETELAH acara mulai, timestamp itu lebih baru dari startDate dan Google menolak
+// Offer-nya, jadi field opsional ini dibuang, bukan dimundurkan ke tanggal karangan.
+const validFrom = (() => {
+  const vf = isoTimestamp(event.updated_at || event.start_datetime);
+  if (!vf) return '';
+  const t = Date.parse(vf);
+  const mulai = Date.parse(event.start_datetime);
+  return Number.isFinite(t) && Number.isFinite(mulai) && t <= mulai ? vf : '';
+})();
+
 const eventJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Event',
@@ -216,7 +228,7 @@ const eventJsonLd = {
               evStatus === 'sold_out' || past
                 ? 'https://schema.org/SoldOut'
                 : 'https://schema.org/InStock',
-            validFrom: event.updated_at || event.start_datetime,
+            ...(validFrom ? { validFrom } : {}),
             url: event.url || `${site}/e/${event.slug}/`,
           },
         }

@@ -1217,6 +1217,18 @@ export function isPast(event: EventItem, now: Date = new Date()): boolean {
 // ---------- Format tanggal (id-ID, WIB) ----------
 const TZ = 'Asia/Jakarta';
 
+// Timestamp JSON-LD harus ISO 8601 penuh: tanggal + "T" + zona. Backend mengirim dua
+// bentuk longgar, "2026-11-22 03:03:10" (spasi, tanpa zona) dan "2026-11-23T10:09:00"
+// (T, tanpa zona). Keduanya ditulis UTC oleh Atlas, jadi zona yang hilang diisi "Z";
+// nilai yang sudah punya zona dibiarkan apa adanya.
+export function isoTimestamp(nilai?: string | null): string {
+  const teks = String(nilai || '').trim();
+  if (!teks) return '';
+  const iso = teks.replace(' ', 'T');
+  if (/[zZ]$/.test(iso) || /[+-]\d{2}:?\d{2}$/.test(iso)) return iso;
+  return `${iso}Z`;
+}
+
 export function formatDayNum(iso: string): string {
   return new Date(iso).toLocaleString('id-ID', { day: '2-digit', timeZone: TZ });
 }
