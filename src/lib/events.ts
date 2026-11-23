@@ -872,6 +872,67 @@ export function hargaShows(events: EventItem[], kotaSlug: string, harga: 'gratis
   );
 }
 
+// ---------- Bulan per kota (non-Jakarta) ----------
+export interface CityMonth {
+  nama: string;
+  slug: string;
+  bulan: string;
+  jumlah: number;
+  /** Layak diindeks: >= `min` acara mendatang di bulan itu. */
+  layak: boolean;
+}
+
+/**
+ * Hub bulan untuk kota besar selain Jakarta (Jakarta sudah punya
+ * /jakarta/[bulan]/). Bali punya ~640 acara mendatang dalam satu halaman 760 KB
+ * tanpa satu pun pintu masuk per bulan, jadi pengunjung nggak punya cara melihat
+ * "yang Desember saja".
+ *
+ * Halaman dibangun untuk SEMUA bulan yang masih punya acara (bukan cuma yang
+ * >= 3) supaya URL yang sudah live nggak mendadak 404 waktu satu bulan menipis,
+ * persis pola P38. Yang tipis (< MIN_ACARA_PER_BULAN) cukup noindex dan keluar
+ * dari sitemap lewat sitemap_prune.py.
+ * Hitungan dari pageEvents(), sumber yang sama dengan kartu di halamannya.
+ */
+export function monthSplitCities(events: EventItem[], min = MIN_ACARA_PER_BULAN): CityMonth[] {
+  const berhub = new Set(
+    citiesOf(events, 5)
+      .filter((c) => !isJakartaCity(c.nama))
+      .map((c) => c.slug)
+  );
+  // Bulan yang sudah lewat tetap DIBANGUN (URL yang sempat live nggak boleh
+  // mendadak 404) tapi tidak diindeks dan tidak muncul di navigasi. Sebabnya
+  // sebagian acara punya end_datetime berupa jendela berlaku (yacht tour
+  // 11 Jan - 11 Des), jadi isPast() masih bilang "mendatang".
+  const nowKey = monthKey(new Date(Date.now() + 7 * 3600 * 1000).toISOString());
+  const peta = new Map<string, CityMonth>();
+  for (const e of pageEvents(events)) {
+    const nama = (e.city || '').trim();
+    if (!nama || isJakartaCity(nama)) continue;
+    const slug = slugifyCity(nama);
+    if (!slug || !berhub.has(slug)) continue;
+    const bulan = monthKey(e.start_datetime);
+    if (!bulan) continue;
+    const key = `${slug}|${bulan}`;
+    const entri = peta.get(key) || { nama, slug, bulan, jumlah: 0, layak: false };
+    entri.jumlah += 1;
+    peta.set(key, entri);
+  }
+  return [...peta.values()]
+    .map((m) => ({ ...m, layak: m.jumlah >= min && m.bulan >= nowKey }))
+    .sort((a, b) => a.slug.localeCompare(b.slug) || a.bulan.localeCompare(b.bulan));
+}
+
+/** Isi satu hub bulan kota: predikatnya harus sama dengan monthSplitCities. */
+export function bulanShows(events: EventItem[], kotaSlug: string, bulan: string): EventItem[] {
+  return pageEvents(events).filter(
+    (e) =>
+      !isJakartaCity(e.city) &&
+      slugifyCity(e.city) === kotaSlug &&
+      monthKey(e.start_datetime) === bulan
+  );
+}
+
 export function bySlug(events: EventItem[], slug: string): EventItem | undefined {
   return events.find((e) => e.slug === slug);
 }

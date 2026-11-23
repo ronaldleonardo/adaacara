@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, citiesOf, isJakartaCity, sortByDate, slugifyCity, pageEvents, priceSplitCities } from '../../lib/events';
+import { fetchEvents, citiesOf, isJakartaCity, sortByDate, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel } from '../../lib/events';
 
 // Halaman kota untuk kota yang punya cukup acara. Jakarta punya halaman sendiri
 // (/jakarta/) yang lebih dalam - kategori & bulan - jadi Jakarta dilewati di sini.
@@ -28,6 +28,10 @@ const hide = events.length < 3;
 // fungsi yang sama dengan getStaticPaths [harga].astro, supaya tidak pernah ada
 // tautan ke halaman yang tidak dibangun.
 const split = priceSplitCities(semua).find((c) => c.slug === slugifyCity(nama) && c.layak);
+
+// Hub bulan kota (P43). Diambil dari fungsi yang sama dengan getStaticPaths
+// [bulan].astro, jadi tautannya nggak pernah menunjuk halaman yang nggak dibangun.
+const bulanKota = monthSplitCities(semua).filter((m) => m.slug === slugifyCity(nama) && m.layak);
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -69,6 +73,15 @@ const itemList = {
         <span class="quick-nav-label">Pintasan</span>
         <a href={`/${split.slug}/gratis/`}>Gratis ({split.gratis})</a>
         <a href={`/${split.slug}/berbayar/`}>Berbayar ({split.berbayar})</a>
+      </nav>
+    )}
+
+    {bulanKota.length > 0 && (
+      <nav class="quick-nav" aria-label={`Acara ${nama} per bulan`}>
+        <span class="quick-nav-label">Per bulan</span>
+        {bulanKota.map((m) => (
+          <a href={`/${m.slug}/${m.bulan}/`}>{monthLabel(m.bulan)} ({m.jumlah})</a>
+        ))}
       </nav>
     )}
 
