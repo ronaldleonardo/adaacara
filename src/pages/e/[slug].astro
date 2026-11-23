@@ -18,6 +18,7 @@ import {
   monthKey,
   slugifyCity,
   cityHubs,
+  monthSplitCities,
   isJakartaCity,
   jakartaShows,
   categoriesOf,
@@ -77,7 +78,28 @@ const bulanJakarta = new Set(monthsOf(jakartaAll));
 
 const catHref = catCanon && kategoriJakarta.has(catCanon) ? `/jakarta/${catCanon}/` : null;
 const bulanKey = monthKey(event.start_datetime);
-const bulanHref = bulanJakarta.has(bulanKey) ? `/jakarta/${bulanKey}/` : null;
+
+// P47: baris "bulan" di kartu samping selalu menunjuk bulan JAKARTA, jadi 826 halaman
+// acara Bali/Bandung/Surabaya keluar dengan tautan "Acara Jakarta bulan ini" yang
+// nyasar ke /jakarta/2026-11/. Sejak P43 kota besar sudah punya hub bulan sendiri
+// (/bali/2026-12/), jadi acara non-Jakarta ditautkan ke bulan kotanya sendiri; kalau
+// bulan itu tipis (hub jadi noindex) turun ke hub kotanya. Jakarta tetap seperti dulu.
+const kotaSlug = slugifyCity(event.city);
+const bulanKotaSendiri = isJakartaCity(event.city)
+  ? null
+  : monthSplitCities(semuaEvents).find((m) => m.slug === kotaSlug && m.bulan === bulanKey && m.layak) || null;
+const hubKota = isJakartaCity(event.city) ? null : cityHubs(semuaEvents).find((c) => c.slug === kotaSlug) || null;
+
+const tautanBulan = bulanKotaSendiri
+  ? { href: `/${kotaSlug}/${bulanKey}/`, label: `Acara lain bulan ini di ${bulanKotaSendiri.nama}` }
+  : hubKota
+    ? { href: `/${kotaSlug}/`, label: `Semua acara ${hubKota.nama}` }
+    : bulanJakarta.has(bulanKey)
+      ? {
+          href: `/jakarta/${bulanKey}/`,
+          label: isJakartaCity(event.city) ? 'Acara lain bulan ini' : 'Acara Jakarta bulan ini',
+        }
+      : null;
 const past = isPast(event);
 
 // --- Alat bantu pengunjung: simpan satu acara, bagikan, cari lokasinya ---
@@ -383,21 +405,26 @@ const eventJsonLd = {
             <span class="ic">🏷️</span>
             <div>
               <strong>{event.category.map((c) => categoryLabel(c)).join(' / ')}</strong>
-              <span>{event.tags.join(' · ') || 'Jakarta'}</span>
+              {/* P47: dulu fallback-nya hardcode "Jakarta", jadi 842 halaman acara
+                  Bali/Bandung menulis "🏷️ Religi Jakarta". Kalau sumber nggak kirim
+                  tag, baris kedua dibiarkan kosong daripada menyebut kota yang salah. */}
+              {event.tags.length > 0 && <span>{event.tags.join(' · ')}</span>}
             </div>
           </div>
         )}
         <div class="row">
           <span class="ic">🔗</span>
           <div>
-            {bulanHref ? (
+            {tautanBulan ? (
               <>
-                <strong><a href={bulanHref}>{isJakartaCity(event.city) ? 'Acara lain bulan ini' : 'Acara Jakarta bulan ini'}</a></strong>
+                <strong><a href={tautanBulan.href}>{tautanBulan.label}</a></strong>
                 {catHref && <span><a href={catHref}>Semua acara {catLabel}</a></span>}
               </>
             ) : (
               <>
-                <strong><a href="/jakarta/">Semua acara Jakarta</a></strong>
+                <strong><a href={isJakartaCity(event.city) ? '/jakarta/' : `/${kotaSlug}/`}>
+                  Semua acara {isJakartaCity(event.city) ? 'Jakarta' : event.city}
+                </a></strong>
                 {catHref && <span><a href={catHref}>Semua acara {catLabel}</a></span>}
               </>
             )}
