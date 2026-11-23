@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EventCard from '../components/EventCard.astro';
+import { fetchEvents, citiesOf, pageEvents, sortByDate, slugifyCity } from '../lib/events';
+
+// Direktori kota: satu halaman yang menautkan SEMUA kota yang punya acara.
+//
+// Sebabnya: rute [kota] cuma membangun hub untuk kota dengan >= 5 acara, jadi acara
+// di Mojokerto, Blora, Batam, Pekanbaru, Ternate, Probolinggo, dst tidak punya satu pun
+// tautan masuk internal. 22 halaman acara yang ada di sitemap (artinya kita minta Google
+// mengindeksnya) cuma bisa ditemukan crawler dari sitemap, tanpa tautan dari halaman mana
+// pun, dan pengunjung tidak bisa menemukannya dengan klik. Halaman ini menutup lubang itu:
+// kota ber-hub ditautkan ke hub-nya, kota kecil ditampilkan acaranya langsung di sini.
+//
+// Angka dan daftar kartu diambil dari pageEvents(), sumber yang sama dengan rute /e/[slug],
+// jadi tidak ada tautan ke halaman yang tidak dibangun (pelajaran P27/P33).
+const semua = await fetchEvents();
+const hidup = pageEvents(semua);
+
+// Syarat hub harus sama persis dengan getStaticPaths di [kota]/index.astro (citiesOf min 5),
+// kalau tidak tautan "/<kota>/" di sini bisa menunjuk halaman yang tidak ada.
+const hubSlugs = new Set(citiesOf(semua, 5).map((c) => c.slug));
+hubSlugs.add('jakarta'); // /jakarta/ dibangun sendiri, bukan lewat rute [kota]
+
+const perKota = new Map<string, { nama: string; slug: string; acara: any[] }>();
+for (const e of hidup) {
+  const nama = String(e.city || '').trim();
+  if (!nama) continue;
+  const slug = slugifyCity(nama);
+  if (!perKota.has(slug)) perKota.set(slug, { nama, slug, acara: [] });
+  perKota.get(slug)!.acara.push(e);
+}
+const daftarKota = [...perKota.values()].map((k) => ({ ...k, acara: sortByDate(k.acara) }));
+
+// Hub hanya ditautkan kalau isinya >= 3 acara: ambang yang sama dengan noindex di
+// halaman kota. Kota yang hubnya tipis diperlakukan seperti kota kecil biasa.
+const pakaiHub = (k: { slug: string; acara: any[] }) => hubSlugs.has(k.slug) && k.acara.length >= 3;
+const berhub = daftarKota.filter(pakaiHub).sort((a, b) => b.acara.length - a.acara.length);
+const kecil = daftarKota.filter((k) => !pakaiHub(k)).sort((a, b) => b.acara.length - a.acara.length);
+
+const hubHref = (slug: string) => (slug === 'jakarta' ? '/jakarta/' : `/${slug}/`);
+const kecilTotal = kecil.reduce((n, k) => n + k.acara.length, 0);
+
+// lastmod dari data, bukan jam build (dibaca /root/tools/adaacara_lastmod.py).
+const modified = hidup
+  .map((e: any) => e.updated_at)
+  .filter((v: any) => typeof v === 'string' && v.trim())
+  .sort()
+  .pop();
+
+const judul = `Acara di ${daftarKota.length} Kota di Indonesia | AdaAcara`;
+const contohKota = berhub
+  .slice(0, 2)
+  .map((k) => k.nama)
+  .join(' dan ');
+const deskripsi = `${hidup.length} acara mendatang di ${daftarKota.length} kota Indonesia, dari ${contohKota} sampai kota yang acaranya masih sedikit. Pilih kota, lihat jadwal dan harganya.`;
+---
+
+<BaseLayout
+  title={judul}
+  description={deskripsi}
+  canonical="/kota/"
+  modified={modified}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua kota' },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <div class="breadcrumb"><a href="/">Home</a> / Semua kota</div>
+      <h1>Acara per Kota</h1>
+      <p>
+        {hidup.length} acara mendatang tersebar di {daftarKota.length} kota. Pilih kota yang
+        kamu cari, atau langsung lihat acara kota lain di bawah.
+      </p>
+    </div>
+
+    {berhub.length > 0 && (
+      <>
+        <h2 class="section-title">Kota dengan halaman sendiri <span class="chip">{berhub.length} kota</span></h2>
+        <nav class="date-quick-nav" aria-label="Daftar kota">
+          {berhub.map((k) => (
+            <a href={hubHref(k.slug)}>{k.nama} ({k.acara.length})</a>
+          ))}
+        </nav>
+      </>
+    )}
+
+    {kecil.length > 0 && (
+      <>
+        <h2 class="section-title">
+          Kota lain <span class="chip">{kecilTotal} acara</span>
+        </h2>
+        <p class="section-sub">
+          Kota ini belum punya cukup acara mendatang (minimal 5) untuk halaman sendiri, jadi
+          semua acaranya kami tampilkan di sini.
+        </p>
+        {kecil.map((k) => (
+          <section style="margin: 26px 0 0">
+            <h3 style="font-size:1.12rem;margin:0 0 12px">
+              {k.nama} <span style="color:#8a8a8a;font-weight:400;font-size:.9rem">({k.acara.length} acara)</span>
+            </h3>
+            <div class="event-grid">
+              {k.acara.map((e) => <EventCard event={e} />)}
+            </div>
+          </section>
+        ))}
+      </>
+    )}
+
+    <div style="margin-top:34px;padding-top:20px;border-top:1px solid #eee;font-size:.92rem;color:#5a5a5a">
+      <p style="margin:0 0 10px">
+        Lagi di Jakarta? <a href="/jakarta/">Semua acara Jakarta</a>, lengkap dengan kategori,
+        bulan, dan pilihan hari ini. Untuk kota penyangga, lihat <a href="/jabodetabek/">Jabodetabek</a>.
+      </p>
+      <p style="margin:0">
+        Mau otomatis masuk kalender? <a href="/kalender.ics">Langganan feed AdaAcara</a>.
+      </p>
+    </div>
+  </div>
+</BaseLayout>

@@ -147,6 +147,7 @@ const modifiedIso = (() => {
       <nav>
         <a href="/">Hari Ini</a>
         <a href="/jakarta/">Semua Acara</a>
+        <a href="/kota/">Kota</a>
         {navCategories.slice(0, 3).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
       </nav>
       <div class="header-right">
@@ -170,6 +171,7 @@ const modifiedIso = (() => {
       </div>
       <div class="footer-links">
         <a href="/jakarta/">Semua Acara</a>
+        <a href="/kota/">Semua kota</a>
         {navCategories.slice(0, 5).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
         <a href="/kirim/">Kirim acara</a>
       </div>
