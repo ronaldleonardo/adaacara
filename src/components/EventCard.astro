@@ -1,15 +1,16 @@
 ---
-import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji } from '../lib/events';
+import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota } from '../lib/events';
 
 interface Props {
   event: any;
 }
 
 const { event } = Astro.props;
-const day = formatDayNum(event.start_datetime);
-const month = formatMonthShort(event.start_datetime);
-const dow = formatDayName(event.start_datetime);
-const time = formatTime(event.start_datetime);
+const zona = zonaKota(event.city);
+const day = formatDayNum(event.start_datetime, zona.tz);
+const month = formatMonthShort(event.start_datetime, zona.tz);
+const dow = formatDayName(event.start_datetime, zona.tz);
+const time = formatTime(event.start_datetime, zona.tz);
 const price = priceInfo(event);
 const past = isPast(event);
 const emoji = categoryEmoji(event.category?.[0] || '');
@@ -52,8 +53,8 @@ const Kartu = past ? 'div' : 'a';
       <div class="event-meta">
         <span class="venue">📍 {event.venue.name}</span>
         {multiDay
-          ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime)}</span>
-          : time ? <span>⏰ {time} WIB</span> : null}
+          ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)}</span>
+          : time ? <span>⏰ {time} {zona.label}</span> : null}
       </div>
     </div>
   </div>

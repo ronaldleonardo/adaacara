@@ -290,13 +290,14 @@ function unikSlug(events: EventItem[]): EventItem[] {
 // yang berubah. Kalau fakta itu masih belum membedakan (mis. seri yang sama,
 // tanggal sama), halaman dibiarkan apa adanya dan dicatat di log build.
 function kalimatPembuka(e: EventItem): string {
+  const zona = zonaKota(e.city);
   const mulai = e.start_datetime;
   const selesai = e.end_datetime || mulai;
-  const jam = formatTime(mulai);
+  const jam = formatTime(mulai, zona.tz);
   const hari =
     mulai.slice(0, 10) !== selesai.slice(0, 10)
-      ? dateRangeLabel(mulai, selesai)
-      : `${formatFullDate(mulai)}${jam ? `, pukul ${jam} WIB` : ''}`;
+      ? dateRangeLabel(mulai, selesai, zona.tz)
+      : `${formatFullDate(mulai, zona.tz)}${jam ? `, pukul ${jam} ${zona.label}` : ''}`;
   const tempat = [e.venue?.name, e.city].filter(Boolean).join(', ');
   const judul = (e.title || '').replace(/[\s.]+$/, '');
   return `${judul} berlangsung ${hari}${tempat ? ` di ${tempat}` : ''}.`;
@@ -649,7 +650,7 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
       month: 'short',
       hour: '2-digit',
       minute: '2-digit',
-      timeZone: TZ,
+      timeZone: zonaKota(e.city).tz,
     });
   const dasar = new Map<string, string>();
   for (const e of halaman) dasar.set(e.slug, serpTitle(e.title, e.city, tanggalPanjang(e)));
@@ -672,7 +673,7 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
-      timeZone: TZ,
+      timeZone: zonaKota(e.city).tz,
     });
 
   for (const [t, isi] of grup) {
@@ -683,7 +684,7 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
     const urut = [...isi].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
     for (let i = 0; i < urut.length; i++) {
       const e = urut[i];
-      const jam = formatTime(e.start_datetime);
+      const jam = formatTime(e.start_datetime, zonaKota(e.city).tz);
       const tanggal = tanggalPendek(e);
       const kandidat = (bedaHari ? [tanggal, [tanggal, jam].filter(Boolean).join(' '), jam] : [jam, [tanggal, jam].filter(Boolean).join(' '), tanggal])
         .filter(Boolean);
@@ -1214,8 +1215,31 @@ export function isPast(event: EventItem, now: Date = new Date()): boolean {
   return !isNaN(end.getTime()) && end.getTime() < now.getTime();
 }
 
-// ---------- Format tanggal (id-ID, WIB) ----------
+// ---------- Format tanggal (id-ID, zona kota acara) ----------
 const TZ = 'Asia/Jakarta';
+
+// Atlas menyimpan instan yang benar (semua baris berakhiran +07:00), bukan jam dinding
+// setempat. Acara di WITA/WIT jadi tampil satu sampai dua jam lebih awal kalau dipaksa
+// Asia/Jakarta: Secret Comedy Night Bali berjudul "7.30PM" keluar "18.30 WIB", padahal
+// jam setempat 19.30 WITA. Sekarang jam dihitung di zona kota acara dan labelnya ikut.
+// Daftar sengaja eksplisit: kota yang tidak dikenal jatuh ke WIB, jadi tidak ada kota
+// yang tiba-tiba bergeser jamnya karena tebakan.
+const KOTA_WIT = new Set([
+  'ternate', 'ambon', 'jayapura', 'sorong', 'manokwari', 'timika', 'merauke', 'tual', 'sofifi', 'labuha',
+]);
+const KOTA_WITA = new Set([
+  'bali', 'denpasar', 'badung', 'ubud', 'seminyak', 'canggu', 'kuta', 'jimbaran', 'sanur', 'nusa dua',
+  'gianyar', 'tabanan', 'mataram', 'lombok', 'kupang', 'makassar', 'manado', 'palu', 'kendari',
+  'gorontalo', 'mamuju', 'samarinda', 'balikpapan', 'banjarmasin', 'berau', 'tarakan', 'bontang',
+  'palopo', 'parepare', 'bitung', 'tomohon',
+]);
+
+export function zonaKota(city?: string | null): { tz: string; label: string } {
+  const c = String(city || '').trim().toLowerCase();
+  if (KOTA_WIT.has(c)) return { tz: 'Asia/Jayapura', label: 'WIT' };
+  if (KOTA_WITA.has(c)) return { tz: 'Asia/Makassar', label: 'WITA' };
+  return { tz: TZ, label: 'WIB' };
+}
 
 // Timestamp JSON-LD harus ISO 8601 penuh: tanggal + "T" + zona. Backend mengirim dua
 // bentuk longgar, "2026-11-22 03:03:10" (spasi, tanpa zona) dan "2026-11-23T10:09:00"
@@ -1229,61 +1253,61 @@ export function isoTimestamp(nilai?: string | null): string {
   return `${iso}Z`;
 }
 
-export function formatDayNum(iso: string): string {
-  return new Date(iso).toLocaleString('id-ID', { day: '2-digit', timeZone: TZ });
+export function formatDayNum(iso: string, tz: string = TZ): string {
+  return new Date(iso).toLocaleString('id-ID', { day: '2-digit', timeZone: tz });
 }
 
-export function formatMonthShort(iso: string): string {
-  return new Date(iso).toLocaleString('id-ID', { month: 'short', timeZone: TZ }).replace('.', '');
+export function formatMonthShort(iso: string, tz: string = TZ): string {
+  return new Date(iso).toLocaleString('id-ID', { month: 'short', timeZone: tz }).replace('.', '');
 }
 
-export function formatDayName(iso: string): string {
-  return new Date(iso).toLocaleString('id-ID', { weekday: 'long', timeZone: TZ });
+export function formatDayName(iso: string, tz: string = TZ): string {
+  return new Date(iso).toLocaleString('id-ID', { weekday: 'long', timeZone: tz });
 }
 
 // Tanggal tanpa nama hari, buat dipasangkan dengan formatDayName() di satu baris.
 // formatFullDate() sudah memuat nama hari, jadi memakai keduanya bikin "Sabtu, Sabtu, 21 ...".
-export function formatDate(iso: string): string {
+export function formatDate(iso: string, tz: string = TZ): string {
   return new Date(iso).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: TZ,
+    timeZone: tz,
   });
 }
 
-export function formatFullDate(iso: string): string {
+export function formatFullDate(iso: string, tz: string = TZ): string {
   return new Date(iso).toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: TZ,
+    timeZone: tz,
   });
 }
 
-export function formatTime(iso: string): string {
+export function formatTime(iso: string, tz: string = TZ): string {
   const d = new Date(iso);
   // 10.59 dipakai sumber sebagai penanda "jam belum diumumkan" — jangan tampilkan jam palsu.
-  const bagian = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).format(d);
+  const bagian = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz }).format(d);
   if (bagian === '10:59') return '';
-  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: tz });
 }
 
 // Buat event multi-hari (mis. Jakarta Fair 11 Jun - 12 Jul).
-export function dateRangeLabel(startIso: string, endIso: string): string {
+export function dateRangeLabel(startIso: string, endIso: string, tz: string = TZ): string {
   const s = new Date(startIso);
   const e = new Date(endIso || startIso);
-  if (isNaN(e.getTime())) return formatFullDate(startIso);
+  if (isNaN(e.getTime())) return formatFullDate(startIso, tz);
   const parts = (d: Date) => ({
-    day: d.toLocaleString('id-ID', { day: 'numeric', timeZone: TZ }),
-    month: d.toLocaleString('id-ID', { month: 'long', timeZone: TZ }),
-    year: d.toLocaleString('id-ID', { year: 'numeric', timeZone: TZ }),
-    full: d.toLocaleDateString('id-ID', { timeZone: TZ }),
+    day: d.toLocaleString('id-ID', { day: 'numeric', timeZone: tz }),
+    month: d.toLocaleString('id-ID', { month: 'long', timeZone: tz }),
+    year: d.toLocaleString('id-ID', { year: 'numeric', timeZone: tz }),
+    full: d.toLocaleDateString('id-ID', { timeZone: tz }),
   });
   const a = parts(s);
   const b = parts(e);
-  if (a.full === b.full) return formatFullDate(startIso);
+  if (a.full === b.full) return formatFullDate(startIso, tz);
   if (a.month === b.month && a.year === b.year) return `${a.day} - ${b.day} ${b.month} ${b.year}`;
   if (a.year === b.year) return `${a.day} ${a.month} - ${b.day} ${b.month} ${b.year}`;
   return `${a.day} ${a.month} ${a.year} - ${b.day} ${b.month} ${b.year}`;

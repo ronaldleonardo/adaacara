@@ -14,6 +14,7 @@ import {
   formatTime,
   formatDayName,
   dateRangeLabel,
+  zonaKota,
   monthKey,
   slugifyCity,
   cityHubs,
@@ -42,6 +43,11 @@ const { event } = Astro.props;
 if (!event) {
   Astro.response.status = 404;
 }
+
+// Zona waktu mengikuti kota acara: Bali/Sulawesi WITA, Maluku/Papua WIT, sisanya WIB.
+// Tanpa ini acara Bali berjam 19.30 WITA tampil "18.30 WIB" (lihat zonaKota di events.ts).
+const zona = zonaKota(event.city);
+const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 
 const price = priceInfo(event);
 // Kategori di PDP selalu menunjuk halaman kanon. Label lama (musik, kreatif, pendidikan)
@@ -92,14 +98,17 @@ const gcalUrl = (() => {
     : keGcal(new Date(new Date(event.start_datetime).getTime() + 2 * 3600 * 1000).toISOString());
   const teks = encodeURIComponent(event.title);
   const lokasi = encodeURIComponent(lokasiTeks || event.city);
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${teks}&dates=${mulai}/${selesai}&location=${lokasi}&ctz=Asia/Jakarta`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${teks}&dates=${mulai}/${selesai}&location=${lokasi}&ctz=${zona.tz}`;
 })();
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
   [namaVenue, event.venue?.address, event.city].filter(Boolean).join(' '),
 )}`;
-const shareText = `${event.title} - ${formatFullDate(event.start_datetime)}${
-  venueBerguna ? ` di ${namaVenue}` : ''
-}. ${`https://adaacara.id/e/${event.slug}/`}`;
+// Teks share ikut menyebut jam setempat. Acara Bali yang disebar ke WhatsApp tanpa jam
+// bikin penerima menebak; label zona (WIB/WITA/WIT) ditempel supaya tidak salah baca.
+const jamShare = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
+const shareText = `${event.title} - ${formatFullDate(event.start_datetime, zona.tz)}${
+  jamShare ? `, ${jamShare} ${zona.label}` : ''
+}${venueBerguna ? ` di ${namaVenue}` : ''}. ${`https://adaacara.id/e/${event.slug}/`}`;
 const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
@@ -146,8 +155,15 @@ const descParas = (() => {
 const dibangun = new Set(pageEvents(semuaEvents).map((e) => e.slug));
 const siblings = siblingShows(semuaEvents, event).filter((e) => dibangun.has(e.slug));
 const venueLain = sameVenue(semuaEvents, event).filter((e) => dibangun.has(e.slug));
-const multiDay = (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 const site = 'https://adaacara.id';
+
+// Satu baris tanggal+jam untuk acara lain di halaman ini. Zona dihitung per acara,
+// karena satu seri bisa berpindah kota (Jakarta lalu Bali) dan jamnya ikut berubah.
+const kapanAcara = (e: any): string => {
+  const z = zonaKota(e.city);
+  const t = formatTime(e.start_datetime, z.tz);
+  return `${formatDayName(e.start_datetime, z.tz)}, ${formatDate(e.start_datetime, z.tz)}${t ? ` · ${t} ${z.label}` : ''}`;
+};
 const hasImage = Boolean(event.image);
 
 // Field baru dari backend Atlas (semua nullable, jadi harus tahan null).
@@ -170,7 +186,9 @@ const sebulan = hanyaHalaman.filter(
   (e) => e.slug !== event.slug && monthKey(e.start_datetime) === monthKey(event.start_datetime)
 );
 const acaraLain = [...new Map([...sevenue, ...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
-const kapan = multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime);
+const kapan = multiDay
+  ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
+  : formatFullDate(event.start_datetime, zona.tz);
 
 // validFrom = kapan penawaran mulai berlaku (timestamp update Atlas). Kalau katalog baru
 // dimuat SETELAH acara mulai, timestamp itu lebih baru dari startDate dan Google menolak
@@ -274,11 +292,11 @@ const eventJsonLd = {
     <h1>{event.title}</h1>
     <div class="event-hero-badge">
       <span class="b">
-        📅 {multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime) : formatFullDate(event.start_datetime)}
+        📅 {multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz) : formatFullDate(event.start_datetime, zona.tz)}
       </span>
-      {!multiDay && formatTime(event.start_datetime) && (
+      {!multiDay && formatTime(event.start_datetime, zona.tz) && (
         <span class="b">
-          ⏰ {[formatTime(event.start_datetime), formatTime(event.end_datetime)].filter(Boolean).join(' - ')} WIB
+          ⏰ {[formatTime(event.start_datetime, zona.tz), formatTime(event.end_datetime, zona.tz)].filter(Boolean).join(' - ')} {zona.label}
         </span>
       )}
       <span class:list={['b', { free: price.kind === 'free' }]}>{price.label}</span>
@@ -345,11 +363,11 @@ const eventJsonLd = {
         <div class="row">
           <span class="ic">🕑</span>
           <div>
-            <strong>{formatDayName(event.start_datetime)}</strong>
+            <strong>{formatDayName(event.start_datetime, zona.tz)}</strong>
             <span>
               {multiDay
-                ? dateRangeLabel(event.start_datetime, event.end_datetime)
-                : `${formatDate(event.start_datetime)}${formatTime(event.start_datetime) ? `, ${formatTime(event.start_datetime)} WIB` : ''}`}
+                ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
+                : `${formatDate(event.start_datetime, zona.tz)}${formatTime(event.start_datetime, zona.tz) ? `, ${formatTime(event.start_datetime, zona.tz)} ${zona.label}` : ''}`}
             </span>
           </div>
         </div>
@@ -395,9 +413,9 @@ const eventJsonLd = {
                   {/* Satu pementasan bisa punya beberapa jadwal dengan slug sama:
                       jadwal yang halamannya sama ditulis tanpa link. */}
                   {s.slug === event.slug ? (
-                    <>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)}{formatTime(s.start_datetime) ? ` · ${formatTime(s.start_datetime)} WIB` : ''}</>
+                    <>{kapanAcara(s)}</>
                   ) : (
-                    <a href={`/e/${s.slug}/`}>{formatDayName(s.start_datetime)}, {formatDate(s.start_datetime)}{formatTime(s.start_datetime) ? ` · ${formatTime(s.start_datetime)} WIB` : ''}</a>
+                    <a href={`/e/${s.slug}/`}>{kapanAcara(s)}</a>
                   )}
                 </span>
               ))}
@@ -411,7 +429,7 @@ const eventJsonLd = {
               <strong>Acara lain di tempat ini</strong>
               {venueLain.slice(0, 4).map((v) => (
                 <span>
-                  <a href={`/e/${v.slug}/`}>{v.title}</a> · {formatFullDate(v.start_datetime)}
+                  <a href={`/e/${v.slug}/`}>{v.title}</a> · {formatFullDate(v.start_datetime, zonaKota(v.city).tz)}
                 </span>
               ))}
             </div>
@@ -427,7 +445,7 @@ const eventJsonLd = {
           {acaraLain.map((e) => (
             <li>
               <a href={`/e/${e.slug}/`}>{e.title}</a>
-              <span>{formatFullDate(e.start_datetime)} / {e.venue.name}</span>
+              <span>{formatFullDate(e.start_datetime, zonaKota(e.city).tz)} / {e.venue.name}</span>
             </li>
           ))}
         </ul>
