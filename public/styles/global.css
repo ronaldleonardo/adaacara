@@ -502,6 +502,21 @@ a:hover { text-decoration: underline; }
 .related-list span { font-size: .82rem; color: #7a6a5c; }
 .thin-note { background: #fdf0e6; border: 1px solid #f5dcc4; border-radius: 10px; padding: 12px 14px; }
 
+/* P58: halaman acara yang baru lewat. Warna netral, bukan oranye peringatan:
+   acara lewat itu normal, bukan kesalahan pengunjung. Halaman ini noindex,
+   jadi blok ini yang mengarahkan orang ke acara mendatang. */
+.arsip-note {
+  background: #f3f1ec;
+  border: 1px solid #e0dccf;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 14px 0 0;
+  font-size: .95rem;
+  color: var(--ink-soft);
+}
+.arsip-note strong { color: var(--ink); }
+.arsip-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
 /* ---------- Data backend: status & tanpa gambar ---------- */
 .cat-pills a.active {
   background: var(--accent);

@@ -389,6 +389,42 @@ export function pageEvents(events: EventItem[]): EventItem[] {
   return [...map.values()];
 }
 
+// P58: halaman acara yang jendelanya baru lewat dulu langsung hilang dari build,
+// jadi URL yang sudah live dan terindeks balas 404 tanpa sempat bilang noindex dulu.
+// Sekarang halaman itu dipertahankan HARI_LEWAT hari: tetap 200 (tautan lama tidak mati),
+// tapi noindex + di luar sitemap (lihat e/[slug].astro dan sitemap_prune.py).
+export const HARI_LEWAT = 7;
+
+export function baruLewat(event: EventItem, now: Date = new Date()): boolean {
+  const end = new Date(event.end_datetime || event.start_datetime);
+  if (isNaN(end.getTime())) return false;
+  const ms = now.getTime() - end.getTime();
+  return ms >= 0 && ms <= HARI_LEWAT * 86400000;
+}
+
+// Halaman "sudah lewat" dibuat pakai kunci dan urutan yang sama dengan pageEvents(),
+// supaya tidak ada slug/hari yang punya dua halaman atau tautan ke path yang tidak ada.
+// Acara dibatalkan dan acara berkualitas rendah tidak dibangun: dua-duanya sudah noindex
+// sejak awal, jadi tidak ada indeks lama yang perlu diselamatkan.
+export function pageEventsLewat(events: EventItem[]): EventItem[] {
+  const aktif = pageEvents(events);
+  const slugTerpakai = new Set(aktif.map((e) => e.slug));
+  const kunciTerpakai = new Set(aktif.map((e) => kunciAcara(e)));
+  const hasil: EventItem[] = [];
+  for (const e of events) {
+    if (!baruLewat(e)) continue;
+    if (e.status === 'cancelled') continue;
+    const qs = typeof e.quality_score === 'number' ? e.quality_score : null;
+    if (qs !== null && qs < 60) continue;
+    const kj = kunciAcara(e);
+    if (slugTerpakai.has(e.slug) || kunciTerpakai.has(kj)) continue;
+    slugTerpakai.add(e.slug);
+    kunciTerpakai.add(kj);
+    hasil.push(e);
+  }
+  return hasil;
+}
+
 // Satu acara bisa masuk dua kali dari dua sumber dengan judul yang beda sedikit
 // (titik dua hilang) dan series_key yang beda, jadi collapseShows menganggapnya
 // dua pementasan. Akibatnya daftar kartu menampilkan acara itu dua kali, dan salah
