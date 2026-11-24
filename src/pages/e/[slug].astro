@@ -82,7 +82,14 @@ const judul = judulHalaman(semuaEvents).get(event.slug) ?? serpTitle(event.title
 const kategoriJakarta = new Set(categoriesOf(jakartaAll).map((c) => c.slug));
 const bulanJakarta = new Set(monthsOf(jakartaAll));
 
-const catHref = catCanon && kategoriJakarta.has(catCanon) ? `/jakarta/${catCanon}/` : null;
+// P54: hub kategori cuma dibangun untuk Jakarta (P7: kombinasi kota/kategori lain
+// nggak sampai 3 acara), jadi acara Bali/Bandung nggak boleh menaut /jakarta/<kategori>/.
+// Dulu 796 halaman non-Jakarta (736 Bali) keluar dengan remah roti "Bali / Komunitas"
+// yang ujungnya /jakarta/komunitas/, baris "Semua acara Komunitas" yang sama, dan
+// BreadcrumbList JSON-LD yang mengaku jejak itu. Untuk acara non-Jakarta tautan
+// kategori dibuang; remah roti cukup Beranda / <Kota> / judul acara.
+const catHref =
+  isJakartaCity(event.city) && catCanon && kategoriJakarta.has(catCanon) ? `/jakarta/${catCanon}/` : null;
 const bulanKey = monthKey(event.start_datetime);
 
 // P47: baris "bulan" di kartu samping selalu menunjuk bulan JAKARTA, jadi 826 halaman
