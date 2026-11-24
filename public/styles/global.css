@@ -406,7 +406,7 @@ a:hover { text-decoration: underline; }
   box-shadow: var(--shadow);
   align-self: start;
 }
-.side-card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 10px; }
+.side-card h3, .side-card h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 10px; }
 .side-card .row { display: flex; gap: 10px; margin-bottom: 12px; font-size: 0.92rem; }
 .side-card .row .ic { flex: 0 0 auto; }
 .side-card .row strong { display: block; font-size: 0.95rem; }
@@ -669,12 +669,12 @@ a:hover { text-decoration: underline; }
 }
 
 /* ---------- Deskripsi acara: heading, butir, jarak ---------- */
-.event-desc h3 {
+.event-desc h3, .event-desc h2.desc-h {
   font-size: 1.02rem;
   margin: 22px 0 8px;
   color: var(--ink);
 }
-.event-desc h3:first-child { margin-top: 0; }
+.event-desc h3:first-child, .event-desc h2.desc-h:first-child { margin-top: 0; }
 .event-desc p { margin: 0 0 12px; line-height: 1.65; }
 .event-desc p.butir {
   margin: 0 0 7px;

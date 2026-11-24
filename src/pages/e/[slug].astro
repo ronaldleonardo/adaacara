@@ -369,7 +369,7 @@ const eventJsonLd = {
       <div class="event-desc">
         {blokProsa(event.description).length > 0
           ? blokProsa(event.description).map((b) =>
-              b.tipe === 'h' ? <h3>{b.teks}</h3>
+              b.tipe === 'h' ? <h2 class="desc-h">{b.teks}</h2>
               : b.tipe === 'li' ? <p class="butir">• {b.teks}</p>
               : b.tipe === 'hr' ? <hr class="desc-hr" />
               : b.tipe === 'tag' ? <p class="tag-baris">{b.teks}</p>
@@ -391,7 +391,7 @@ const eventJsonLd = {
       </div>
 
       <aside class="side-card">
-        <h3>Detail Acara</h3>
+        <h2>Detail Acara</h2>
         <div class="row">
           <span class="ic">📍</span>
           <div>

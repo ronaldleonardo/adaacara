@@ -53,9 +53,12 @@ const thin = events.length < minItems;
     </div>
 
     {events.length > 0 ? (
-      <div class="event-grid">
-        {events.map((e) => <EventCard event={e} />)}
-      </div>
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <div class="event-grid">
+          {events.map((e) => <EventCard event={e} />)}
+        </div>
+      </>
     ) : (
       <div class="empty">
         <div class="big">🗓️</div>
