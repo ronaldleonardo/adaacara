@@ -271,8 +271,25 @@ const eventJsonLd = {
     ? { image: (event.image as string).startsWith('http') ? event.image : `${site}${event.image}` }
     : {}),
   url: `${site}/e/${event.slug}/`,
+  // P56: acara gratis dulu cuma kirim isAccessibleForFree tanpa `offers`, jadi 102 halaman
+  // kehilangan penawaran di rich result (Google minta Offer berisi harga). Harga 0 itu fakta
+  // dari sumber (price.min 0 atau is_free true), bukan karangan. Acara yang harganya belum
+  // diumumkan tetap tanpa offers supaya nggak mengaku gratis.
   ...(price.kind === 'free'
-    ? { isAccessibleForFree: true }
+    ? {
+        isAccessibleForFree: true,
+        offers: {
+          '@type': 'Offer',
+          price: 0,
+          priceCurrency: event.price?.currency || 'IDR',
+          availability:
+            evStatus === 'sold_out' || past
+              ? 'https://schema.org/SoldOut'
+              : 'https://schema.org/InStock',
+          ...(validFrom ? { validFrom } : {}),
+          url: event.url || `${site}/e/${event.slug}/`,
+        },
+      }
     : price.kind === 'paid'
       ? {
           offers: {
