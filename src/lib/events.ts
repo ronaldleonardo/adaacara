@@ -120,9 +120,27 @@ function cleanBlock(value: unknown): string {
     .trim();
 }
 
+// Backend sesekali mengirim teks yang sudah di-HTML-escape (`Samadi Wellness &amp; ...`
+// di field organizer). Kalau dibiarkan, Astro meng-escape sekali lagi saat render,
+// jadi pengunjung melihat tulisan "&amp;" dan JSON-LD membawa nama yang salah.
+// Decode SEKALI di sini. Sengaja tanpa `&lt;` / `&gt;`: teks yang memang berisi
+// tanda kurung sudut tidak perlu jadi `<` mentah di dalam blok JSON-LD.
+const ENTITAS: Record<string, string> = {
+  amp: '&',
+  '#38': '&',
+  quot: '"',
+  apos: "'",
+  '#39': "'",
+  nbsp: ' ',
+};
+
+function decodeEntitas(value: string): string {
+  return value.replace(/&(amp|quot|apos|nbsp|#38|#39);/g, (m, k) => ENTITAS[k] ?? m);
+}
+
 function cleanText(value: unknown): string {
   if (typeof value !== 'string') return '';
-  return value
+  return decodeEntitas(value)
     .replace(/\s*[\u2014\u2013]\s*/g, ' - ')
     .replace(/\s+/g, ' ')
     .trim();
