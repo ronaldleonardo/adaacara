@@ -58,6 +58,7 @@ const itemList = {
   description={`Jadwal ${events.length} acara di ${nama} bulan ${label}: konser, festival, pameran, dan komunitas. Tanggal, lokasi, dan harga tiket, diperbarui tiap hari.`}
   canonical={`/${kota}/${bulan}/`}
   noindex={hide}
+  kota={nama}
   itemListJsonLd={hide ? undefined : itemList}
   breadcrumb={[
     { name: 'Beranda', url: '/' },

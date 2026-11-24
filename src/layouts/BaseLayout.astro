@@ -20,6 +20,9 @@ export interface Props {
   canonical?: string;
   image?: string;
   noindex?: boolean;
+  // Kota acara untuk halaman detail (/e/<slug>/): nav header/footer ikut kota ini
+  // supaya halaman Bali tidak menaut ke /jakarta/ dan /jakarta/<kategori>/.
+  kota?: string;
   eventJsonLd?: object;
   itemListJsonLd?: object;
   breadcrumb?: { name: string; url?: string }[];
@@ -29,15 +32,16 @@ export interface Props {
   modified?: string;
 }
 
-const { title, description, canonical, image, noindex, eventJsonLd, itemListJsonLd, breadcrumb, modified } = Astro.props;
+const { title, description, canonical, image, noindex, kota, eventJsonLd, itemListJsonLd, breadcrumb, modified } = Astro.props;
 const site = 'https://adaacara.id';
 const defaultImage = '/images/og-default.png';
 
-// Nav kategori ikut data backend, biar link header/footer nggak pernah nunjuk kategori kosong (404).
-// Wajib pakai jakartaShows(): hub kategori yang dibangun cuma yang punya acara Jakarta,
-// jadi kategori yang cuma ada di kota lain (mis. olahraga Bandung) bikin link 404.
-import { fetchEvents, categoriesOf, jakartaShows } from '../lib/events';
-const navCategories = categoriesOf(jakartaShows(await fetchEvents()));
+// Nav kota-aware (P53). Sebelumnya header/footer semua halaman menunjuk /jakarta/
+// dan /jakarta/<kategori>/ walau hub kategori cuma dibangun untuk Jakarta, jadi
+// 800+ halaman Bali dan 28 hub kota mengirim tautan lintas kota yang tidak nyambung
+// dengan isinya. Aturan pemilihannya ada di src/lib/nav.ts (satu tempat).
+import { konteksNav } from '../lib/nav';
+const nav = await konteksNav(Astro.url.pathname, kota);
 
 // Only emit og:image/twitter:image when the file exists on disk (build-time check).
 // URL absolut (mis. gambar event dari sumber luar) dipakai langsung, nggak dicek ke folder public.
@@ -87,7 +91,7 @@ const modifiedIso = (() => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content={description} />
   <meta name="theme-color" content="#e8501a" />
-  <link rel="alternate" type="text/calendar" title="Kalender acara Jakarta (AdaAcara)" href="/kalender.ics" />
+  <link rel="alternate" type="text/calendar" title="Kalender acara Indonesia (AdaAcara)" href="/kalender.ics" />
   {noindex && <meta name="robots" content="noindex, follow" />}
 
   <!-- Open Graph -->
@@ -146,9 +150,11 @@ const modifiedIso = (() => {
       <a href="/" class="logo">🎉 Ada<span>Acara</span></a>
       <nav>
         <a href="/">Beranda</a>
-        <a href="/jakarta/">Semua Acara</a>
+        <a href={nav.semuaHref}>{nav.semuaLabel}</a>
         <a href="/kota/">Kota</a>
-        {navCategories.slice(0, 3).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
+        {nav.pintasan.length > 0
+          ? nav.pintasan.slice(0, 3).map((p) => <a href={p.href}>{p.label}</a>)
+          : nav.kategori.slice(0, 3).map((c) => <a href={c.href}>{c.label}</a>)}
       </nav>
       <div class="header-right">
         <a href="/cari/" class="cta-link">Cari Acara</a>
@@ -170,9 +176,11 @@ const modifiedIso = (() => {
         <p>Ada acara apa minggu ini? Konser, pameran, workshop, dan komunitas dari banyak kota di Indonesia, dikumpulin jadi satu.</p>
       </div>
       <div class="footer-links">
-        <a href="/jakarta/">Semua Acara</a>
+        <a href={nav.semuaHref}>{nav.semuaLabel}</a>
         <a href="/kota/">Semua kota</a>
-        {navCategories.slice(0, 5).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
+        {nav.pintasan.length > 0
+          ? nav.pintasan.map((p) => <a href={p.href}>{p.label}</a>)
+          : nav.kategori.slice(0, 5).map((c) => <a href={c.href}>{c.label}</a>)}
         <a href="/kirim/">Kirim acara</a>
       </div>
       <div class="footer-note">
