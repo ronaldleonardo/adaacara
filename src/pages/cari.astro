@@ -3,8 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Cari Acara Jakarta | AdaAcara"
-  description="Cari acara di Jakarta berdasarkan nama acara, tempat, atau kategori. Konser, festival, pameran, teater, workshop."
+  title="Cari Acara di Indonesia | AdaAcara"
+  description="Cari acara di seluruh Indonesia berdasarkan nama acara, tempat, atau kategori: konser, festival, pameran, teater, workshop."
   canonical="/cari/"
   noindex
 >
@@ -23,6 +23,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     />
     <p class="search-count" id="count" aria-live="polite"></p>
     <ul class="search-results" id="hasil"></ul>
+    <button id="more" class="search-more" type="button" hidden>Muat lebih banyak</button>
     <noscript><p class="search-sub">Pencarian butuh JavaScript. Semua acara tetap bisa dilihat di <a href="/jakarta/">/jakarta/</a>.</p></noscript>
   </div>
 </BaseLayout>
@@ -32,22 +33,28 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const input = document.getElementById('q');
   const list = document.getElementById('hasil');
   const count = document.getElementById('count');
+  const more = document.getElementById('more');
+  const PER_HALAMAN = 40;
   let semua = [];
+  let hasil = [];
+  let kataAktif = '';
+  let batas = PER_HALAMAN;
 
   function tgl(iso) {
     const d = new Date(iso);
     return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
   }
 
-  function render(rows, kata) {
+  function render(rows, kata, ulang) {
     if (!list) return;
+    if (ulang) batas = PER_HALAMAN;
+    const tampil = rows.slice(0, batas);
     if (count) {
-      count.textContent = kata
-        ? `${rows.length} acara cocok dengan "${kata}"`
-        : `${rows.length} acara mendatang`;
+      const dasar = kata ? `${rows.length} acara cocok dengan "${kata}"` : `${rows.length} acara mendatang`;
+      count.textContent =
+        rows.length > tampil.length ? `${dasar} · menampilkan ${tampil.length}` : dasar;
     }
-    list.innerHTML = rows
-      .slice(0, 40)
+    list.innerHTML = tampil
       .map((e) => {
         const judul = e.t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
         return `<li><a href="/e/${e.s}/">
@@ -60,24 +67,42 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </a></li>`;
       })
       .join('');
+    if (more) {
+      const sisa = rows.length - tampil.length;
+      more.hidden = sisa <= 0;
+      if (sisa > 0) {
+        more.textContent = `Muat ${Math.min(PER_HALAMAN, sisa)} acara lagi (${sisa} tersisa)`;
+      }
+    }
   }
 
   function cari(kata: string) {
     const q = kata.trim().toLowerCase();
-    if (!q) return render(semua, '');
+    kataAktif = q;
+    if (!q) {
+      hasil = semua;
+      render(hasil, '', true);
+      return;
+    }
     const bagian = q.split(/\s+/);
-    const hasil = semua.filter((e) => {
+    hasil = semua.filter((e) => {
       const isi = `${e.t} ${e.v} ${e.c} ${e.k}`.toLowerCase();
       return bagian.every((b) => isi.includes(b));
     });
-    render(hasil, q);
+    render(hasil, q, true);
   }
+
+  more?.addEventListener('click', () => {
+    batas += PER_HALAMAN;
+    render(hasil, kataAktif, false);
+  });
 
   fetch('/data/events.json')
     .then((r) => r.json())
     .then((rows) => {
       semua = rows;
-      render(semua, '');
+      hasil = semua;
+      render(semua, '', true);
       const dariUrl = new URLSearchParams(location.search).get('q');
       if (dariUrl) {
         if (input) input.value = dariUrl;
@@ -116,6 +141,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     color: var(--ink);
   }
   .search-results a:hover { background: #fffaf5; }
+  .search-more {
+    display: block;
+    width: 100%;
+    margin: 22px 0 0;
+    padding: 15px 20px;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .search-more:hover { border-color: var(--accent); }
+  .search-more:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .search-more[hidden] { display: none; }
   .sr-date { flex: 0 0 96px; font-size: 0.85rem; color: var(--accent); font-weight: 700; }
   .sr-body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .sr-body span { font-size: 0.86rem; color: var(--ink-soft); }
