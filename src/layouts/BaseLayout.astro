@@ -128,10 +128,10 @@ const modifiedIso = (() => {
     name: "AdaAcara",
     url: site,
     inLanguage: "id-ID",
-    description: "Ada acara apa di Jakarta? Kumpulan event, konser, pameran, workshop, dan komunitas di Jakarta.",
+    description: "Ada acara apa minggu ini? Konser, pameran, workshop, dan komunitas dari Jakarta, Bali, Bandung, dan kota lain di Indonesia.",
     potentialAction: {
       "@type": "SearchAction",
-      target: `${site}/?q={search_term_string}`,
+      target: `${site}/cari/?q={search_term_string}`,
       "query-input": "required name=search_term_string"
     }
   })} />
@@ -145,7 +145,7 @@ const modifiedIso = (() => {
     <div class="inner">
       <a href="/" class="logo">🎉 Ada<span>Acara</span></a>
       <nav>
-        <a href="/">Hari Ini</a>
+        <a href="/">Beranda</a>
         <a href="/jakarta/">Semua Acara</a>
         <a href="/kota/">Kota</a>
         {navCategories.slice(0, 3).map((c) => <a href={`/jakarta/${c.slug}/`}>{c.label}</a>)}
@@ -167,7 +167,7 @@ const modifiedIso = (() => {
     <div class="footer-inner">
       <div class="footer-brand">
         <span class="footer-logo">🎉 Ada<span>Acara</span></span>
-        <p>Ada acara apa di Jakarta? Konser, pameran, workshop, dan komunitas, dikumpulin jadi satu.</p>
+        <p>Ada acara apa minggu ini? Konser, pameran, workshop, dan komunitas dari banyak kota di Indonesia, dikumpulin jadi satu.</p>
       </div>
       <div class="footer-links">
         <a href="/jakarta/">Semua Acara</a>
