@@ -207,6 +207,12 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   box-shadow: var(--shadow);
   transition: transform 0.15s, box-shadow 0.15s;
+  /* Hub besar (Bali 815 kartu, ~15.000 node) menghabiskan 1,1 dtk cuma untuk
+     layout di ponsel 4x throttle. Kartu yang jauh di luar layar nggak perlu
+     di-layout/dipaint dulu; "auto" di contain-intrinsic-size menyimpan tinggi
+     asli yang sudah pernah diukur, jadi scrollbar nggak melompat dan CLS tetap 0. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 .event-card:hover {
   transform: translateY(-2px);
