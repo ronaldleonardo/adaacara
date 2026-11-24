@@ -37,6 +37,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const PER_HALAMAN = 40;
   let semua = [];
   let hasil = [];
+  // Teks tiap acara yang sudah dinormalkan sekali (bukan per ketikan).
+  // Pencarian harus toleran ejaan: pengunjung mengetik "pokemon", "cafe",
+  // "noel", "lets give" tanpa aksen/apostrof, padahal katalog menulis
+  // "Pokémon", "café", "Noël", "Let's Give". NFD memisahkan aksen jadi tanda
+  // gabung (U+0300-U+036F) lalu dibuang; apostrof tipografis dan lurus juga
+  // dibuang dari dua sisi, jadi "mens circle" tetap menemukan "MEN'S CIRCLE".
+  function normal(teks) {
+    return String(teks || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u2018\u2019\u02bc'`\u00b4]/g, '')
+      .toLowerCase();
+  }
+  const teksCari = (e) => normal(`${e.t} ${e.v} ${e.c} ${e.k}`);
+  let indeks = [];
   let kataAktif = '';
   let batas = PER_HALAMAN;
 
@@ -77,19 +92,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   function cari(kata: string) {
-    const q = kata.trim().toLowerCase();
-    kataAktif = q;
+    const mentah = String(kata || '').trim();
+    const q = normal(mentah);
+    kataAktif = mentah;
     if (!q) {
       hasil = semua;
       render(hasil, '', true);
       return;
     }
-    const bagian = q.split(/\s+/);
-    hasil = semua.filter((e) => {
-      const isi = `${e.t} ${e.v} ${e.c} ${e.k}`.toLowerCase();
+    const bagian = q.split(/\s+/).filter(Boolean);
+    hasil = semua.filter((e, i) => {
+      const isi = indeks[i] ?? teksCari(e);
       return bagian.every((b) => isi.includes(b));
     });
-    render(hasil, q, true);
+    render(hasil, mentah, true);
   }
 
   more?.addEventListener('click', () => {
@@ -102,6 +118,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     .then((rows) => {
       semua = rows;
       hasil = semua;
+      indeks = semua.map(teksCari);
       render(semua, '', true);
       const dariUrl = new URLSearchParams(location.search).get('q');
       if (dariUrl) {
