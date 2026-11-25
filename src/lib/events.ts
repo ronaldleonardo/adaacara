@@ -735,6 +735,47 @@ export function sortByDate(events: EventItem[]): EventItem[] {
   return [...events].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
 }
 
+// P62: 177 dari 1100 entri katalog sudah MULAI tapi belum selesai (masa berlaku tiket,
+// kelas harian, promo bulanan, day tour yang bisa dipakai kapan saja). pageEvents()
+// tetap membangunnya karena isPast() melihat end_datetime, tapi sortByDate() mengurutkan
+// pakai start_datetime, jadi acara seperti ini menumpuk paling atas dengan tanggal mulai
+// yang sudah lewat berbulan-bulan: 563 dari 1097 halaman detail membuka blok
+// "Acara lain" dengan baris bertanggal masa lalu (terburuk 318 hari, YACHT TOUR
+// 11 Jan 2026 yang masih berlaku sampai 11 Des 2026). Pembaca melihat tanggal lewat
+// tanpa tahu acaranya masih bisa dipakai.
+export function sedangBerlangsung(event: EventItem, now: Date = new Date()): boolean {
+  const mulai = new Date(event.start_datetime).getTime();
+  const akhir = new Date(event.end_datetime || event.start_datetime).getTime();
+  if (isNaN(mulai) || isNaN(akhir)) return false;
+  return mulai <= now.getTime() && akhir >= now.getTime();
+}
+
+// Urutan "sesi berikutnya": acara yang sedang berlangsung dianggap berjalan HARI INI,
+// jadi tidak ada lagi yang dipimpin tanggal mulai lama. Di antara sesama acara yang
+// sedang berlangsung, yang paling cepat berakhir tampil lebih dulu (paling mendesak),
+// lalu acara bertanggal mendatang urut tanggal seperti biasa. Tanpa tie-break eksplisit
+// urutannya ikut urutan feed (berat Bali), jadi dipakai slug sebagai kunci terakhir.
+export function sortBySesi(events: EventItem[], now: Date = new Date()): EventItem[] {
+  const ms = (iso?: string | null): number => {
+    const t = iso ? new Date(iso).getTime() : NaN;
+    return isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+  };
+  const kini = now.getTime();
+  return [...events].sort((a, b) => {
+    const mulaiA = ms(a.start_datetime);
+    const mulaiB = ms(b.start_datetime);
+    const jalanA = mulaiA <= kini;
+    const jalanB = mulaiB <= kini;
+    if (jalanA !== jalanB) return jalanA ? -1 : 1;
+    if (jalanA) {
+      const bedaAkhir = ms(a.end_datetime || a.start_datetime) - ms(b.end_datetime || b.start_datetime);
+      if (bedaAkhir) return bedaAkhir;
+    }
+    if (mulaiA !== mulaiB) return mulaiA - mulaiB;
+    return a.slug.localeCompare(b.slug);
+  });
+}
+
 // Cache hasil judulHalaman() untuk satu build (lihat komentar di fungsinya).
 let judulCache: { sumber: EventItem[]; hasil: Map<string, string> } | null = null;
 

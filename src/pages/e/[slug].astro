@@ -30,7 +30,8 @@ import {
   serpTitle,
   judulHalaman,
   pageEvents,
-  sortByDate,
+  sortBySesi,
+  sedangBerlangsung,
   pageEventsLewat,
   arsipHilang,
   isoTimestamp,
@@ -226,6 +227,20 @@ const kapanAcara = (e: any): string => {
   const t = formatTime(e.start_datetime, z.tz);
   return `${formatDayName(e.start_datetime, z.tz)}, ${formatDate(e.start_datetime, z.tz)}${t ? ` · ${t} ${z.label}` : ''}`;
 };
+// P62: satu jam build untuk semua perbandingan "sudah mulai?", supaya urutan dan label
+// di satu halaman tidak bisa saling bertentangan kalau build lewat tengah malam.
+const KINI = new Date();
+// Baris "Acara lain" tidak boleh menulis tanggal mulai yang sudah lewat tanpa keterangan:
+// YACHT TOUR (mulai 11 Januari 2026, tiket berlaku sampai 11 Desember 2026) dulu tampil
+// sebagai "Minggu, 11 Januari 2026" di 100+ halaman, seolah acara 10 bulan lalu.
+// Jendela panjang dipanggil dengan masa berlakunya, acara beberapa hari dengan "s.d.".
+const kapanLain = (e: any): string => {
+  const z = zonaKota(e.city);
+  if (!sedangBerlangsung(e, KINI)) return formatFullDate(e.start_datetime, z.tz);
+  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  if (r.jendela && r.berlakuSampai) return `Sedang berlangsung · berlaku sampai ${formatDate(r.berlakuSampai, z.tz)}`;
+  return `Sedang berlangsung · s.d. ${formatDate(e.end_datetime || e.start_datetime, z.tz)}`;
+};
 const hasImage = Boolean(event.image);
 
 // Field baru dari backend Atlas (semua nullable, jadi harus tahan null).
@@ -251,13 +266,13 @@ const venueSama = (e: any) => Boolean(event.venue.name) && e.venue.name === even
 const kategoriSama = (e: any) => event.category.length > 0 && e.category.some((c) => event.category.includes(c));
 const bulanSama = (e: any) => monthKey(e.start_datetime) === monthKey(event.start_datetime);
 const urutanLain = [
-  ...sortByDate(kandidatLain.filter(venueSama)),
-  ...sortByDate(sekotaLain.filter((e) => kategoriSama(e) && bulanSama(e))),
-  ...sortByDate(sekotaLain.filter(kategoriSama)),
-  ...sortByDate(sekotaLain.filter(bulanSama)),
-  ...sortByDate(sekotaLain),
-  ...sortByDate(kandidatLain.filter(kategoriSama)),
-  ...sortByDate(kandidatLain.filter(bulanSama)),
+  ...sortBySesi(kandidatLain.filter(venueSama), KINI),
+  ...sortBySesi(sekotaLain.filter((e) => kategoriSama(e) && bulanSama(e)), KINI),
+  ...sortBySesi(sekotaLain.filter(kategoriSama), KINI),
+  ...sortBySesi(sekotaLain.filter(bulanSama), KINI),
+  ...sortBySesi(sekotaLain, KINI),
+  ...sortBySesi(kandidatLain.filter(kategoriSama), KINI),
+  ...sortBySesi(kandidatLain.filter(bulanSama), KINI),
 ];
 const acaraLain = [...new Map(urutanLain.map((e) => [e.slug, e])).values()].slice(0, 5);
 // P61: kota tipis (Blora, Berau, Ternate, Bandar Lampung, dst) tidak punya kandidat sekota,
@@ -569,7 +584,7 @@ const eventJsonLd = {
               <a href={`/e/${e.slug}/`}>{e.title}</a>
               <span>
                 {e.city !== event.city && <><strong class="related-kota">{e.city}</strong> · </>}
-                {formatFullDate(e.start_datetime, zonaKota(e.city).tz)} / {e.venue.name}
+                {kapanLain(e)} / {e.venue.name}
               </span>
             </li>
           ))}
