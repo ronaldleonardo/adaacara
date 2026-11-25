@@ -1,5 +1,5 @@
 ---
-import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota, rentangAcara, formatDateShort } from '../lib/events';
+import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota, rentangAcara, formatDateShort, sedangBerlangsung } from '../lib/events';
 
 interface Props {
   event: any;
@@ -18,6 +18,17 @@ const emoji = categoryEmoji(event.category?.[0] || '');
 // "s.d. 16 Nov 2027" sebagai keterangan, bukan rentang "21 Nov 2026 - 16 Nov 2027".
 const rentang = rentangAcara(event.start_datetime, event.end_datetime);
 const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
+
+// P67: pass/tiket yang SUDAH berjalan (spa pass, beach club, kelas harian, yacht tour)
+// tanggal mulainya bisa bulan-bulan lalu, tapi badge kartu tetap menulis tanggal itu --
+// kartu teratas /jakarta/ dibuka "14 Nov Sabtu" padahal hari ini 25 Nov dan tiketnya baru
+// berakhir 28 Nov. Badge sekarang bercerita tentang tanggal yang benar untuk pass:
+// tanggal BERAKHIRNYA, dengan label "berlaku" di slot nama hari. Acara bertanggal
+// (termasuk festival multi-hari) tidak berubah.
+const berjalan = rentang.jendela && sedangBerlangsung(event);
+const badgeDay = berjalan ? formatDayNum(rentang.berlakuSampai, zona.tz) : day;
+const badgeMonth = berjalan ? formatMonthShort(rentang.berlakuSampai, zona.tz) : month;
+const badgeDow = berjalan ? 'berlaku' : dow;
 
 // Halaman detail cuma dibangun untuk acara mendatang (pageEvents() membuang isPast).
 // Kartu acara yang sudah lewat tetap tampil di arsip beranda, /jakarta/, hub kategori
@@ -43,9 +54,9 @@ const Kartu = past ? 'div' : 'a';
   )}
   <div class="event-card-inner">
     <div class="date-badge">
-      <span class="day">{day}</span>
-      <span class="month">{month}</span>
-      <span class="dow">{dow}</span>
+      <span class="day">{badgeDay}</span>
+      <span class="month">{badgeMonth}</span>
+      <span class="dow">{badgeDow}</span>
     </div>
     <div class="event-info">
       <div class="event-cats">
@@ -59,13 +70,13 @@ const Kartu = past ? 'div' : 'a';
           ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)}</span>
           : time ? <span>⏰ {time} {zona.label}</span> : null}
         {rentang.jendela && rentang.berlakuSampai && (
-          <span class="berlaku">s.d. {formatDateShort(rentang.berlakuSampai, zona.tz)}</span>
+          <span class="berlaku">{berjalan ? 'Berlaku terus · s.d. ' : 's.d. '}{formatDateShort(rentang.berlakuSampai, zona.tz)}</span>
         )}
       </div>
     </div>
   </div>
   <div class="event-price">
     <span class={price.kind === 'free' ? 'free' : ''}>{price.label}</span>
-    <span class="when">{month} {day}</span>
+    <span class="when">{badgeMonth} {badgeDay}</span>
   </div>
 </Kartu>
