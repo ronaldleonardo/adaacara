@@ -1496,6 +1496,19 @@ export function rentangAcara(startIso: string, endIso?: string | null): RentangA
   return { jendela: false, selesai: new Date(b).toISOString(), berlakuSampai: '' };
 }
 
+// P69: sumber (Loket/Megatix) kadang mengirim end_datetime PERSIS sama dengan start_datetime
+// (84 acara pada 25 Nov 2026). rentangAcara() mengembalikan selesai '' untuk itu, dan JSON-LD
+// dulu mengirim endDate == startDate, yaitu acara berdurasi 0 menit di mata Google. Fungsi ini
+// jadi satu-satunya tempat "akhir sesi masuk akal": akhir sumber kalau memang lebih lambat,
+// selain itu durasi standar yang sama dengan /kalender.ics (3 jam).
+export function akhirSesi(startIso: string, endIso?: string | null): string {
+  const a = new Date(startIso).getTime();
+  const b = endIso ? new Date(endIso).getTime() : NaN;
+  if (isNaN(a)) return startIso;
+  if (!isNaN(b) && b > a) return new Date(b).toISOString();
+  return new Date(a + JAM_SESI_TUNGGAL * 3600000).toISOString();
+}
+
 // Satu-satunya tempat kalimat "Berlaku sampai ..." dibentuk, dipakai halaman detail,
 // kartu, share WhatsApp, dan /kalender.ics supaya tidak ada dua definisi.
 export function berlakuLabel(r: RentangAcara, tz: string = TZ): string {

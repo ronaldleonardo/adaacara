@@ -16,6 +16,7 @@ import {
   dateRangeLabel,
   zonaKota,
   rentangAcara,
+  akhirSesi,
   berlakuLabel,
   monthKey,
   slugifyCity,
@@ -81,6 +82,14 @@ const mulaiRingkas = formatDate(event.start_datetime, zona.tz);
 const selesaiRingkas = rentang.berlakuSampai ? formatDate(rentang.berlakuSampai, zona.tz) : '';
 
 const price = priceInfo(event);
+// P69: end_datetime yang sama persis dengan start_datetime (84 acara) dulu membuat hero
+// menulis "23.00 - 23.00 WIB" dan JSON-LD mengirim endDate == startDate (durasi 0).
+// Jam yang sama tidak diulang, dan akhir sesi jatuh ke durasi standar 3 jam.
+const jamMulai = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
+const jamAkhirSumber = !multiDay && !rentang.jendela && event.end_datetime ? formatTime(event.end_datetime, zona.tz) : '';
+const jamTeks = [jamMulai, jamAkhirSumber && jamAkhirSumber !== jamMulai ? jamAkhirSumber : '']
+  .filter(Boolean)
+  .join(' - ');
 // Kategori di PDP selalu menunjuk halaman kanon. Label lama (musik, kreatif, pendidikan)
 // dipetakan ke kanon, label yang belum dikenal Atlas jatuh ke hub /jakarta/.
 const catRaw = event.category.find((c) => canonicalCategory(c)) || event.category[0] || '';
@@ -318,7 +327,9 @@ const eventJsonLd = {
   startDate: event.start_datetime,
   // P48: endDate = masa berlaku tiket (bisa 12 bulan) bikin Google melihat acara
   // berjalan setahun. Untuk jendela berlaku, endDate memakai sesi 3 jam hasil helper.
-  endDate: rentang.selesai || event.start_datetime,
+  // P69: endDate tidak boleh sama dengan startDate (acara 0 menit). Kalau sumber mengirim
+  // end_datetime == start_datetime, akhir sesi jatuh ke durasi standar 3 jam lewat akhirSesi().
+  endDate: rentang.selesai || akhirSesi(event.start_datetime, event.end_datetime),
   eventStatus:
     evStatus === 'cancelled'
       ? 'https://schema.org/EventCancelled'
@@ -421,9 +432,9 @@ const eventJsonLd = {
       <span class="b">
         📅 {berjalanTerus ? `Sedang berlangsung sejak ${mulaiRingkas}` : multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz) : formatFullDate(event.start_datetime, zona.tz)}
       </span>
-      {!multiDay && formatTime(event.start_datetime, zona.tz) && (
+      {jamTeks && (
         <span class="b">
-          ⏰ {[formatTime(event.start_datetime, zona.tz), rentang.jendela ? '' : formatTime(event.end_datetime, zona.tz)].filter(Boolean).join(' - ')} {zona.label}
+          ⏰ {jamTeks} {zona.label}
         </span>
       )}
       {berlakuTeks && <span class="b berlaku">{berlakuTeks}</span>}
