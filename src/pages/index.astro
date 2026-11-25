@@ -3,7 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import EventCard from '../components/EventCard.astro';
 import PriceFilter from '../components/PriceFilter.astro';
 import QuickNav from '../components/QuickNav.astro';
-import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, isPast, categoryEmoji, jakartaShows, pageEvents, citiesOf, isJakartaCity } from '../lib/events';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, sortBySesi, isPast, categoryEmoji, jakartaShows, pageEvents, citiesOf, isJakartaCity } from '../lib/events';
+import { weekRange, eventsInRange } from '../lib/dates';
 
 const semua = await fetchEvents();
 const events = sortByDate(jakartaShows(semua));
@@ -24,9 +25,13 @@ const past = events.filter((e) => isPast(e)).reverse();
 
 // Tujuh hari ke depan dipisah dari sisanya: pengunjung homepage hampir selalu
 // nanya "minggu ini apa", bukan "April 2027 ada apa".
-const batasMinggu = Date.now() + 7 * 86400000;
-const mingguIni = upcoming.filter((e) => new Date(e.start_datetime).getTime() <= batasMinggu);
-const setelahnya = upcoming.filter((e) => new Date(e.start_datetime).getTime() > batasMinggu);
+// P68: jendela dihitung dengan weekRange() (jam Jakarta, hari ini 00:00 s/d +7 hari),
+// sumber yang sama dengan /jakarta/minggu-ini/, jadi angka chip di sini = jumlah kartu
+// di halaman yang ditautkan tombol "Lihat semua".
+const { start: mingguMulai, end: mingguAkhir } = weekRange();
+const mingguIni = sortBySesi(eventsInRange(upcoming, mingguMulai, mingguAkhir));
+const kunciMinggu = new Set(mingguIni.map((e) => e.slug));
+const setelahnya = sortBySesi(upcoming.filter((e) => !kunciMinggu.has(e.slug)));
 const categories = categoriesOf(events);
 const months = monthsOf(events);
 
@@ -39,7 +44,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
   title="AdaAcara: Ada Acara Apa di Jakarta Hari Ini?"
   description={`Acara di Jakarta: konser, festival, pameran, kuliner, dan komunitas. ${events.length} acara terdaftar, diupdate dari sumber publik.`}
   canonical="/"
-  image={upcoming[0]?.image}
+  image={mingguIni[0]?.image || upcoming[0]?.image}
 >
   <section class="hero">
     <div class="inner">
@@ -86,7 +91,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
         )}
         {mingguIni.length > 12 && (
           <p class="more-link">
-            <a href="/jakarta/">Lihat semua {mingguIni.length} acara minggu ini &rarr;</a>
+            <a href="/jakarta/minggu-ini/">Lihat semua {mingguIni.length} acara minggu ini &rarr;</a>
           </p>
         )}
 

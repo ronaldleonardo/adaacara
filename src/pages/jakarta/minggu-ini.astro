@@ -1,0 +1,26 @@
+---
+import DateHub from '../../components/DateHub.astro';
+import { fetchEvents, isPast, jakartaShows, sortBySesi } from '../../lib/events';
+import { weekRange, eventsInRange, fmtShort } from '../../lib/dates';
+
+// P68: beranda punya blok "Minggu Ini" dan tautan "Lihat semua N acara minggu ini"
+// yang selama ini mendarat di /jakarta/ (semua acara Jakarta, termasuk yang 8 bulan lagi).
+// Halaman ini yang seharusnya jadi tujuan tautan itu: jendela 7 hari, angka sama dengan beranda.
+const events = jakartaShows(await fetchEvents());
+const { start, end } = weekRange();
+const pekan = sortBySesi(eventsInRange(events, start, end).filter((e) => !isPast(e)));
+const dari = fmtShort(start);
+const sampai = fmtShort(end - 1);
+---
+
+<DateHub
+  h1="Acara Minggu Ini di Jakarta"
+  title={`Acara Minggu Ini di Jakarta (${dari} - ${sampai}) | AdaAcara`}
+  description={`${pekan.length} acara di Jakarta untuk tujuh hari ke depan, ${dari} sampai ${sampai}. Jadwal, lokasi, dan harga tiket, diperbarui tiap jam.`}
+  intro={`Yang bisa lu datangi tujuh hari ke depan, ${dari} sampai ${sampai}. ${pekan.length} acara, termasuk yang sudah jalan dan masih berlangsung minggu ini.`}
+  events={pekan}
+  canonical="/jakarta/minggu-ini/"
+  breadcrumbName="Minggu Ini"
+  minItems={3}
+  kosong="Belum ada acara Jakarta untuk tujuh hari ke depan. Cek semua acara Jakarta untuk yang lebih jauh."
+/>

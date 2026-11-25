@@ -31,6 +31,16 @@ export function dayRange(offsetDays = 0, now: Date = new Date()) {
   return { start, end: start + DAY_MS };
 }
 
+/**
+ * Tujuh hari ke depan: hari ini 00:00 sampai 7 hari kemudian (jam Jakarta).
+ * Dipakai beranda ("Minggu Ini") dan /jakarta/minggu-ini/ supaya angka di beranda
+ * sama dengan jumlah kartu di halaman yang ditautkannya.
+ */
+export function weekRange(now: Date = new Date()) {
+  const t = jakartaToday(now);
+  return { start: t.midnightMs, end: t.midnightMs + 7 * DAY_MS };
+}
+
 /** Akhir pekan terdekat: Sabtu 00:00 sampai Senin 00:00 waktu Jakarta. */
 export function weekendRange(now: Date = new Date()) {
   const t = jakartaToday(now);
