@@ -30,6 +30,7 @@ import {
   serpTitle,
   judulHalaman,
   pageEvents,
+  sortByDate,
   pageEventsLewat,
   arsipHilang,
   isoTimestamp,
@@ -238,17 +239,27 @@ const daysPast = isNaN(endMs) ? 0 : (Date.now() - endMs) / 86400000;
 // Google membaca "jangan indeks" sebelum halaman itu benar-benar dibuang dari build.
 const noindex = arsip || evStatus === 'cancelled' || (qs !== null && qs < 60) || (past && daysPast > 30);
 
-// Acara lain: venue sama didahulukan, lalu kategori, lalu bulan yang sama. Ini internal link.
-const semua = await fetchEvents();
-const hanyaHalaman = semua.filter((e) => dibangun.has(e.slug));
-const sevenue = hanyaHalaman.filter((e) => e.slug !== event.slug && event.venue.name && e.venue.name === event.venue.name);
-const sekategori = hanyaHalaman.filter(
-  (e) => e.slug !== event.slug && event.category.length > 0 && e.category.some((c) => event.category.includes(c))
-);
-const sebulan = hanyaHalaman.filter(
-  (e) => e.slug !== event.slug && monthKey(e.start_datetime) === monthKey(event.start_datetime)
-);
-const acaraLain = [...new Map([...sevenue, ...sekategori, ...sebulan].map((e) => [e.slug, e])).values()].slice(0, 5);
+// Acara lain: urutan bertingkat, KOTA SENDIRI dulu. Dulu tiga kolam (venue, kategori,
+// bulan) dicampur apa adanya mengikuti urutan feed yang berat Bali, jadi 99 halaman
+// (Jakarta, Tangerang, Yogyakarta, ...) menampilkan 5 acara Bali padahal ada kandidat
+// sekota (Jakarta punya 131). Tingkat: venue sama (nama venue unik antar kota, dicek
+// 0 tabrakan) > sekota+kategori+bulan > sekota+kategori > sekota+bulan > sekota >
+// kategori nasional > bulan nasional. Tiap tingkat urut tanggal.
+const kandidatLain = semuaEvents.filter((e) => dibangun.has(e.slug) && e.slug !== event.slug);
+const sekotaLain = kandidatLain.filter((e) => e.city === event.city);
+const venueSama = (e: any) => Boolean(event.venue.name) && e.venue.name === event.venue.name;
+const kategoriSama = (e: any) => event.category.length > 0 && e.category.some((c) => event.category.includes(c));
+const bulanSama = (e: any) => monthKey(e.start_datetime) === monthKey(event.start_datetime);
+const urutanLain = [
+  ...sortByDate(kandidatLain.filter(venueSama)),
+  ...sortByDate(sekotaLain.filter((e) => kategoriSama(e) && bulanSama(e))),
+  ...sortByDate(sekotaLain.filter(kategoriSama)),
+  ...sortByDate(sekotaLain.filter(bulanSama)),
+  ...sortByDate(sekotaLain),
+  ...sortByDate(kandidatLain.filter(kategoriSama)),
+  ...sortByDate(kandidatLain.filter(bulanSama)),
+];
+const acaraLain = [...new Map(urutanLain.map((e) => [e.slug, e])).values()].slice(0, 5);
 const kapan = multiDay
   ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
   : formatFullDate(event.start_datetime, zona.tz);
