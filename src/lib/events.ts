@@ -776,6 +776,29 @@ export function sortBySesi(events: EventItem[], now: Date = new Date()): EventIt
   });
 }
 
+// P64: hub kota BALI dibuka dengan 161 kartu tiket/pass yang bisa dipakai kapan saja
+// (spa pass, beach club, playground harian, yacht tour bertiket tahunan) karena sortByDate
+// mengurutkan pakai start_datetime yang jatuh di bulan-bulan lalu. Acara bertanggal pertama
+// baru muncul di posisi 162 dari 828, jadi pengunjung yang mencari "acara Bali minggu ini"
+// tidak melihat satu pun acara bertanggal. Daftar TIDAK difilter (semua acara tetap tampil),
+// hanya dipisah: yang bertanggal dulu, yang berlaku terus di blok sendiri di bawah, dengan
+// keterangan bahwa tiketnya dipakai kapan saja selama masa berlaku.
+export function pisahBerlakuTerus(
+  events: EventItem[],
+  now: Date = new Date()
+): { jadwal: EventItem[]; berlakuTerus: EventItem[] } {
+  const jadwal: EventItem[] = [];
+  const berlakuTerus: EventItem[] = [];
+  for (const e of events) {
+    const r = rentangAcara(e.start_datetime, e.end_datetime);
+    // Jendela panjang yang SUDAH berjalan = pass/tiket harian. Jendela panjang yang
+    // belum mulai (festival 10 hari) tetap acara bertanggal, bukan pass.
+    if (r.jendela && sedangBerlangsung(e, now)) berlakuTerus.push(e);
+    else jadwal.push(e);
+  }
+  return { jadwal: sortBySesi(jadwal, now), berlakuTerus: sortBySesi(berlakuTerus, now) };
+}
+
 // Cache hasil judulHalaman() untuk satu build (lihat komentar di fungsinya).
 let judulCache: { sumber: EventItem[]; hasil: Map<string, string> } | null = null;
 

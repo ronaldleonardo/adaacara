@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, sortByDate, sortBySesi, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel, cityHubs, MIN_ACARA_KOTA, sedangBerlangsung, rentangAcara, zonaKota, formatFullDate, formatDate } from '../../lib/events';
+import { fetchEvents, sortByDate, sortBySesi, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel, cityHubs, MIN_ACARA_KOTA, sedangBerlangsung, rentangAcara, zonaKota, formatFullDate, formatDate, pisahBerlakuTerus } from '../../lib/events';
 import { provinsiKota, idProvinsi } from '../../lib/wilayah';
 
 // Halaman kota dibangun untuk SEMUA kota yang punya acara mendatang (>= 1), bukan cuma
@@ -24,6 +24,12 @@ const dibangun = pageEvents(semua);
 const kotaSlug = slugifyCity(nama);
 const events = sortByDate(dibangun.filter((e) => slugifyCity(e.city) === kotaSlug));
 const asal = events[0]?.city || nama;
+// P64: acara yang sedang berjalan dengan jendela panjang (pass spa, beach club, tiket
+// harian, yacht tour setahun) dipisah ke blok sendiri di bawah, karena tanggal mulainya
+// sudah lewat berbulan-bulan. Di /bali/ dulu 161 kartu seperti itu menutup 828 acara,
+// jadi acara bertanggal pertama baru muncul di posisi 162. Tidak ada acara yang dibuang.
+const { jadwal, berlakuTerus } = pisahBerlakuTerus(events);
+const urutanTampil = [...jadwal, ...berlakuTerus];
 // Gerbang indeks, bukan gerbang keberadaan halaman (P44): kota dengan 1-2 acara tetap
 // punya URL yang bisa dibuka, tapi tidak diminta diindeks dan keluar dari sitemap.
 const hide = events.length < MIN_ACARA_KOTA;
@@ -87,7 +93,7 @@ const itemList = {
   '@type': 'ItemList',
   name: `Acara di ${nama}`,
   numberOfItems: events.length,
-  itemListElement: events.map((e, i) => ({
+  itemListElement: urutanTampil.map((e, i) => ({
     '@type': 'ListItem',
     position: i + 1,
     url: `https://adaacara.id/e/${e.slug}/`,
@@ -113,8 +119,8 @@ const itemList = {
       <div class="breadcrumb"><a href="/">Home</a> / {nama}</div>
       <h1>Acara di {nama}</h1>
       <p>
-        {events.length} acara mendatang di {asal}. Jadwal, lokasi, dan harga sudah dicek.
-        Yang tanggalnya lewat nggak kami tampilkan.
+        {events.length} acara di {asal} yang masih bisa didatangi. Jadwal, lokasi, dan harga sudah dicek.
+        Yang sudah lewat nggak kami tampilkan.
       </p>
     </div>
 
@@ -135,11 +141,26 @@ const itemList = {
       </nav>
     )}
 
-    <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+    <h2 class="section-title">Jadwal Lengkap <span class="chip">{jadwal.length} acara</span></h2>
 
     <div class="event-grid">
-      {events.map((e) => <EventCard event={e} />)}
+      {jadwal.map((e) => <EventCard event={e} />)}
     </div>
+
+    {berlakuTerus.length > 0 && (
+      <section class="berlaku-terus">
+        <h2 class="section-title">
+          Tiket &amp; pass yang berlaku terus <span class="chip">{berlakuTerus.length} acara</span>
+        </h2>
+        <p class="berlaku-note">
+          Ini bukan acara satu tanggal. Tiket atau pass-nya dipakai kapan saja selama masa
+          berlaku, jadi tanggal mulainya sudah lewat. Tanggal berakhirnya tertulis di tiap kartu.
+        </p>
+        <div class="event-grid">
+          {berlakuTerus.map((e) => <EventCard event={e} />)}
+        </div>
+      </section>
+    )}
 
     {hide && tetangga.length > 0 && (
       <section class="related">

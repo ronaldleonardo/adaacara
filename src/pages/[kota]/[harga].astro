@@ -7,6 +7,7 @@ import {
   hargaShows,
   sortByDate,
   slugifyCity,
+  pisahBerlakuTerus,
 } from '../../lib/events';
 
 // P38: pecahan gratis/berbayar untuk kota besar, seperti /jakarta/gratis/.
@@ -26,6 +27,10 @@ export async function getStaticPaths() {
 const { nama, harga, layak } = Astro.props;
 const kotaSlug = slugifyCity(nama);
 const events = sortByDate(hargaShows(await fetchEvents(), kotaSlug, harga));
+// P64: pecahan harga kota besar punya masalah yang sama dengan hub kotanya
+// (/bali/berbayar 681 kartu, dibuka pass spa/beach club yang tanggal mulainya lewat).
+const { jadwal, berlakuTerus } = pisahBerlakuTerus(events);
+const urutanTampil = [...jadwal, ...berlakuTerus];
 
 const gratis = harga === 'gratis';
 const label = gratis ? 'Gratis' : 'Berbayar';
@@ -41,7 +46,7 @@ const itemList = {
   '@type': 'ItemList',
   name: judul,
   numberOfItems: events.length,
-  itemListElement: events.slice(0, 20).map((e, i) => ({
+  itemListElement: urutanTampil.slice(0, 20).map((e, i) => ({
     '@type': 'ListItem',
     position: i + 1,
     url: `https://adaacara.id/e/${e.slug}/`,
@@ -85,10 +90,24 @@ const itemList = {
 
     {events.length > 0 ? (
       <>
-        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{jadwal.length} acara</span></h2>
         <div class="event-grid">
-          {events.map((e) => <EventCard event={e} />)}
+          {jadwal.map((e) => <EventCard event={e} />)}
         </div>
+        {berlakuTerus.length > 0 && (
+          <section class="berlaku-terus">
+            <h2 class="section-title">
+              Tiket &amp; pass yang berlaku terus <span class="chip">{berlakuTerus.length} acara</span>
+            </h2>
+            <p class="berlaku-note">
+              Ini bukan acara satu tanggal. Tiket atau pass-nya dipakai kapan saja selama masa
+              berlaku, jadi tanggal mulainya sudah lewat. Tanggal berakhirnya tertulis di tiap kartu.
+            </p>
+            <div class="event-grid">
+              {berlakuTerus.map((e) => <EventCard event={e} />)}
+            </div>
+          </section>
+        )}
       </>
     ) : (
       <div class="empty">
