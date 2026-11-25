@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
-import { fetchEvents, sortByDate, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel, cityHubs, MIN_ACARA_KOTA } from '../../lib/events';
+import { fetchEvents, sortByDate, sortBySesi, slugifyCity, pageEvents, priceSplitCities, monthSplitCities, monthLabel, cityHubs, MIN_ACARA_KOTA, sedangBerlangsung, rentangAcara, zonaKota, formatFullDate, formatDate } from '../../lib/events';
+import { provinsiKota, idProvinsi } from '../../lib/wilayah';
 
 // Halaman kota dibangun untuk SEMUA kota yang punya acara mendatang (>= 1), bukan cuma
 // yang >= 5 seperti dulu: /tangerang/ sempat 404 begitu acaranya turun ke 4 padahal URL
@@ -19,13 +20,58 @@ const { nama } = Astro.props;
 const semua = await fetchEvents();
 // Sumber tautan = pageEvents(), bukan daftar mentah: kartu di halaman kota harus
 // menunjuk halaman yang benar-benar dibangun (dulu 866 link 404 dari sini).
-const events = sortByDate(
-  pageEvents(semua).filter((e) => slugifyCity(e.city) === slugifyCity(nama))
-);
+const dibangun = pageEvents(semua);
+const kotaSlug = slugifyCity(nama);
+const events = sortByDate(dibangun.filter((e) => slugifyCity(e.city) === kotaSlug));
 const asal = events[0]?.city || nama;
 // Gerbang indeks, bukan gerbang keberadaan halaman (P44): kota dengan 1-2 acara tetap
 // punya URL yang bisa dibuka, tapi tidak diminta diindeks dan keluar dari sitemap.
 const hide = events.length < MIN_ACARA_KOTA;
+
+// P63: hub kota tipis tadinya buntu. Satu-dua kartu, lalu satu-satunya jalan keluar
+// adalah "Lagi di Jakarta?". Sekarang kota tipis dapat daftar acara kota lain, dimulai
+// dari provinsi yang sama (Blora/Grobogan/Cilacap -> Semarang, Sidoarjo/Mojokerto ->
+// Surabaya). Lat/lng belum ada di feed (P10), jadi jarak kilometer tidak diklaim:
+// judulnya menyebut provinsi, dan tiap baris menyebut kotanya.
+const KINI = new Date();
+const prov = provinsiKota(kotaSlug);
+const kandidatLuar = dibangun.filter((e) => slugifyCity(e.city) !== kotaSlug);
+const KOTA_BESAR = new Set(cityHubs(semua).filter((c) => c.count >= 5).map((c) => c.slug));
+// Batasi baris per kota supaya satu kota besar tidak mengisi seluruh daftar:
+// Bali (832 acara) bakal menelan enam slot kalau tidak dibatasi.
+function batasiKota(list: any[], maks: number, perKota: number): any[] {
+  const hitung = new Map<string, number>();
+  const hasil: any[] = [];
+  for (const e of list) {
+    if (hasil.length >= maks) break;
+    const k = slugifyCity(e.city);
+    const n = hitung.get(k) || 0;
+    if (n >= perKota) continue;
+    hitung.set(k, n + 1);
+    hasil.push(e);
+  }
+  return hasil;
+}
+const seProvinsi = prov
+  ? sortBySesi(kandidatLuar.filter((e) => idProvinsi(slugifyCity(e.city)) === prov.id), KINI)
+  : [];
+const tetangga = seProvinsi.length > 0
+  ? batasiKota(seProvinsi, 6, 2)
+  : batasiKota(sortBySesi(kandidatLuar.filter((e) => KOTA_BESAR.has(slugifyCity(e.city))), KINI), 5, 2);
+const judulTetangga = seProvinsi.length > 0 ? `Acara lain di ${prov ? prov.nama : ''}` : 'Acara lain di kota lain';
+const catatanTetangga = seProvinsi.length > 0
+  ? `Baru ada ${events.length} acara di ${asal}. Ini ${tetangga.length} acara mendatang di ${prov ? prov.nama : ''} yang masih bisa dijangkau dari sana, cek dulu jaraknya sebelum berangkat.`
+  : `Baru ada ${events.length} acara di ${asal}. Ini pilihan dari kota lain, cek dulu jaraknya sebelum berangkat.`;
+
+// Baris tanggal tidak boleh menulis tanggal mulai yang sudah lewat tanpa keterangan
+// (P62): jendela panjang disebut masa berlakunya, acara berhari-hari disebut "s.d.".
+const kapanLain = (e: any): string => {
+  const z = zonaKota(e.city);
+  if (!sedangBerlangsung(e, KINI)) return formatFullDate(e.start_datetime, z.tz);
+  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  if (r.jendela && r.berlakuSampai) return `Sedang berlangsung · berlaku sampai ${formatDate(r.berlakuSampai, z.tz)}`;
+  return `Sedang berlangsung · s.d. ${formatDate(e.end_datetime || e.start_datetime, z.tz)}`;
+};
 
 // Pecahan gratis/berbayar (P38) hanya ditautkan kalau layak diindeks. Ambil dari
 // fungsi yang sama dengan getStaticPaths [harga].astro, supaya tidak pernah ada
@@ -94,6 +140,26 @@ const itemList = {
     <div class="event-grid">
       {events.map((e) => <EventCard event={e} />)}
     </div>
+
+    {hide && tetangga.length > 0 && (
+      <section class="related">
+        <h2>{judulTetangga}</h2>
+        <p class="related-note">
+          {catatanTetangga}
+          {' '}<a href="/kota/">Lihat semua kota</a>.
+        </p>
+        <ul class="related-list">
+          {tetangga.map((e: any) => (
+            <li>
+              <a href={`/e/${e.slug}/`}>{e.title}</a>
+              <span>
+                <strong class="related-kota">{e.city}</strong> · {kapanLain(e)} / {e.venue.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     <div style="margin-top:34px;padding-top:20px;border-top:1px solid #eee;font-size:.92rem;color:#5a5a5a">
       <p style="margin:0 0 10px">
