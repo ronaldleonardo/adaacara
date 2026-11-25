@@ -991,5 +991,27 @@
   "is_free": true,
   "price_note": "Gratis",
   "source": "megatix"
+ },
+ {
+  "slug": "brightspot-utopia-2026-week-2",
+  "title": "brightspotUTOPIA 2026 - Week 2",
+  "start_datetime": "2026-12-03T10:00:00+07:00",
+  "end_datetime": "2026-12-06T22:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Jakarta Pusat",
+  "venue": {
+   "name": "Agora Mall, Thamrin Nine",
+   "address": "Jl. M.H. Thamrin No.10, Tanah Abang, Jakarta Pusat"
+  },
+  "category": [
+   "belanja"
+  ],
+  "description": "brightspotUTOPIA 2026 digelar di Agora Mall, Thamrin Nine, Jakarta Pusat, dengan tema \"Somewhere Between Reality and Possibility\". Isinya tenant makanan dan minuman, retail, fashion, serta panggung musik di area LAND lantai 2 dan area SKY lantai 11 dan 18. Jam buka 10.00 sampai 22.00 WIB. Week 2 berlangsung 3 sampai 6 Desember 2026, terbuka untuk publik.",
+  "organizer": "Brightspot MRKT",
+  "url": "https://www.brightspotmrkt.com/",
+  "image": "https://prioritas.bca.co.id/-/media/BCAPRIO/Images/Promo/2026/11/20261112brightspotutopia2026bannerv2jpg.jpeg?h=405&w=720&hash=729A300283014C270504026EEFEEDB03",
+  "source": "resmi",
+  "series_key": "brightspot-utopia-2026",
+  "updated_at": "2026-11-21T00:00:00+07:00"
  }
 ]
