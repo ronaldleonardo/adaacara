@@ -3,5 +3,7 @@ dist/
 dist.prev/
 .dist-new/
 .backend-snapshot
+.feed-archive.json
 .DS_Store
 .astro/preview.json
+.feed-live.json

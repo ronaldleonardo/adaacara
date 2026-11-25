@@ -31,6 +31,7 @@ import {
   judulHalaman,
   pageEvents,
   pageEventsLewat,
+  arsipHilang,
   isoTimestamp,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
@@ -43,13 +44,17 @@ export async function getStaticPaths() {
   // P58: acara yang baru lewat (<= 7 hari) tetap punya halaman 200 + noindex, supaya
   // URL yang sudah terindeks tidak mendadak 404 sebelum Google sempat membaca noindex.
   const lewat = pageEventsLewat(events);
+  // P59: acara yang berhenti dikirim Atlas juga dipertahankan sebagai arsip noindex,
+  // pakai catatan .feed-archive.json (lihat arsipHilang di lib/events.ts).
+  const hilang = arsipHilang(events, new Set([...aktif, ...lewat].map((e) => e.slug)));
   return [
-    ...aktif.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: false } })),
-    ...lewat.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true } })),
+    ...aktif.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: false, hilang: false } })),
+    ...lewat.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true, hilang: false } })),
+    ...hilang.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true, hilang: true } })),
   ];
 }
 
-const { event, arsip = false } = Astro.props;
+const { event, arsip = false, hilang = false } = Astro.props;
 
 if (!event) {
   Astro.response.status = 404;
@@ -86,10 +91,10 @@ const jakartaAll = jakartaShows(semuaEvents);
 // title JADI, bukan dari judul mentah, lalu hanya halaman yang bentrok diberi
 // pembeda (tanggal kalau beda hari, jam kalau harinya sama).
 const judulDasar = judulHalaman(semuaEvents).get(event.slug) ?? serpTitle(event.title, event.city);
-// Halaman arsip (P58) tidak ada di judulHalaman() karena fungsi itu hanya memetakan acara
-// mendatang, jadi judulnya diberi akhiran sendiri: tidak bertabrakan dengan halaman lain
-// dan langsung terbaca sebagai halaman lewat. Batas 60 karakter tetap dijaga.
-const AKHIRAN_ARSIP = ' | Sudah lewat';
+// Halaman arsip (P58/P59) tidak ada di judulHalaman() karena fungsi itu hanya memetakan
+// acara mendatang, jadi judulnya diberi akhiran sendiri: tidak bertabrakan dengan halaman
+// lain dan langsung terbaca sebagai halaman arsip. Batas 60 karakter tetap dijaga.
+const AKHIRAN_ARSIP = hilang ? ' | Tidak tersedia' : ' | Sudah lewat';
 const judul = (() => {
   if (!arsip) return judulDasar;
   const batas = 60 - AKHIRAN_ARSIP.length;
@@ -384,10 +389,11 @@ const eventJsonLd = {
 
     {arsip && (
       <p class="arsip-note">
-        <strong>Acara ini sudah lewat.</strong> Halaman ini disimpan sementara supaya tautan lama
+        <strong>{past ? 'Acara ini sudah lewat.' : 'Acara ini sudah tidak ada di katalog kami.'}</strong>{' '}
+        Halaman ini disimpan sementara supaya tautan lama
         tidak berakhir di halaman kosong. Lihat <a href="/">acara mendatang terbaru</a>
         {' atau '}
-        <a href={isJakartaCity(event.city) ? '/jakarta/' : (cityHref || '/')}>acara mendatang di {kotaCrumbLabel}</a>.
+        <a href={isJakartaCity(event.city) ? '/jakarta/' : (cityHref || '/')}>{`acara mendatang di ${kotaCrumbLabel}`}</a>.
       </p>
     )}
 
@@ -398,7 +404,7 @@ const eventJsonLd = {
       </p>
     )}
 
-    {event.url && !past && (
+    {event.url && !past && !hilang && (
       <div class="ticket-cta">
         <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">
           {price.kind === 'free' ? 'Info & pendaftaran resmi' : `Beli tiket · ${price.label}`} →

@@ -425,6 +425,51 @@ export function pageEventsLewat(events: EventItem[]): EventItem[] {
   return hasil;
 }
 
+// P59: event yang berhenti dikirim Atlas (bukan sekadar jendelanya lewat) juga
+// kehilangan halamannya, jadi URL yang sudah live balas 404 tanpa noindex lebih dulu.
+// `adaacara_feed_archive.py` mencatat isi feed tiap build beserta bukti URL mana yang
+// benar-benar punya halaman live (dist/e/<slug>.html). Di sini catatan itu dipakai
+// ulang sebagai halaman arsip noindex. Alamat yang belum pernah live tidak pernah
+// dihidupkan kembali oleh arsip.
+export const HARI_HILANG = 14;
+
+function bacaArsipFeed(): any[] {
+  try {
+    const d = JSON.parse(fs.readFileSync(process.cwd() + '/.feed-archive.json', 'utf8'));
+    return Object.values(d?.entries || {}) as any[];
+  } catch {
+    return [];
+  }
+}
+
+// Slug yang sudah dipakai halaman lain (aktif maupun arsip "baru lewat") tidak
+// boleh dibuat dua kali: Astro gagal build kalau dua path punya params sama.
+export function arsipHilang(events: EventItem[], sudahDibangun: Set<string> = new Set()): EventItem[] {
+  const terpakai = new Set<string>([...events.map((e) => e.slug), ...sudahDibangun]);
+  const kunciTerpakai = new Set(events.map((e) => kunciAcara(e)));
+  const hasil: EventItem[] = [];
+  for (const ent of bacaArsipFeed()) {
+    const page = typeof ent?.page === 'string' ? ent.page : '';
+    if (!page || terpakai.has(page)) continue;
+    const e = ent?.event as EventItem | undefined;
+    if (!e || typeof e !== 'object' || !e.slug || !e.title) continue;
+    // Catatan harus menunjuk URL yang sama dan slug-nya aman untuk URL; kalau tidak,
+    // kita tidak punya bukti alamat itu pernah ada, jadi jangan bikin alamat baru.
+    if (e.slug !== page || /[^a-z0-9-]/.test(page)) continue;
+    if (e.status === 'cancelled') continue;
+    const qs = typeof e.quality_score === 'number' ? e.quality_score : null;
+    if (qs !== null && qs < 60) continue;
+    const kj = kunciAcara(e);
+    if (kunciTerpakai.has(kj)) continue;
+    const umur = (Date.now() - new Date(ent.last || 0).getTime()) / 86400000;
+    if (!(umur <= HARI_HILANG)) continue;
+    terpakai.add(e.slug);
+    kunciTerpakai.add(kj);
+    hasil.push(e);
+  }
+  return hasil;
+}
+
 // Satu acara bisa masuk dua kali dari dua sumber dengan judul yang beda sedikit
 // (titik dua hilang) dan series_key yang beda, jadi collapseShows menganggapnya
 // dua pementasan. Akibatnya daftar kartu menampilkan acara itu dua kali, dan salah
@@ -609,6 +654,15 @@ async function load(): Promise<EventItem[]> {
     console.log(
       `[events] ${unik.length} event dipakai (${mentah.length} mentah, ${dibuang} dibuang karena skor/kelengkapan, ${ditandai} kembar/bentrok slug)`
     );
+    // P59: simpan feed lengkap build ini. /root/tools/adaacara_feed_archive.py membacanya
+    // setelah build untuk mencatat event mana yang benar-benar live, supaya kalau Atlas
+    // berhenti mengirim event itu, halamannya bisa dibangun ulang sebagai arsip noindex.
+    // Ditulis di root situs (bukan src/public) supaya tidak memicu rebuild tiap jam.
+    try {
+      fs.writeFileSync(process.cwd() + '/.feed-live.json', JSON.stringify(unik));
+    } catch (err) {
+      console.warn(`[events] gagal menulis .feed-live.json: ${(err as Error).message}`);
+    }
     return unik;
   } catch (err) {
     console.warn(`[events] GAGAL ambil data dari ${API_URL}: ${(err as Error).message}. Build lanjut dengan daftar kosong.`);
