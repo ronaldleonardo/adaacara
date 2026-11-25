@@ -260,6 +260,11 @@ const urutanLain = [
   ...sortByDate(kandidatLain.filter(bulanSama)),
 ];
 const acaraLain = [...new Map(urutanLain.map((e) => [e.slug, e])).values()].slice(0, 5);
+// P61: kota tipis (Blora, Berau, Ternate, Bandar Lampung, dst) tidak punya kandidat sekota,
+// jadi blok "mirip" terpaksa menaut acara Bali/Samarinda tanpa satu pun penanda jarak.
+// Dua hal ditambahkan di sini: tiap baris luar kota menyebut kotanya, dan kalau SEMUA baris
+// dari luar kota judul blok diganti jujur ("Acara lain di kota lain") + satu catatan.
+const adaSekotaDiLain = acaraLain.some((e) => e.city === event.city);
 const kapan = multiDay
   ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
   : formatFullDate(event.start_datetime, zona.tz);
@@ -551,12 +556,21 @@ const eventJsonLd = {
 
     {acaraLain.length > 0 && (
       <section class="related">
-        <h2>Acara lain yang mirip</h2>
+        <h2>{adaSekotaDiLain ? 'Acara lain yang mirip' : 'Acara lain di kota lain'}</h2>
+        {!adaSekotaDiLain && (
+          <p class="related-note">
+            Belum ada acara lain di {event.city} yang cocok. Ini pilihan dari kota lain, cek dulu jaraknya
+            {cityHref && <> atau lihat <a href={cityHref}>semua acara {event.city}</a></>}.
+          </p>
+        )}
         <ul class="related-list">
           {acaraLain.map((e) => (
             <li>
               <a href={`/e/${e.slug}/`}>{e.title}</a>
-              <span>{formatFullDate(e.start_datetime, zonaKota(e.city).tz)} / {e.venue.name}</span>
+              <span>
+                {e.city !== event.city && <><strong class="related-kota">{e.city}</strong> · </>}
+                {formatFullDate(e.start_datetime, zonaKota(e.city).tz)} / {e.venue.name}
+              </span>
             </li>
           ))}
         </ul>
