@@ -70,6 +70,15 @@ const zona = zonaKota(event.city);
 const rentang = rentangAcara(event.start_datetime, event.end_datetime);
 const berlakuTeks = berlakuLabel(rentang, zona.tz);
 const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
+// P65: tiket/pass berjendela panjang yang SUDAH berjalan tidak boleh ditulis dengan tanggal
+// mulai yang lewat. YACHT TOUR (mulai 11 Jan 2026, tiket sampai 11 Des 2026) dulu tampil di
+// hero dan kartu samping sebagai "Senin, 11 Januari 2026", seolah acara 10 bulan lalu, padahal
+// halaman itu justru menawarkan tiket yang masih bisa dipakai hari ini. Satu jam build untuk
+// semua perbandingan "sudah mulai?" (dipakai juga oleh blok "Acara lain" P62).
+const KINI = new Date();
+const berjalanTerus = rentang.jendela && sedangBerlangsung(event, KINI);
+const mulaiRingkas = formatDate(event.start_datetime, zona.tz);
+const selesaiRingkas = rentang.berlakuSampai ? formatDate(rentang.berlakuSampai, zona.tz) : '';
 
 const price = priceInfo(event);
 // Kategori di PDP selalu menunjuk halaman kanon. Label lama (musik, kreatif, pendidikan)
@@ -169,9 +178,12 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 // Teks share ikut menyebut jam setempat. Acara Bali yang disebar ke WhatsApp tanpa jam
 // bikin penerima menebak; label zona (WIB/WITA/WIT) ditempel supaya tidak salah baca.
 const jamShare = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
-const shareText = `${event.title} - ${formatFullDate(event.start_datetime, zona.tz)}${
-  jamShare ? `, ${jamShare} ${zona.label}` : ''
-}${venueBerguna ? ` di ${namaVenue}` : ''}.${berlakuTeks ? ` ${berlakuTeks}.` : ''} ${`https://adaacara.id/e/${event.slug}/`}`;
+// P65: pass yang sudah berjalan dibagikan dengan masa berlakunya, bukan tanggal mulai yang lewat.
+const shareText = berjalanTerus
+  ? `${event.title} - tiket berlaku sampai ${selesaiRingkas}${venueBerguna ? ` di ${namaVenue}` : ''}. https://adaacara.id/e/${event.slug}/`
+  : `${event.title} - ${formatFullDate(event.start_datetime, zona.tz)}${
+      jamShare ? `, ${jamShare} ${zona.label}` : ''
+    }${venueBerguna ? ` di ${namaVenue}` : ''}.${berlakuTeks ? ` ${berlakuTeks}.` : ''} ${`https://adaacara.id/e/${event.slug}/`}`;
 const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
@@ -227,9 +239,8 @@ const kapanAcara = (e: any): string => {
   const t = formatTime(e.start_datetime, z.tz);
   return `${formatDayName(e.start_datetime, z.tz)}, ${formatDate(e.start_datetime, z.tz)}${t ? ` · ${t} ${z.label}` : ''}`;
 };
-// P62: satu jam build untuk semua perbandingan "sudah mulai?", supaya urutan dan label
-// di satu halaman tidak bisa saling bertentangan kalau build lewat tengah malam.
-const KINI = new Date();
+// P62: satu jam build untuk semua perbandingan "sudah mulai?" (KINI di atas), supaya
+// urutan dan label di satu halaman tidak bisa saling bertentangan kalau build lewat tengah malam.
 // Baris "Acara lain" tidak boleh menulis tanggal mulai yang sudah lewat tanpa keterangan:
 // YACHT TOUR (mulai 11 Januari 2026, tiket berlaku sampai 11 Desember 2026) dulu tampil
 // sebagai "Minggu, 11 Januari 2026" di 100+ halaman, seolah acara 10 bulan lalu.
@@ -280,9 +291,11 @@ const acaraLain = [...new Map(urutanLain.map((e) => [e.slug, e])).values()].slic
 // Dua hal ditambahkan di sini: tiap baris luar kota menyebut kotanya, dan kalau SEMUA baris
 // dari luar kota judul blok diganti jujur ("Acara lain di kota lain") + satu catatan.
 const adaSekotaDiLain = acaraLain.some((e) => e.city === event.city);
-const kapan = multiDay
-  ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
-  : formatFullDate(event.start_datetime, zona.tz);
+const kapan = berjalanTerus
+  ? `sejak ${mulaiRingkas} (tiket berlaku sampai ${selesaiRingkas})`
+  : multiDay
+    ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
+    : formatFullDate(event.start_datetime, zona.tz);
 
 // validFrom = kapan penawaran mulai berlaku (timestamp update Atlas). Kalau katalog baru
 // dimuat SETELAH acara mulai, timestamp itu lebih baru dari startDate dan Google menolak
@@ -406,7 +419,7 @@ const eventJsonLd = {
     <h1>{event.title}</h1>
     <div class="event-hero-badge">
       <span class="b">
-        📅 {multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz) : formatFullDate(event.start_datetime, zona.tz)}
+        📅 {berjalanTerus ? `Sedang berlangsung sejak ${mulaiRingkas}` : multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz) : formatFullDate(event.start_datetime, zona.tz)}
       </span>
       {!multiDay && formatTime(event.start_datetime, zona.tz) && (
         <span class="b">
@@ -446,7 +459,11 @@ const eventJsonLd = {
 
     {!past && (
       <div class="event-actions">
-        <a class="act-btn" href={gcalUrl} target="_blank" rel="noopener">🗓 Simpan ke kalender</a>
+        {/* P65: pass berjendela panjang yang sudah berjalan tidak punya satu sesi untuk
+            disimpan; tombol kalender dulu menyimpan slot 3 jam di tanggal mulai yang lewat. */}
+        {!berjalanTerus && (
+          <a class="act-btn" href={gcalUrl} target="_blank" rel="noopener">🗓 Simpan ke kalender</a>
+        )}
         <a class="act-btn" href={waUrl} target="_blank" rel="noopener">💬 Bagikan ke WhatsApp</a>
       </div>
     )}
@@ -488,11 +505,13 @@ const eventJsonLd = {
         <div class="row">
           <span class="ic">🕑</span>
           <div>
-            <strong>{formatDayName(event.start_datetime, zona.tz)}</strong>
+            <strong>{berjalanTerus ? 'Sedang berlangsung' : formatDayName(event.start_datetime, zona.tz)}</strong>
             <span>
-              {multiDay
-                ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
-                : `${formatDate(event.start_datetime, zona.tz)}${formatTime(event.start_datetime, zona.tz) ? `, ${formatTime(event.start_datetime, zona.tz)} ${zona.label}` : ''}`}
+              {berjalanTerus
+                ? `Sejak ${mulaiRingkas}${formatTime(event.start_datetime, zona.tz) ? `, ${formatTime(event.start_datetime, zona.tz)} ${zona.label}` : ''}`
+                : multiDay
+                  ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
+                  : `${formatDate(event.start_datetime, zona.tz)}${formatTime(event.start_datetime, zona.tz) ? `, ${formatTime(event.start_datetime, zona.tz)} ${zona.label}` : ''}`}
             </span>
             {berlakuTeks && <span>{berlakuTeks}</span>}
           </div>
