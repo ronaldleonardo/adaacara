@@ -5,7 +5,7 @@
 // Client-side murni, angkanya dihitung dari kartu yang benar-benar ada di HTML, jadi
 // tanpa JavaScript halaman tetap menampilkan daftar penuh dan Google tetap melihat
 // semua acara. Ambang jam sama dengan ?waktu= di API Atlas (lihat bucketWaktu()).
-import { bucketWaktu, type WaktuBucket } from '../lib/dates';
+import { bucketWaktu, sudahBerjalan, type WaktuBucket } from '../lib/dates';
 
 interface Props {
   events: any[];
@@ -15,11 +15,10 @@ interface Props {
 
 const { events, mulaiHari } = Astro.props;
 const jumlah: Record<WaktuBucket, number> = { pagi: 0, siang: 0, malam: 0 };
-let sudahJalan = 0;
+let berjalan = 0;
 for (const e of events) {
-  const mulai = new Date(e.start_datetime).getTime();
-  if (Number.isFinite(mulai) && mulai < mulaiHari) sudahJalan += 1;
-  for (const b of bucketWaktu(e.start_datetime, mulaiHari)) jumlah[b] += 1;
+  if (sudahBerjalan(e, mulaiHari)) berjalan += 1;
+  for (const b of bucketWaktu(e, mulaiHari)) jumlah[b] += 1;
 }
 ---
 
@@ -31,11 +30,7 @@ for (const e of events) {
   <button type="button" class="wf-btn" data-waktu="malam" aria-pressed="false">Malam <em>{jumlah.malam}</em></button>
   <span class="wf-note" hidden>Nggak ada acara di jam ini. Coba Semua.</span>
 </div>
-{sudahJalan > 0 && (
-  <p class="wf-hint">
-    {sudahJalan} acara multi-hari yang sudah jalan tetap tampil di semua pilihan jam.
-  </p>
-)}
+{berjalan > 0 && <p class="wf-hint">{berjalan} acara yang sudah berjalan sebelum hari ini cuma tampil di Semua.</p>}
 
 <style>
   .waktu-filter {

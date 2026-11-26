@@ -72,7 +72,11 @@ const thin = events.length < minItems;
           {events.map((e) => (
             <EventCard
               event={e}
-              waktu={waktuFilter && mulaiHari !== undefined ? bucketWaktu(e.start_datetime, mulaiHari).join(' ') : undefined}
+              waktu={
+                waktuFilter && mulaiHari !== undefined
+                  ? bucketWaktu(e, mulaiHari).join(' ') || 'berjalan'
+                  : undefined
+              }
             />
           ))}
         </div>

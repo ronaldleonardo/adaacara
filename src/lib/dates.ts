@@ -77,15 +77,25 @@ export type WaktuBucket = 'pagi' | 'siang' | 'malam';
  * Jam mulai acara untuk chip Pagi/Siang/Malam di hub "hari ini".
  * Ambangnya sama dengan ?waktu= di API Atlas: pagi sebelum 12.00, siang 12.00 sampai
  * 16.59, malam 17.00 ke atas (jam WIB). Acara yang sudah mulai sebelum hari ini
- * (pameran, festival, pass multi-hari) tidak punya jam mulai hari ini, jadi dianggap
- * bisa didatangi kapan saja dan masuk ketiga pilihan.
+ * (pameran, pass, festival yang jalan sejak kemarin) tidak punya jam mulai hari ini,
+ * jadi tidak masuk bucket mana pun: dia tetap tampil di Semua, dan chip menghitung
+ * berapa acara seperti itu supaya pengunjung tahu ke mana mereka pergi.
  */
-export function bucketWaktu(iso: string, mulaiHariMs: number): WaktuBucket[] {
-  const t = new Date(iso).getTime();
+export function bucketWaktu(
+  e: { start_datetime: string; end_datetime?: string | null },
+  mulaiHariMs: number
+): WaktuBucket[] {
+  const t = new Date(e.start_datetime).getTime();
   if (!Number.isFinite(t)) return [];
-  if (t < mulaiHariMs) return ['pagi', 'siang', 'malam'];
+  if (t < mulaiHariMs) return [];
   const jam = new Date(t + JKT_OFFSET_MS).getUTCHours();
   return [jam < 12 ? 'pagi' : jam < 17 ? 'siang' : 'malam'];
+}
+
+/** Acara yang sudah berjalan sebelum hari ini (tanpa jam mulai hari ini). */
+export function sudahBerjalan(e: { start_datetime: string }, mulaiHariMs: number): boolean {
+  const t = new Date(e.start_datetime).getTime();
+  return Number.isFinite(t) && t < mulaiHariMs;
 }
 
 /**

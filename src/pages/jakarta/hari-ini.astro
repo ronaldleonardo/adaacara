@@ -1,7 +1,7 @@
 ---
 import DateHub from '../../components/DateHub.astro';
 import { fetchEvents, isPast, jakartaShows } from '../../lib/events';
-import { bucketWaktu, dayRange, eventsInRange, fmtLong, fmtShort } from '../../lib/dates';
+import { dayRange, eventsInRange, fmtLong, fmtShort, sudahBerjalan } from '../../lib/dates';
 
 const events = jakartaShows(await fetchEvents());
 const { start, end } = dayRange(0);
@@ -10,15 +10,10 @@ const tanggal = fmtLong(start);
 
 // FIX 1 review Atlas 26 Nov: pertanyaan paling nyata bukan "ada apa hari ini" tapi
 // "malam ini mau ngapain". Chip Pagi/Siang/Malam memfilter kartu di tempat (SSG,
-// tanpa route baru), jadi 12 kartu tidak perlu dibaca jamnya satu-satu.
-const perJam = { pagi: 0, siang: 0, malam: 0 };
-let sudahJalan = 0;
-for (const e of hari) {
-  const mulai = new Date(e.start_datetime).getTime();
-  if (mulai < start) sudahJalan += 1;
-  for (const b of bucketWaktu(e.start_datetime, start)) perJam[b] += 1;
-}
-const rincianJam = `Pagi ${perJam.pagi}, siang ${perJam.siang}, malam ${perJam.malam}.`;
+// tanpa route baru), jadi 10 kartu tidak perlu dibaca jamnya satu-satu.
+// Acara yang sudah jalan sebelum hari ini tidak punya jam mulai hari ini, jadi tidak
+// masuk chip mana pun; jumlahnya disebut di intro dan di catatan bawah chip.
+const berjalan = hari.filter((e) => sudahBerjalan(e, start)).length;
 
 // P75 (brief GSC Atlas 26 Nov): kueri "event/acara jakarta hari ini" = 2.250 impresi
 // (49% impresi situs, 36 klik) tapi /jakarta/hari-ini/ tidak pernah muncul di top
@@ -62,7 +57,7 @@ const modified = new Date(Math.max(start, ...capData));
   description={`Acara di Jakarta hari ini, ${tanggal}: ${hari.length} acara${gratis > 0 ? `, ${gratis} gratis` : ''}. Saring pagi, siang, atau malam: jadwal, venue, harga tiket.`}
   diperbarui={diperbarui}
   modified={modified}
-  intro={`Yang bisa lu datangi hari ini, ${tanggal}. Total ${hari.length} acara. ${rincianJam}`}
+  intro={`Yang bisa lu datangi hari ini, ${tanggal}. Total ${hari.length} acara${berjalan > 0 ? `, ${berjalan} di antaranya sudah berjalan sejak hari sebelumnya` : ''}.`}
   events={hari}
   canonical="/jakarta/hari-ini/"
   breadcrumbName="Hari Ini"
