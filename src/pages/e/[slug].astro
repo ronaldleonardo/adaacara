@@ -40,6 +40,7 @@ import {
   isoTimestamp,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
+import { provinsiKota } from '../../lib/wilayah';
 
 export async function getStaticPaths() {
   const events = await fetchEvents();
@@ -317,6 +318,12 @@ const validFrom = (() => {
   return Number.isFinite(t) && Number.isFinite(mulai) && t <= mulai ? vf : '';
 })();
 
+// P73: Google minta alamat Place selengkap mungkin; addressRegion (provinsi) selama ini
+// kosong di 1023 halaman event. Tabel wilayah sudah dipakai hub kota (P63), jadi provinsi
+// diambil dari sana (data geografis statis, bukan kurasi). Kota yang tidak ada di tabel
+// tidak dikarang: field-nya cuma tidak dikirim.
+const provinsiVenue = provinsiKota(slugifyCity(event.city));
+
 const eventJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Event',
@@ -344,6 +351,7 @@ const eventJsonLd = {
       '@type': 'PostalAddress',
       streetAddress: event.venue.address,
       addressLocality: event.city,
+      ...(provinsiVenue ? { addressRegion: provinsiVenue.nama } : {}),
       addressCountry: 'ID',
     },
   },
