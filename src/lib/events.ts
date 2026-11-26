@@ -370,6 +370,14 @@ function kunciAcara(e: EventItem): string {
 
 // Satu path per slug. Kalau dua event satu seri berbagi slug, halaman yang dipakai
 // adalah yang terakhir dari API, sama seperti kondisi live sebelum perbaikan ini.
+// P69: acara uji coba dari sumber (judul "TESTING", "CONTOH", "Dummy", "Demo Ekskul")
+// sempat tampil di beranda dan dapat halaman sendiri. Buat pengunjung itu kelihatan
+// seperti situs belum jadi, jadi disaring sebelum satu halaman pun dibangun.
+const POLA_UJI = /\b(testing|dummy|contoh|coba)\b|demo ekskul/i;
+export function acaraUjiCoba(e: EventItem): boolean {
+  return POLA_UJI.test(e.title || '');
+}
+
 export function pageEvents(events: EventItem[]): EventItem[] {
   // Satu halaman per acara mendatang, SATU PATH PER ACARA, semua kota.
   // Daftar ini yang menentukan alamat mana yang benar-benar dibangun, jadi semua
@@ -381,6 +389,7 @@ export function pageEvents(events: EventItem[]): EventItem[] {
   const kunciJudul = new Set<string>();
   for (const e of events) {
     if (isPast(e)) continue;
+    if (acaraUjiCoba(e)) continue;
     const kj = kunciAcara(e);
     if (map.has(e.slug) || kunciJudul.has(kj)) continue;
     kunciJudul.add(kj);
@@ -640,6 +649,7 @@ async function load(): Promise<EventItem[]> {
     // Skor >= 40 lolos seperti sebelumnya. Skor rendah cuma lolos kalau datanya
     // lengkap. Jangan dibalik: event bagus yang deskripsinya pendek jangan ikut dibuang.
     const bersih = events.filter((e) => {
+      if (acaraUjiCoba(e)) return false;
       const q = e.quality_score;
       if (q !== null && q >= 40) return true;
       return layak(e);

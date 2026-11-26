@@ -4,7 +4,7 @@ import EventCard from '../components/EventCard.astro';
 import PriceFilter from '../components/PriceFilter.astro';
 import QuickNav from '../components/QuickNav.astro';
 import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, sortBySesi, isPast, categoryEmoji, jakartaShows, pageEvents, citiesOf, isJakartaCity } from '../lib/events';
-import { weekRange, eventsInRange, dayRange } from '../lib/dates';
+import { weekRange, eventsInRange, dayRange, fmtShort } from '../lib/dates';
 
 const semua = await fetchEvents();
 const events = sortByDate(jakartaShows(semua));
@@ -94,6 +94,19 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
       <>
         <QuickNav />
         <PriceFilter events={upcoming} />
+
+        {/* Pengunjung homepage paling sering nanya "hari ini ada apa".
+            Section ini jawab langsung, sebelum daftar seminggu. */}
+        {acaraHariIni.length > 0 && (
+          <>
+            <h2 class="section-title">Hari Ini, {fmtShort(hariMulai)} <span class="chip">{acaraHariIni.length} acara</span></h2>
+            <p class="section-sub">Yang jalan hari ini, termasuk acara beberapa hari yang masih berlangsung. <a href="/jakarta/hari-ini/">Halaman hari ini &rarr;</a></p>
+            <div class="event-grid">
+              {acaraHariIni.slice(0, 6).map((e) => <EventCard event={e} />)}
+            </div>
+          </>
+        )}
+
         <h2 class="section-title">Minggu Ini <span class="chip">{mingguIni.length} acara</span></h2>
         <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>
         {mingguIni.length > 0 ? (
@@ -149,18 +162,6 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             </div>
             {sekitar.length > 9 && (
               <p class="more-link"><a href="/jabodetabek/">Lihat semua {sekitar.length} acara sekitar Jakarta &rarr;</a></p>
-            )}
-          </>
-        )}
-
-        {past.length > 0 && (
-          <>
-            <h2 class="section-title">Arsip: Sudah Lewat <span class="chip">{past.length} acara</span></h2>
-            <div class="event-grid">
-              {past.slice(0, 6).map((e) => <EventCard event={e} />)}
-            </div>
-            {past.length > 6 && (
-              <p style="margin-top:14px"><a href="/jakarta/">Lihat semua arsip dan acara lain &rarr;</a></p>
             )}
           </>
         )}
