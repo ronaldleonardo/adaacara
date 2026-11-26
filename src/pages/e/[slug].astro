@@ -31,6 +31,7 @@ import {
   sameVenue,
   serpTitle,
   judulHalaman,
+  judulArsip,
   pageEvents,
   sortBySesi,
   sedangBerlangsung,
@@ -112,19 +113,12 @@ const jakartaAll = jakartaShows(semuaEvents);
 // title JADI, bukan dari judul mentah, lalu hanya halaman yang bentrok diberi
 // pembeda (tanggal kalau beda hari, jam kalau harinya sama).
 const judulDasar = judulHalaman(semuaEvents).get(event.slug) ?? serpTitle(event.title, event.city);
-// Halaman arsip (P58/P59) tidak ada di judulHalaman() karena fungsi itu hanya memetakan
-// acara mendatang, jadi judulnya diberi akhiran sendiri: tidak bertabrakan dengan halaman
-// lain dan langsung terbaca sebagai halaman arsip. Batas 60 karakter tetap dijaga.
-const AKHIRAN_ARSIP = hilang ? ' | Tidak tersedia' : ' | Sudah lewat';
-const judul = (() => {
-  if (!arsip) return judulDasar;
-  const batas = 60 - AKHIRAN_ARSIP.length;
-  if (judulDasar.length <= batas) return judulDasar + AKHIRAN_ARSIP;
-  const potong = judulDasar.slice(0, batas);
-  const spasi = potong.lastIndexOf(' ');
-  const rapi = (spasi > batas * 0.6 ? potong.slice(0, spasi) : potong).replace(/[\s,;:.·|-]+$/, '');
-  return rapi + AKHIRAN_ARSIP;
-})();
+// P71: halaman arsip (P58/P59) tidak ada di judulHalaman() karena fungsi itu hanya
+// memetakan acara mendatang. Dulu status ditempel di belakang ("<nama> | Tidak tersedia"),
+// jadi nama acara harus dipotong lebih dulu dan ujungnya menggantung di kata sambung
+// ("... DJ Aviva di | Tidak tersedia") sementara brand hilang di 25 judul. Sekarang
+// judulArsip() menaruh status di depan, brand di belakang, dan memotong nama acaranya saja.
+const judul = arsip ? judulArsip(event.title, event.city) : judulDasar;
 
 const kategoriJakarta = new Set(categoriesOf(jakartaAll).map((c) => c.slug));
 const bulanJakarta = new Set(monthsOf(jakartaAll));

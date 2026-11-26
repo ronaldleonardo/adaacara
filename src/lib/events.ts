@@ -731,6 +731,42 @@ export function serpTitle(
   return `${potong}...`;
 }
 
+// P71: judul halaman arsip.
+// Skema lama menempelkan status di BELAKANG ("<nama> | Tidak tersedia"), jadi nama acara
+// harus dipotong lebih dulu dan sisa potongannya sering menggantung di kata sambung
+// ("... DJ Aviva di | Tidak tersedia", "... Nusa Penida + | Sudah lewat"), sementara
+// brand "AdaAcara" hilang sama sekali di 25 judul arsip yang dasarnya tidak lewat
+// judulHalaman(). Sekarang status di DEPAN dan brand di BELAKANG: yang boleh terpotong
+// hanya nama acara, status + brand selalu utuh, dan ujung nama yang menggantung dibuang.
+// Satu kata "Arsip" dipakai untuk dua status arsip (lewat / tidak ada di katalog) supaya
+// nama acara dapat 43 karakter, bukan 34; bedanya dijelaskan di deskripsi & catatan halaman.
+export function judulArsip(nama: string, kota: string | undefined, batas = 60): string {
+  const depan = 'Arsip: ';
+  const belakang = ' | AdaAcara';
+  const bersih = cleanText(nama || '').replace(/\s+/g, ' ').trim() || 'Acara';
+  const kotaBersih = cleanText(kota || '').replace(/\s+/g, ' ').trim();
+  // Kota hanya ditambahkan kalau namanya belum menyebut kota itu ("... - Bali di Bali").
+  const dasar =
+    kotaBersih && !bersih.toLowerCase().includes(kotaBersih.toLowerCase())
+      ? `${bersih} di ${kotaBersih}`
+      : bersih;
+  const sisa = batas - depan.length - belakang.length;
+  const rapikan = (s: string) =>
+    s
+      .replace(/[\s,;:\-–—|·]+$/, '')
+      .replace(
+        /\s+(di|ke|dari|untuk|dengan|pada|dan|atau|the|with|at|of|and|for|in|on|by|to|x|vs|&|\+)$/i,
+        ''
+      )
+      .replace(/[\s,;:\-–—|·&+]+$/, '');
+  if (dasar.length <= sisa) return `${depan}${dasar}${belakang}`;
+  // Potong di spasi terakhir, sisakan satu karakter untuk elipsis supaya jelas terpotong.
+  let inti = rapikan(dasar.slice(0, sisa).replace(/\s+\S*$/, ''));
+  while (inti && inti.length > sisa - 1) inti = rapikan(inti.replace(/\s+\S*$/, ''));
+  if (!inti) inti = rapikan(dasar.slice(0, sisa - 1));
+  return `${depan}${inti}…${belakang}`;
+}
+
 export function sortByDate(events: EventItem[]): EventItem[] {
   return [...events].sort((a, b) => a.start_datetime.localeCompare(b.start_datetime));
 }
