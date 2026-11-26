@@ -1417,11 +1417,18 @@ function potongKata(teks: string, batas: number = BATAS_DESC): string {
 
 export function metaDescription(event: EventItem): string {
   const deskripsi = (event.description || '').trim();
-  if (deskripsi.length >= 70) return potongKata(deskripsi);
-
   const kapan = formatFullDate(event.start_datetime);
   const lokasi = event.venue?.name ? `${event.venue.name}, ${event.city}` : event.city;
   const harga = priceInfo(event).label;
+
+  // Cuplikan di bawah ~120 karakter bikin Google motong kalimat di tengah.
+  // Kalau deskripsi sumbernya pendek, tempel fakta yang sudah ada di data.
+  if (deskripsi.length >= 70) {
+    const dasar = potongKata(deskripsi);
+    if (dasar.length >= 120) return dasar;
+    return potongKata(`${deskripsi} ${kapan}, ${lokasi}. ${harga}.`);
+  }
+
   const kotaLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city;
   const dibikin = `${event.title} di ${lokasi}. ${kapan}. ${harga}. Jadwal, lokasi, dan info tiket acara ini di ${kotaLabel}.`;
   const gabung = deskripsi ? `${deskripsi} ${dibikin}` : dibikin;

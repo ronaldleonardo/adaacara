@@ -1,0 +1,85 @@
+---
+// Indeks seluruh acara mendatang, lintas kota. Tujuannya dua: pengunjung bisa
+// menelusuri semua acara, dan setiap halaman /e/... dapat tautan internal dari
+// satu hub, bukan cuma dari kota/kategori yang kebetulan cocok.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import QuickNav from '../../components/QuickNav.astro';
+import { fetchEvents, pageEvents, sortBySesi, isPast } from '../../lib/events';
+
+const PER_HAL = 48;
+const semua = sortBySesi(pageEvents(await fetchEvents()).filter((e) => !isPast(e)));
+const jumlahHal = Math.max(1, Math.ceil(semua.length / PER_HAL));
+
+export async function getStaticPaths() {
+  const ev = sortBySesi(pageEvents(await fetchEvents()).filter((e) => !isPast(e)));
+  const total = Math.max(1, Math.ceil(ev.length / 48));
+  return Array.from({ length: total }, (_, i) => ({
+    params: { hal: i === 0 ? undefined : String(i + 1) },
+  }));
+}
+
+const { hal } = Astro.params;
+const nomor = Math.max(1, parseInt(hal || '1', 10) || 1);
+const mulai = (nomor - 1) * PER_HAL;
+const potong = semua.slice(mulai, mulai + PER_HAL);
+
+const judul = nomor === 1
+  ? `Semua Acara Mendatang (${semua.length}) | AdaAcara`
+  : `Semua Acara Mendatang, Halaman ${nomor} | AdaAcara`;
+const deskripsi = `Daftar ${semua.length} acara mendatang di Jakarta dan kota lain: konser, festival, pameran, teater, workshop, dan olahraga. Halaman ${nomor} dari ${jumlahHal}.`;
+---
+
+<BaseLayout
+  title={judul}
+  description={deskripsi}
+  canonical={nomor === 1 ? '/semua/' : `/semua/${nomor}/`}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua Acara', url: '/semua/' },
+  ]}
+>
+  <QuickNav />
+
+  <main class="wrap">
+    <h1>Semua Acara Mendatang</h1>
+    <p class="lede">
+      {semua.length} acara dari semua kota, diurutkan dari yang paling dekat.
+      Halaman {nomor} dari {jumlahHal}.
+    </p>
+
+    <div class="event-grid">
+      {potong.map((e) => <EventCard event={e} />)}
+    </div>
+
+    <nav class="pager" aria-label="Halaman daftar acara">
+      {nomor > 1 && (
+        <a href={nomor === 2 ? '/semua/' : `/semua/${nomor - 1}/`}>← Sebelumnya</a>
+      )}
+      <span>Halaman {nomor} / {jumlahHal}</span>
+      {nomor < jumlahHal && <a href={`/semua/${nomor + 1}/`}>Berikutnya →</a>}
+    </nav>
+  </main>
+
+  <style>
+    .pager {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      justify-content: center;
+      margin: 2.5rem 0 1rem;
+      font-size: 0.95rem;
+    }
+    .pager a {
+      padding: 0.5rem 0.9rem;
+      border: 1px solid var(--garis, #ddd);
+      border-radius: 999px;
+      text-decoration: none;
+    }
+    .lede {
+      max-width: 60ch;
+      margin-bottom: 1.5rem;
+      color: var(--tinta-lembut, #555);
+    }
+  </style>
+</BaseLayout>

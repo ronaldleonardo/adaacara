@@ -11,7 +11,7 @@ const tanggal = fmtLong(start);
 
 <DateHub
   h1="Acara Besok di Jakarta"
-  title={`Acara Besok di Jakarta ${fmtShort(start)} | AdaAcara`}
+  title={`Acara Besok di Jakarta ${fmtShort(start)}: ${besok.length} Acara`}
   description={`Acara yang berlangsung besok, ${tanggal}, di Jakarta. ${besok.length} acara: jadwal, lokasi, dan harga tiket.`}
   intro={`Rencana buat besok, ${tanggal}. ${besok.length} acara yang belum mulai atau masih berjalan.`}
   events={besok}
