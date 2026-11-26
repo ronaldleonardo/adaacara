@@ -3,9 +3,11 @@ import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, i
 
 interface Props {
   event: any;
+  /** bucket jam mulai ("pagi", "siang", "malam", atau gabungan) untuk filter WaktuFilter */
+  waktu?: string;
 }
 
-const { event } = Astro.props;
+const { event, waktu } = Astro.props;
 const zona = zonaKota(event.city);
 const day = formatDayNum(event.start_datetime, zona.tz);
 const month = formatMonthShort(event.start_datetime, zona.tz);
@@ -42,6 +44,7 @@ const Kartu = past ? 'div' : 'a';
 <Kartu
   class:list={['event-card', { past, 'tanpa-tautan': past }]}
   data-kind={price.kind}
+  data-waktu={waktu}
   href={past ? undefined : `/e/${event.slug}/`}
   aria-label={past ? undefined : event.title}
 >

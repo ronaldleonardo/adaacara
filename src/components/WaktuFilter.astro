@@ -1,0 +1,153 @@
+---
+// Filter jam (Pagi / Siang / Malam) untuk /jakarta/hari-ini/.
+// Permintaan Atlas (review 26 Nov, fix 1): user yang bertanya "Jumat malam ini mau
+// ngapain?" harus bisa menyaring 12 kartu tanpa membaca jam satu-satu.
+// Client-side murni, angkanya dihitung dari kartu yang benar-benar ada di HTML, jadi
+// tanpa JavaScript halaman tetap menampilkan daftar penuh dan Google tetap melihat
+// semua acara. Ambang jam sama dengan ?waktu= di API Atlas (lihat bucketWaktu()).
+import { bucketWaktu, type WaktuBucket } from '../lib/dates';
+
+interface Props {
+  events: any[];
+  /** tengah malam hari ini, waktu Jakarta (epoch ms) */
+  mulaiHari: number;
+}
+
+const { events, mulaiHari } = Astro.props;
+const jumlah: Record<WaktuBucket, number> = { pagi: 0, siang: 0, malam: 0 };
+let sudahJalan = 0;
+for (const e of events) {
+  const mulai = new Date(e.start_datetime).getTime();
+  if (Number.isFinite(mulai) && mulai < mulaiHari) sudahJalan += 1;
+  for (const b of bucketWaktu(e.start_datetime, mulaiHari)) jumlah[b] += 1;
+}
+---
+
+<div class="waktu-filter" role="group" aria-label="Filter acara menurut jam mulai">
+  <span class="wf-label">Jam mulai:</span>
+  <button type="button" class="wf-btn active" data-waktu="all" aria-pressed="true">Semua <em>{events.length}</em></button>
+  <button type="button" class="wf-btn" data-waktu="pagi" aria-pressed="false">Pagi <em>{jumlah.pagi}</em></button>
+  <button type="button" class="wf-btn" data-waktu="siang" aria-pressed="false">Siang <em>{jumlah.siang}</em></button>
+  <button type="button" class="wf-btn" data-waktu="malam" aria-pressed="false">Malam <em>{jumlah.malam}</em></button>
+  <span class="wf-note" hidden>Nggak ada acara di jam ini. Coba Semua.</span>
+</div>
+{sudahJalan > 0 && (
+  <p class="wf-hint">
+    {sudahJalan} acara multi-hari yang sudah jalan tetap tampil di semua pilihan jam.
+  </p>
+)}
+
+<style>
+  .waktu-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 2px 0 8px;
+  }
+  .wf-label {
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .wf-btn {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    color: var(--ink-soft);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .wf-btn em {
+    font-style: normal;
+    opacity: 0.7;
+    margin-left: 4px;
+  }
+  .wf-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .wf-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .wf-note {
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+  .wf-hint {
+    margin: 0 0 18px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+  @media (max-width: 640px) {
+    .waktu-filter {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+    .waktu-filter::-webkit-scrollbar {
+      display: none;
+    }
+    .waktu-filter > * {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+  }
+</style>
+
+<script>
+  const bar = document.querySelector('.waktu-filter');
+  if (bar) {
+    const cards = Array.from(document.querySelectorAll('.event-card[data-waktu]'));
+    const note = bar.querySelector('.wf-note');
+    const apply = (jam: string) => {
+      let shown = 0;
+      for (const c of cards) {
+        const daftar = (c.getAttribute('data-waktu') || '').split(' ');
+        const match = jam === 'all' || daftar.includes(jam);
+        (c as HTMLElement).hidden = !match;
+        if (match) shown += 1;
+      }
+      if (note) (note as HTMLElement).hidden = shown > 0;
+
+      // Angka di judul bagian ikut bergerak, sama seperti filter harga.
+      document.querySelectorAll('h2.section-title').forEach((h) => {
+        const bagian = h.parentElement;
+        if (!bagian) return;
+        const kartu = bagian.querySelectorAll('.event-card');
+        if (!kartu.length) return;
+        const tampil = Array.from(kartu).filter((c) => !(c as HTMLElement).hidden).length;
+        const chip = h.querySelector('.chip');
+        if (chip) chip.textContent = `${tampil} acara`;
+      });
+      bar.querySelectorAll('.wf-btn').forEach((b) => {
+        const aktif = b.getAttribute('data-waktu') === jam;
+        b.classList.toggle('active', aktif);
+        b.setAttribute('aria-pressed', String(aktif));
+      });
+    };
+    // Angka di tombol dihitung dari kartu nyata, bukan dari daftar terpisah: acara
+    // multi-hari muncul di ketiga pilihan, jadi angka tombol tidak harus berjumlah total.
+    const hitung = () => {
+      const jumlah = (jam: string) =>
+        jam === 'all'
+          ? cards.length
+          : cards.filter((c) => (c.getAttribute('data-waktu') || '').split(' ').includes(jam)).length;
+      bar.querySelectorAll('.wf-btn').forEach((b) => {
+        const em = b.querySelector('em');
+        if (em) em.textContent = String(jumlah(b.getAttribute('data-waktu') || 'all'));
+      });
+    };
+    hitung();
+    bar.querySelectorAll('.wf-btn').forEach((b) => {
+      b.addEventListener('click', () => apply(b.getAttribute('data-waktu') || 'all'));
+    });
+  }
+</script>

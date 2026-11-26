@@ -42,6 +42,18 @@ const categories = categoriesOf(events);
 const { start: hariMulai, end: hariAkhir } = dayRange(0);
 const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
 const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
+
+// Urutan kartu "Hari Ini" pakai bobot kategori, bukan cuma jam mulai. Tanpa ini
+// yang tampil paling atas justru expo furnitur dan pameran dagang, padahal orang
+// buka situs acara buat cari yang bisa didatangi malam itu.
+const BOBOT: Record<string, number> = { konser: 0, festival: 1, teater: 2, olahraga: 3, komunitas: 4, workshop: 5, pameran: 6 };
+const kat = (e: any) => (Array.isArray(e.category) ? e.category[0] : e.category || '').toString().toLowerCase();
+const hariIniUrut = [...acaraHariIni].sort((a, b) => {
+  const ba = BOBOT[kat(a)] ?? 5;
+  const bb = BOBOT[kat(b)] ?? 5;
+  if (ba !== bb) return ba - bb;
+  return a.start_datetime.localeCompare(b.start_datetime);
+});
 const judulHome = 'Jadwal Acara Jakarta: Konser, Pameran, Festival | AdaAcara';
 const deskripsiHome = `Jadwal acara di Jakarta dan sekitarnya: ${upcoming.length} acara mendatang, dari konser, pameran, festival, sampai komunitas. Tanggal, venue, dan harga tiket, dicek dari sumber resmi.`;
 const months = monthsOf(events);
@@ -102,7 +114,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <h2 class="section-title">Hari Ini, {fmtShort(hariMulai)} <span class="chip">{acaraHariIni.length} acara</span></h2>
             <p class="section-sub">Yang jalan hari ini, termasuk acara beberapa hari yang masih berlangsung. <a href="/jakarta/hari-ini/">Halaman hari ini &rarr;</a></p>
             <div class="event-grid">
-              {acaraHariIni.slice(0, 6).map((e) => <EventCard event={e} />)}
+              {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} />)}
             </div>
           </>
         )}

@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EventCard from './EventCard.astro';
+import WaktuFilter from './WaktuFilter.astro';
+import { bucketWaktu } from '../lib/dates';
 import type { EventItem } from '../lib/events';
 
 interface Props {
@@ -18,9 +20,13 @@ interface Props {
   /** minimal acara supaya halaman layak diindeks */
   minItems?: number;
   kosong: string;
+  /** tampilkan chip Pagi/Siang/Malam (butuh mulaiHari) */
+  waktuFilter?: boolean;
+  /** tengah malam hari ini waktu Jakarta untuk hitung bucket jam */
+  mulaiHari?: number;
 }
 
-const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong } = Astro.props;
+const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong, waktuFilter = false, mulaiHari } = Astro.props;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -60,9 +66,15 @@ const thin = events.length < minItems;
 
     {events.length > 0 ? (
       <>
+        {waktuFilter && mulaiHari !== undefined && <WaktuFilter events={events} mulaiHari={mulaiHari} />}
         <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
         <div class="event-grid">
-          {events.map((e) => <EventCard event={e} />)}
+          {events.map((e) => (
+            <EventCard
+              event={e}
+              waktu={waktuFilter && mulaiHari !== undefined ? bucketWaktu(e.start_datetime, mulaiHari).join(' ') : undefined}
+            />
+          ))}
         </div>
       </>
     ) : (

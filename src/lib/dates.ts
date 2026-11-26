@@ -71,6 +71,23 @@ export function fmtLong(ms: number): string {
   return `${hari[s.getUTCDay()]}, ${s.getUTCDate()} ${bulan[s.getUTCMonth()]} ${s.getUTCFullYear()}`;
 }
 
+export type WaktuBucket = 'pagi' | 'siang' | 'malam';
+
+/**
+ * Jam mulai acara untuk chip Pagi/Siang/Malam di hub "hari ini".
+ * Ambangnya sama dengan ?waktu= di API Atlas: pagi sebelum 12.00, siang 12.00 sampai
+ * 16.59, malam 17.00 ke atas (jam WIB). Acara yang sudah mulai sebelum hari ini
+ * (pameran, festival, pass multi-hari) tidak punya jam mulai hari ini, jadi dianggap
+ * bisa didatangi kapan saja dan masuk ketiga pilihan.
+ */
+export function bucketWaktu(iso: string, mulaiHariMs: number): WaktuBucket[] {
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return [];
+  if (t < mulaiHariMs) return ['pagi', 'siang', 'malam'];
+  const jam = new Date(t + JKT_OFFSET_MS).getUTCHours();
+  return [jam < 12 ? 'pagi' : jam < 17 ? 'siang' : 'malam'];
+}
+
 /**
  * Event yang beririsan dengan rentang waktu. Event multi-hari yang mulai sebelum
  * rentang tetap ikut selama belum selesai (misal pameran 3 hari).
