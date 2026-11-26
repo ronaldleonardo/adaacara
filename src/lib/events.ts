@@ -1382,6 +1382,21 @@ export function metaDescription(event: EventItem): string {
   return potongKata(gabung);
 }
 
+// P70: halaman arsip memakai deskripsi MENTAH dari sumber, sedangkan halaman mendatang
+// dengan sumber promo yang sama sudah dapat kalimat pembeda P35. Hasilnya meta description
+// arsip identik dengan halaman mendatang yang masih hidup (2 grup tersisa setelah data
+// 22:03: Let it Flow Soundbath 25 Nov vs 30 Des, Floating Sound Healing Uluwatu 25 vs 26
+// Nov). Halaman arsip sekarang dibuka dengan statusnya sendiri, jadi tidak mungkin lagi
+// kembar dengan halaman mana pun, dan preview WhatsApp/pencarian langsung jujur bahwa
+// acaranya sudah lewat. Halaman ini noindex, jadi ini soal kejujuran preview, bukan SEO.
+export function metaDescriptionArsip(event: EventItem, hilang = false): string {
+  // Kata pembukanya mengikuti apa yang benar-benar terjadi: acara yang tanggalnya lewat
+  // ("sudah lewat", sama dengan catatan di badan halaman) beda dengan acara yang hilang
+  // dari katalog Atlas sebelum harinya ("tidak ada di katalog").
+  const status = isPast(event) || !hilang ? 'Acara ini sudah lewat.' : 'Acara ini sudah tidak ada di katalog kami.';
+  return potongKata(`${status} ${metaDescription(event)}`);
+}
+
 export function isPast(event: EventItem, now: Date = new Date()): boolean {
   const end = new Date(event.end_datetime || event.start_datetime);
   return !isNaN(end.getTime()) && end.getTime() < now.getTime();

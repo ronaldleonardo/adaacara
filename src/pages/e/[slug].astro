@@ -8,6 +8,7 @@ import {
   categoryLabel,
   priceInfo,
   metaDescription,
+  metaDescriptionArsip,
   isPast,
   formatFullDate,
   formatDate,
@@ -306,6 +307,11 @@ const kapan = berjalanTerus
     ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
     : formatFullDate(event.start_datetime, zona.tz);
 
+// P70: satu sumber deskripsi untuk meta tag + JSON-LD. Halaman arsip dibuka dengan
+// statusnya sendiri supaya tidak pernah kembar dengan halaman mendatang yang memakai
+// teks promo yang sama, dan preview WhatsApp jujur bahwa acaranya sudah lewat.
+const deskripsiMeta = arsip ? metaDescriptionArsip(event, hilang) : metaDescription(event);
+
 // validFrom = kapan penawaran mulai berlaku (timestamp update Atlas). Kalau katalog baru
 // dimuat SETELAH acara mulai, timestamp itu lebih baru dari startDate dan Google menolak
 // Offer-nya, jadi field opsional ini dibuang, bukan dimundurkan ke tanggal karangan.
@@ -323,7 +329,7 @@ const eventJsonLd = {
   name: event.title,
   // Description kosong bikin 83 halaman event nggak lolos validasi rich result;
   // pakai ringkasan yang sama dengan meta description (selalu ada isinya).
-  description: metaDescription(event),
+  description: deskripsiMeta,
   startDate: event.start_datetime,
   // P48: endDate = masa berlaku tiket (bisa 12 bulan) bikin Google melihat acara
   // berjalan setahun. Untuk jendela berlaku, endDate memakai sesi 3 jam hasil helper.
@@ -393,7 +399,7 @@ const eventJsonLd = {
 
 <BaseLayout
   title={judul}
-  description={metaDescription(event)}
+  description={deskripsiMeta}
   canonical={`/e/${event.slug}/`}
   image={hasImage ? event.image : undefined}
   noindex={noindex}
