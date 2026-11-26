@@ -11,6 +11,22 @@ const DAY = 86400000;
 // Daftar ini harus sama dengan CATEGORY_ALIAS di src/lib/events.ts.
 const ALIAS_CATEGORY_SLUGS = new Set(['musik', 'kreatif', 'pendidikan', 'teknologi']);
 
+// URL lama yang masih mengumpulkan impresi di Google tapi sekarang 404 karena acaranya
+// sudah tidak ada di katalog (brief Atlas 26 Nov, FIX 3: MCR 473 impresi, Homelife 305,
+// Pesta Juara 143, semuanya 0 klik). Dibangun sebagai halaman redirect ke halaman yang
+// paling relevan, bukan 404 kosong, supaya link equity lama tidak dibuang. Di build
+// statis Astro menulis meta refresh + canonical + noindex (preview tidak bisa kirim
+// status 301 sendiri); kalau slug-nya muncul lagi di feed, entry dibuang otomatis
+// supaya tidak bentrok dengan halaman acara asli.
+const REDIRECT_LAMA = {
+  'my-chemical-romance-live-in-jakarta-2026': '/jakarta/konser/',
+  'homelife-expo-indonesia-jakarta-2026-11-25': '/e/homelife-expo-indonesia-2026-jakarta-2026-11-25/',
+  'pesta-juara-semarang-semarang-2026-11-21': '/semarang/',
+};
+let redirects = Object.fromEntries(
+  Object.entries(REDIRECT_LAMA).map(([slug, target]) => [`/e/${slug}/`, target]),
+);
+
 // Peta URL -> updated_at event, dan daftar slug yang halamannya noindex.
 // Diambil sekali saat build. Kalau backend mati, fallback ke build stamp (situs tetap build).
 let updatedAt = {};
@@ -64,6 +80,9 @@ try {
       return isNaN(d.getTime()) ? buildStamp : d.toISOString();
     })();
     updatedAt[`${SITE}/e/${slug}/`] = iso;
+    // Slug ini hidup lagi di feed: halaman acara asli akan dibangun di path yang sama,
+    // jadi redirect lamanya dibuang (dua route dengan path sama = build gagal).
+    delete redirects[`/e/${slug}/`];
     const end = new Date(e?.end_datetime || e?.start_datetime || '');
     const daysPast = isNaN(end.getTime()) ? 0 : (now - end.getTime()) / DAY;
     const qs = typeof e?.quality_score === 'number' ? e.quality_score : null;
@@ -76,6 +95,9 @@ try {
 export default defineConfig({
   site: SITE,
   compressHTML: true,
+  // Halaman redirect URL lama (lihat REDIRECT_LAMA). Statis: isinya meta refresh +
+  // canonical + noindex, jadi tidak boleh ikut sitemap; filternya di bawah.
+  redirects,
   devToolbar: { enabled: false },
   integrations: [
     sitemap({
@@ -86,6 +108,8 @@ export default defineConfig({
         // Halaman 404 bukan halaman yang dirayapi. Tanpa baris ini @astrojs/sitemap
         // mendaftarkannya seperti halaman biasa.
         if (/\/404\/?$/.test(page)) return false;
+        // Halaman redirect URL lama (REDIRECT_LAMA) bukan halaman untuk diindeks.
+        if (Object.keys(redirects).some((p) => page === `${SITE}${p}` || page === `${SITE}${p.slice(0, -1)}`)) return false;
         const m = page.match(/\/e\/([^/]+)\/?$/);
         if (m && noindexSlugs.has(m[1])) return false;
         const cat = page.match(/\/jakarta\/([a-z0-9-]+)\/?$/);
