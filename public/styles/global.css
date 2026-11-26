@@ -545,6 +545,39 @@ a:hover { text-decoration: underline; }
   background: #ececec;
   color: #7a7a7a;
 }
+
+/* ---------- Baris kota di beranda (P77) ---------- */
+/* Enam pill ini jawaban untuk pengunjung kota lain: beranda isinya Jakarta semua,
+   jadi jalan keluarnya harus kelihatan di atas kartu. Pakai .cat-pills supaya
+   tampilan, hover, dan geseran di HP-nya sama persis dengan pill kategori. */
+.kota-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px auto 0;
+}
+.kota-bar-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.kota-bar .cat-pills {
+  margin: 0;
+  justify-content: flex-start;
+  /* flex-basis 0: tanpa ini pill-nya punya lebar hipotetis sebesar isinya (477 px),
+     jadi browser membungkus baris dan label "Kota" naik sendiri di HP (bar 73 px).
+     Dengan basis 0, label dan pill tetap satu baris dan pill-nya yang digeser. */
+  flex: 1 1 0;
+  min-width: 0;
+}
+.kota-bar .cat-pills a.active { font-weight: 700; }
+.kota-bar .cat-pills a.kota-semua {
+  border-style: dashed;
+  color: var(--ink);
+}
 .event-card.past {
   opacity: 0.72;
 }
