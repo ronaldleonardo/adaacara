@@ -683,6 +683,19 @@ export function fetchEvents(): Promise<EventItem[]> {
 // sama persis, dua halaman jadi punya title tag identik (BIGBANG 16 & 17 Jan).
 // Dalam kasus itu pemanggil mengirim tanggalPendek ("16 Jan 2027") dan tanggal
 // itu WAJIB ikut, walau nama acaranya harus dipotong.
+// P72: banyak nama acara SUDAH menyebut kotanya ("Practical Philosophy Meetup - Bali",
+// "OGFC AT JAKARTA", "МУМИЙ ТРОЛЛЬ - LIVE IN BALI"), jadi menempelkan " di <kota>" bikin
+// judul menulis kota dua kali dan memakan 7-11 karakter dari anggaran 60. Dedupe P20 dulu
+// cuma jalan di jalur tanggalPendek, jadi jalur biasa masih dobel. Cocokkan per kata utuh:
+// "Balinese" atau "Djakarta" bukan sebutan kota, jadi keduanya tetap dapat " di <kota>".
+export function sebutKota(nama: string, kota: string): boolean {
+  const n = (nama || '').toLowerCase();
+  const k = (kota || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!k) return false;
+  const polaKota = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${polaKota}(?![\\p{L}\\p{N}])`, 'u').test(n);
+}
+
 export function serpTitle(
   nama: string,
   kota?: string,
@@ -691,7 +704,9 @@ export function serpTitle(
 ): string {
   const bersih = cleanText(nama).replace(/\s+/g, ' ').trim();
   const kotaBersih = cleanText(kota || '').replace(/\s+/g, ' ').trim();
-  const dasar = kotaBersih ? `${bersih} di ${kotaBersih}` : bersih;
+  // Kota hanya ditambahkan kalau nama acaranya belum menyebut kota itu (P72).
+  const dasar =
+    kotaBersih && !sebutKota(bersih, kotaBersih) ? `${bersih} di ${kotaBersih}` : bersih;
   const tgl = (tanggal || '').trim();
   const tglRingkas = (tanggalPendek || '').trim();
   // Tanggal pendek dipakai lebih dulu: satu acara bisa punya beberapa jadwal,
@@ -714,13 +729,8 @@ export function serpTitle(
 
   if (tglRingkas) {
     const akhiran = ` · ${tglRingkas}`;
-    // Buang dulu "di Kota" kalau nama acaranya sudah menyebut kotanya
-    // ("BIGBANG ... IN JAKARTA di Jakarta" dobel dan memakan 11 karakter).
-    const tanpaKota =
-      kotaBersih && bersih.toLowerCase().includes(kotaBersih.toLowerCase()) ? bersih : dasar;
-    for (const t of [tanpaKota, dasar]) {
-      if ((t + akhiran).length <= 60) return `${t}${akhiran}`;
-    }
+    // dasar sudah bebas dobel kota (P72), jadi cukup satu kandidat.
+    if ((dasar + akhiran).length <= 60) return `${dasar}${akhiran}`;
     const sisa = 60 - akhiran.length;
     const potong = rapikan(dasar.slice(0, sisa).replace(/\s+\S*$/, ''));
     if (potong.length >= 10) return `${potong}${akhiran}`;
