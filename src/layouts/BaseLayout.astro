@@ -150,6 +150,7 @@ const modifiedIso = (() => {
       <a href="/" class="logo">🎉 Ada<span>Acara</span></a>
       <nav>
         <a href="/">Beranda</a>
+        {nav.hariIniHref && <a href={nav.hariIniHref}>Hari Ini</a>}
         <a href={nav.semuaHref}>{nav.semuaLabel}</a>
         <a href="/kota/">Kota</a>
         {nav.pintasan.length > 0

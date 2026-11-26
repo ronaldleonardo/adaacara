@@ -34,6 +34,12 @@ export interface NavKonteks {
   kotaNama: string | null;
   semuaHref: string;
   semuaLabel: string;
+  /**
+   * Tautan "Hari Ini" untuk nav atas (P75, brief GSC Atlas). Rute /jakarta/hari-ini/
+   * cuma ada untuk Jakarta, jadi halaman kota lain mengirim null daripada menaut
+   * lintas kota.
+   */
+  hariIniHref: string | null;
   /** Kategori Jakarta (cuma dipakai kalau halaman tidak terikat kota lain). */
   kategori: NavLink[];
   /** Pintasan kota ini: gratis/berbayar + hub bulan yang sudah diindeks. */
@@ -107,6 +113,7 @@ export async function konteksNav(pathname: string, kotaProp?: string): Promise<N
       kotaNama: null,
       semuaHref: '/jakarta/',
       semuaLabel: 'Semua Acara',
+      hariIniHref: '/jakarta/hari-ini/',
       kategori: jakartaKategori,
       pintasan: [],
     };
@@ -125,6 +132,7 @@ export async function konteksNav(pathname: string, kotaProp?: string): Promise<N
     kotaNama: nama,
     semuaHref: `/${slug}/`,
     semuaLabel: `Acara ${nama}`,
+    hariIniHref: slug === 'jakarta' ? '/jakarta/hari-ini/' : null,
     kategori: [],
     pintasan,
   };

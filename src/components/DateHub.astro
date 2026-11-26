@@ -11,12 +11,16 @@ interface Props {
   events: EventItem[];
   canonical: string;
   breadcrumbName: string;
+  /** Baris sinyal kesegaran, mis. "Diperbarui 26 Nov 2026, 19.01 WIB". */
+  diperbarui?: string;
+  /** Kapan isi halaman berubah menurut data (dipakai sitemap lastmod). */
+  modified?: string | number | Date;
   /** minimal acara supaya halaman layak diindeks */
   minItems?: number;
   kosong: string;
 }
 
-const { h1, title, description, intro, events, canonical, breadcrumbName, minItems = 3, kosong } = Astro.props;
+const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong } = Astro.props;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -38,6 +42,7 @@ const thin = events.length < minItems;
   description={description}
   canonical={canonical}
   noindex={thin}
+  modified={modified instanceof Date ? modified.toISOString() : modified}
   itemListJsonLd={thin ? undefined : itemList}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
@@ -50,6 +55,7 @@ const thin = events.length < minItems;
       <div class="breadcrumb"><a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / {breadcrumbName}</div>
       <h1>{h1}</h1>
       <p>{intro}</p>
+      {diperbarui && <p class="update-note">Diperbarui {diperbarui}</p>}
     </div>
 
     {events.length > 0 ? (

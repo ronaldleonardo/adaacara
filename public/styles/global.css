@@ -416,6 +416,14 @@ a:hover { text-decoration: underline; }
 .page-head { padding: 44px 0 20px; }
 .page-head h1 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); letter-spacing: -0.02em; }
 .page-head p { color: var(--ink-soft); margin-top: 8px; max-width: 560px; }
+/* P75: sinyal kesegaran halaman "hari ini" (brief GSC Atlas). Dibaca juga oleh
+   pembaca manusia: kapan angka di halaman ini terakhir dicek. */
+.page-head .update-note {
+  color: #6a5c50;
+  font-size: 0.86rem;
+  margin-top: 6px;
+  margin-bottom: 0;
+}
 
 /* ---------- Pintasan Jakarta (hari ini/besok/akhir pekan/gratis/berbayar) ---------- */
 .quick-nav {

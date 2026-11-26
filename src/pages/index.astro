@@ -34,16 +34,16 @@ const kunciMinggu = new Set(mingguIni.map((e) => e.slug));
 const setelahnya = sortBySesi(upcoming.filter((e) => !kunciMinggu.has(e.slug)));
 const categories = categoriesOf(events);
 
-// Judul & deskripsi homepage: GSC 28 hari terakhir menunjukkan 3.506 tayangan
-// untuk kueri "acara/event jakarta hari ini" tapi CTR cuma 1,37%. Tanggal + jumlah
-// acara hari ini bikin cuplikan terlihat segar dan spesifik, bukan judul tanya.
-// Sama seperti /jakarta/hari-ini/: acara multi-hari yang masih jalan ikut dihitung.
+// Judul & deskripsi homepage (P75, brief GSC Atlas 26 Nov): homepage dulu berjudul
+// "Acara Jakarta Hari Ini, 26 Nov: 12 Event", jadi dia yang menang untuk kueri
+// "hari ini" (48 dari 124 klik situs) padahal isinya bukan jadwal hari ini.
+// Sekarang homepage memegang brand + kota, dan kueri "hari ini" diserahkan ke
+// /jakarta/hari-ini/ lewat tautan hero dengan anchor "Acara hari ini di Jakarta".
 const { start: hariMulai, end: hariAkhir } = dayRange(0);
 const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
-const tanggalPendek = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
-const judulHome = `Acara Jakarta Hari Ini, ${tanggalPendek}: ${acaraHariIni.length} Event`;
 const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
-const deskripsiHome = `Acara Jakarta hari ini dan minggu ini: ${acaraHariIni.length} acara jalan hari ini, ${upcoming.length} acara mendatang. ${gratisHariIni} gratis. Jadwal, lokasi, harga tiket, sudah dicek dari sumber resmi.`;
+const judulHome = 'Jadwal Acara Jakarta: Konser, Pameran, Festival | AdaAcara';
+const deskripsiHome = `Jadwal acara di Jakarta dan sekitarnya: ${upcoming.length} acara mendatang, dari konser, pameran, festival, sampai komunitas. Tanggal, venue, dan harga tiket, dicek dari sumber resmi.`;
 const months = monthsOf(events);
 
 // Bulan & kategori dikirim dari data backend, bukan daftar hardcode.
@@ -61,6 +61,12 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
     <div class="inner">
       <h1>Ada acara apa di <span class="accent">Jakarta</span>?</h1>
       <p class="sub">Konser, pameran, festival, dan komunitas. Dikumpulin dari mana-mana, jadi satu tempat.</p>
+      <a class="hero-today" href="/jakarta/hari-ini/">
+        <strong>Acara hari ini di Jakarta</strong>
+        <span>{acaraHariIni.length > 0
+          ? `${acaraHariIni.length} acara${gratisHariIni > 0 ? `, ${gratisHariIni} gratis` : ''} hari ini`
+          : 'Belum ada yang terjadwal hari ini'} &middot; jadwal lengkap &rarr;</span>
+      </a>
       {months.length > 0 && (
         <div class="date-quick-nav">
           <a href="/jakarta/" class:list={['active']}>Semua</a>
@@ -184,3 +190,33 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
     )}
   </div>
 </BaseLayout>
+
+<!-- P75: tautan hero ke /jakarta/hari-ini/. Anchor-nya menyebut "acara hari ini di
+     Jakarta" supaya kueri itu punya satu sasaran jelas, bukan beranda. -->
+<style>
+  .hero-today {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: -14px auto 22px;
+    padding: 11px 20px;
+    background: #fff;
+    border: 1px solid #f2d3c1;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--ink, #2b2118);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  .hero-today:hover {
+    border-color: var(--accent, #e8501a);
+    text-decoration: none;
+  }
+  .hero-today strong {
+    font-size: 0.98rem;
+    color: var(--accent, #e8501a);
+  }
+  .hero-today span {
+    font-size: 0.84rem;
+    color: var(--ink-soft, #6a5c50);
+  }
+</style>
