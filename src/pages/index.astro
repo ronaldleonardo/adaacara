@@ -4,7 +4,7 @@ import EventCard from '../components/EventCard.astro';
 import PriceFilter from '../components/PriceFilter.astro';
 import QuickNav from '../components/QuickNav.astro';
 import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, sortBySesi, isPast, categoryEmoji, jakartaShows, pageEvents, citiesOf, isJakartaCity } from '../lib/events';
-import { weekRange, eventsInRange } from '../lib/dates';
+import { weekRange, eventsInRange, dayRange } from '../lib/dates';
 
 const semua = await fetchEvents();
 const events = sortByDate(jakartaShows(semua));
@@ -33,6 +33,17 @@ const mingguIni = sortBySesi(eventsInRange(upcoming, mingguMulai, mingguAkhir));
 const kunciMinggu = new Set(mingguIni.map((e) => e.slug));
 const setelahnya = sortBySesi(upcoming.filter((e) => !kunciMinggu.has(e.slug)));
 const categories = categoriesOf(events);
+
+// Judul & deskripsi homepage: GSC 28 hari terakhir menunjukkan 3.506 tayangan
+// untuk kueri "acara/event jakarta hari ini" tapi CTR cuma 1,37%. Tanggal + jumlah
+// acara hari ini bikin cuplikan terlihat segar dan spesifik, bukan judul tanya.
+// Sama seperti /jakarta/hari-ini/: acara multi-hari yang masih jalan ikut dihitung.
+const { start: hariMulai, end: hariAkhir } = dayRange(0);
+const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
+const tanggalPendek = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+const judulHome = `Acara Jakarta Hari Ini, ${tanggalPendek}: ${acaraHariIni.length} Event`;
+const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
+const deskripsiHome = `Acara Jakarta hari ini dan minggu ini: ${acaraHariIni.length} acara jalan hari ini, ${upcoming.length} acara mendatang. ${gratisHariIni} gratis. Jadwal, lokasi, harga tiket, sudah dicek dari sumber resmi.`;
 const months = monthsOf(events);
 
 // Bulan & kategori dikirim dari data backend, bukan daftar hardcode.
@@ -41,8 +52,8 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
 ---
 
 <BaseLayout
-  title="AdaAcara: Ada Acara Apa di Jakarta Hari Ini?"
-  description={`Acara di Jakarta: konser, festival, pameran, kuliner, dan komunitas. ${events.length} acara terdaftar, diupdate dari sumber publik.`}
+  title={judulHome}
+  description={deskripsiHome}
   canonical="/"
   image={mingguIni[0]?.image || upcoming[0]?.image}
 >
