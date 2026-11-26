@@ -430,7 +430,9 @@ const eventJsonLd = {
     {hasImage ? (
       <a class="event-image-btn" href={event.imageLarge} target="_blank" rel="noopener" aria-label={`Perbesar gambar: ${event.title}`} data-lightbox>
       <img class="event-image" src={event.imageLarge} alt={event.title} width={dimHero ? dimHero.w : undefined} height={dimHero ? dimHero.h : undefined} loading="eager" decoding="async" />
-      <span class="zoom-hint">Klik untuk perbesar</span>
+      <span class="zoom-hint" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" /></svg>
+      </span>
     </a>
     ) : (
       <div class="event-placeholder" aria-hidden="true">
