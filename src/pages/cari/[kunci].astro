@@ -1,0 +1,142 @@
+---
+// P79: halaman hasil pencarian yang HTML-nya berisi (bukan cuma shell + JavaScript).
+// Review Atlas 26 Nov poin 4: "/cari/?q=konser sekarang balik 0 kartu di HTML, Google
+// nggak akan pernah index hasil pencarian, padahal SearchAction di JSON-LD nunjuk ke situ".
+// Sekarang kueri populer punya halaman statis sendiri, dibangun saat build dari daftar
+// acara yang sama dengan /cari/, jadi siapa pun (dan crawler) yang datang tanpa JS tetap
+// melihat hasil lengkap dengan tautan ke halaman acaranya.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import {
+  fetchEvents,
+  hasilKueri,
+  KUERI_POPULER,
+  KUERI_TAUTAN,
+  MIN_HASIL_CARI,
+} from '../../lib/events';
+
+export async function getStaticPaths() {
+  // Semua kueri di daftar selalu dibangun, berapa pun hasilnya. Kalau nanti katalog
+  // menipis, halaman ini tetap 200 (noindex) dan URL yang sudah hidup tidak mendadak 404.
+  return KUERI_POPULER.map((q) => ({ params: { kunci: q.slug } }));
+}
+
+const { kunci } = Astro.params;
+const kueri = KUERI_POPULER.find((q) => q.slug === kunci) ?? KUERI_POPULER[0];
+const semua = hasilKueri(await fetchEvents(), kueri.kata);
+
+// Batas baris di HTML: 40 sama dengan PER_HALAMAN di /cari/, jadi hasil statis dan
+// hasil JS mulai dari jumlah yang sama. Sisanya tetap bisa dilihat lewat /cari/?q=.
+const TAMPIL = 40;
+const tampil = semua.slice(0, TAMPIL);
+const sisa = semua.length - tampil.length;
+
+// Halaman dengan < 8 hasil tidak dilepas ke indeks (tetap 200 supaya tautan tidak mati).
+// Kueri bertanda noindex (tari, expo) juga tidak dilepas: hasilnya banyak salah tangkap.
+const tipis = semua.length < MIN_HASIL_CARI || Boolean(kueri.noindex);
+
+// Judul tab: angka hasil wajib ikut (itu yang dicari orang), brand paling akhir.
+// Kalau kepanjangan, bagian ": N Jadwal" dibuang lebih dulu, bukan namanya.
+const dasarJudul = `Acara ${kueri.judul} di Indonesia`;
+const kandidatJudul = [
+  `${dasarJudul}: ${semua.length} Jadwal | AdaAcara`,
+  `${dasarJudul} | AdaAcara`,
+  `Acara ${kueri.judul} | AdaAcara`,
+];
+const judul = kandidatJudul.find((t) => t.length <= 60) ?? kandidatJudul[kandidatJudul.length - 1];
+
+const deskripsi =
+  `Daftar ${semua.length} acara ${kueri.kata} mendatang di Indonesia, urut dari yang paling dekat. ` +
+  `Lengkap dengan tanggal, jam, kota, harga tiket, dan tautan ke halaman acaranya.`;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `${dasarJudul} (${semua.length} acara)`,
+  numberOfItems: semua.length,
+  itemListElement: semua.map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+
+const lain = KUERI_TAUTAN.filter((q) => q.slug !== kueri.slug);
+---
+
+<BaseLayout
+  title={judul}
+  description={deskripsi}
+  canonical={`/cari/${kueri.slug}/`}
+  noindex={tipis}
+  itemListJsonLd={tipis ? undefined : itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Cari Acara', url: '/cari/' },
+    { name: `Acara ${kueri.judul}` },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <div class="breadcrumb">
+        <a href="/">Home</a> / <a href="/cari/">Cari Acara</a> / {kueri.judul}
+      </div>
+      <h1>Acara {kueri.judul} di Indonesia</h1>
+      <p>
+        {semua.length > 0 ? (
+          <>
+            {semua.length} acara {kueri.kata} mendatang dari semua kota, diurutkan dari yang
+            paling dekat. Menampilkan {tampil.length} teratas.
+          </>
+        ) : (
+          <>Belum ada acara {kueri.kata} di katalog kami hari ini.</>
+        )}
+      </p>
+      <div class="cat-pills" style="justify-content:flex-start">
+        {lain.map((q) => (
+          <a href={`/cari/${q.slug}/`}>{q.judul}</a>
+        ))}
+      </div>
+    </div>
+
+    {semua.length > 0 ? (
+      <>
+        <h2 class="section-title">
+          Jadwal Lengkap <span class="chip">{semua.length} acara</span>
+        </h2>
+        <div class="event-grid">
+          {tampil.map((e) => <EventCard event={e} />)}
+        </div>
+        {sisa > 0 && (
+          <p class="cari-sisa">
+            {sisa} acara {kueri.kata} lain belum ditampilkan di halaman ini.{' '}
+            <a href={`/cari/?q=${encodeURIComponent(kueri.kata)}`}>
+              Lihat semua {semua.length} hasil di pencarian
+            </a>
+          </p>
+        )}
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">🔍</div>
+        <p>
+          Katalog kami belum punya acara {kueri.kata}. Coba <a href="/semua/">semua acara mendatang</a>{' '}
+          atau <a href="/kota/">pilih kota</a>.
+        </p>
+      </div>
+    )}
+  </div>
+
+  <style>
+    .cari-sisa {
+      margin: 22px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.95rem;
+    }
+    .cari-sisa a {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  </style>
+</BaseLayout>

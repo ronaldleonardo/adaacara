@@ -6,7 +6,7 @@
 // jatuh berbulan-bulan lalu, sementara hitungannya bilang "acara mendatang". Sekarang
 // acara bertanggal dulu (urut sesi), pass yang sedang berjalan di bawahnya dengan
 // penanda `r` + tanggal berlaku `e`, supaya barisnya bisa ditulis "Berlaku terus, s.d. X".
-import { fetchEvents, pageEvents, pisahBerlakuTerus, rentangAcara } from '../../lib/events';
+import { fetchEvents, pageEvents, pisahBerlakuTerus, rentangAcara, priceInfo } from '../../lib/events';
 
 export async function GET() {
   // Samakan dengan halaman yang benar-benar dibangun: belum lewat, tanpa dobel.
@@ -24,7 +24,10 @@ export async function GET() {
       d: e.start_datetime,
       // Akhir yang dipakai tampilan: masa berlaku untuk pass, sesi selesai untuk acara biasa.
       e: r.jendela ? r.berlakuSampai : r.selesai || e.start_datetime,
-      p: e.price?.label || '',
+      // P79: label harga dari priceInfo(), bukan e.price.label. price.label tidak ada di
+      // model EventItem, jadi seluruh 949 baris keluar dengan p kosong: /cari/ tidak pernah
+      // menampilkan harga dan kueri "gratis" tidak bisa menemukan tiket gratis.
+      p: priceInfo(e).label,
       f: e.is_free ? 1 : 0,
       // r = tiket/pass berjendela panjang yang sudah berjalan (label "Berlaku terus").
       ...(pass ? { r: 1 } : {}),

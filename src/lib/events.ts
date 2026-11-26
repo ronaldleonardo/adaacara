@@ -855,6 +855,106 @@ export function pisahBerlakuTerus(
   return { jadwal: sortBySesi(jadwal, now), berlakuTerus: sortBySesi(berlakuTerus, now) };
 }
 
+// P79: halaman pencarian statis. /cari/ selama ini cuma shell + JavaScript: HTML-nya
+// kosong sebelum JS jalan, jadi Google tidak pernah melihat satu pun hasil, padahal
+// SearchAction di JSON-LD menunjuk ke sana. Sekarang daftar hasil juga dirender saat
+// build untuk kueri populer (/cari/konser/, /cari/gratis/, dst), dan aturan cocoknya
+// satu tempat: normal() + teksCari() di bawah dipakai halaman statis itu DAN ditiru
+// persis oleh skrip di /cari/, jadi angka di judul halaman = jumlah baris yang tampil.
+//
+// Normalisasi: NFD memisahkan aksen jadi tanda gabung (U+0300-U+0366) lalu dibuang,
+// apostrof tipografis/lurus dibuang dari dua sisi. Tanpa ini "pokemon" tidak menemukan
+// "Pokémon" dan "cafe" cuma dapat 8 dari 34 (P51).
+export function normalCari(teks: string): string {
+  return String(teks || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u02bc'`\u00b4]/g, '')
+    .toLowerCase();
+}
+
+// Teks yang dicari: judul, venue, kota, kategori mentah (slug), dan label harga.
+// Label harga ikut supaya "gratis" benar-benar menemukan tiket gratis, bukan cuma
+// acara yang kebetulan menulis kata gratis di judulnya.
+export function teksCari(event: EventItem): string {
+  return normalCari(
+    `${event.title} ${event.venue?.name || ''} ${event.city} ${(event.category || []).join(',')} ${priceInfo(event).label}`
+  );
+}
+
+export function cariAcara(events: EventItem[], kata: string): EventItem[] {
+  const bagian = normalCari(kata).split(/\s+/).filter(Boolean);
+  if (!bagian.length) return events;
+  return events.filter((e) => {
+    const isi = teksCari(e);
+    return bagian.every((b) => isi.includes(b));
+  });
+}
+
+// Daftar dasar pencarian: acara bertanggal dulu, pass yang sedang berjalan di belakang,
+// sama seperti /data/events.json (P66) supaya hasil statis dan hasil JS berurutan sama.
+export function basisCari(events: EventItem[], now: Date = new Date()): EventItem[] {
+  const { jadwal, berlakuTerus } = pisahBerlakuTerus(pageEvents(events), now);
+  return [...jadwal, ...berlakuTerus];
+}
+
+export interface KueriCari {
+  slug: string;
+  kata: string;
+  judul: string;
+  // Kueri yang tetap dibangun (URL-nya sudah hidup, jangan ditinggal 404) tapi tidak
+  // dipromosikan: tidak masuk chip "Pencarian populer" dan halamannya noindex.
+  // Dipakai untuk kueri yang hasilnya banyak salah tangkap karena pencocokan substring.
+  noindex?: boolean;
+}
+
+// Daftar kueri yang dibangun sebagai halaman. Dipilih dari angka katalog (probe siklus
+// 26 Nov: konser 217, festival 133, komunitas 110, gratis 107, yoga 78, workshop 75,
+// kuliner 59, olahraga 53, teater 41, religi 34, keluarga 29, pameran 10), bukan dari
+// daftar contoh pesan. Kueri yang hasilnya tinggal sedikit tetap dibangun (URL tidak
+// boleh lahir lalu mati) tapi di-noindex sampai >= 8 hasil.
+//
+// "tari" dan "expo" sengaja noindex: pencarian memakai cocok-substring, jadi "tari"
+// menangkap 10 dari 12 hasil dari venue "Ashtari Yoga" (Ash-TARI) dan "expo" cuma
+// mengulang "pameran" lewat nama venue "Jakarta International Expo". Halamannya tetap
+// 200 supaya URL yang sudah live tidak mendadak 404, tapi tidak dilepas ke indeks.
+export const KUERI_POPULER: KueriCari[] = [
+  { slug: 'konser', kata: 'konser', judul: 'Konser' },
+  { slug: 'festival', kata: 'festival', judul: 'Festival' },
+  { slug: 'komunitas', kata: 'komunitas', judul: 'Komunitas' },
+  { slug: 'gratis', kata: 'gratis', judul: 'Gratis' },
+  { slug: 'yoga', kata: 'yoga', judul: 'Yoga' },
+  { slug: 'workshop', kata: 'workshop', judul: 'Workshop' },
+  { slug: 'kuliner', kata: 'kuliner', judul: 'Kuliner' },
+  { slug: 'olahraga', kata: 'olahraga', judul: 'Olahraga' },
+  { slug: 'teater', kata: 'teater', judul: 'Teater' },
+  { slug: 'keluarga', kata: 'keluarga', judul: 'Keluarga' },
+  { slug: 'religi', kata: 'religi', judul: 'Religi' },
+  { slug: 'pameran', kata: 'pameran', judul: 'Pameran' },
+  { slug: 'tari', kata: 'tari', judul: 'Tari', noindex: true },
+  { slug: 'expo', kata: 'expo', judul: 'Expo', noindex: true },
+];
+
+// Yang dipromosikan di chip /cari/ dan di halaman pencarian lain.
+export const KUERI_TAUTAN: KueriCari[] = KUERI_POPULER.filter((q) => !q.noindex);
+
+// Ambang index buat halaman pencarian. Di bawah ini halaman tetap 200 tapi noindex,
+// karena daftar 2-3 baris tidak layak jadi hasil pencarian Google.
+export const MIN_HASIL_CARI = 8;
+
+// Cache hasil pencarian per build: getStaticPaths dan isi halaman memanggil ini dengan
+// daftar event yang sama, jadi jangan dihitung ulang 12 kali untuk 12 kueri.
+let cacheCari: { sumber: EventItem[]; peta: Map<string, EventItem[]> } | null = null;
+
+export function hasilKueri(events: EventItem[], kata: string): EventItem[] {
+  if (!cacheCari || cacheCari.sumber !== events) {
+    const dasar = basisCari(events);
+    cacheCari = { sumber: events, peta: new Map() };
+    for (const q of KUERI_POPULER) cacheCari.peta.set(q.kata, cariAcara(dasar, q.kata));
+  }
+  return cacheCari.peta.get(kata) || cariAcara(basisCari(events), kata);
+}
+
 // Cache hasil judulHalaman() untuk satu build (lihat komentar di fungsinya).
 let judulCache: { sumber: EventItem[]; hasil: Map<string, string> } | null = null;
 

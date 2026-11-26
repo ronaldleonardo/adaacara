@@ -1,5 +1,40 @@
 ---
+// P79: halaman ini dulu shell kosong + JavaScript. Review Atlas 26 Nov poin 4:
+// "/cari/?q=konser balik 0 kartu di HTML (cuma shell + 'Pencarian butuh JavaScript'),
+// Google nggak akan pernah index hasil pencarian". Sekarang 40 acara terdekat dirender
+// saat build ke dalam HTML yang sama dengan yang dipakai JS, plus pintu ke halaman
+// statis /cari/<kueri>/ (konser, festival, gratis, dst) yang isinya juga hasil nyata.
+// JS tetap mengambil alih setelah events.json termuat, jadi pengalaman mengetik tidak
+// berubah; yang berubah cuma: HTML-nya tidak lagi kosong.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  fetchEvents,
+  basisCari,
+  cariAcara,
+  KUERI_TAUTAN,
+  priceInfo,
+  rentangAcara,
+  sedangBerlangsung,
+  formatDateShort,
+  zonaKota,
+} from '../lib/events';
+
+const AWAL = 40;
+const dasar = basisCari(await fetchEvents());
+const awal = dasar.slice(0, AWAL);
+const jumlahKueri = KUERI_TAUTAN.map((q) => ({ ...q, n: cariAcara(dasar, q.kata).length }));
+
+// Baris statis memakai aturan tanggal yang sama dengan skrip di bawah (P66): pass yang
+// sudah berjalan tidak boleh tampil seolah acara bertanggal lama.
+const barisTanggal = (e: (typeof awal)[number]) => {
+  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  const tz = zonaKota(e.city).tz;
+  if (r.jendela && sedangBerlangsung(e)) {
+    const sampai = r.berlakuSampai ? formatDateShort(r.berlakuSampai, tz) : '';
+    return { label: 'Berlaku terus', sampai };
+  }
+  return { label: formatDateShort(e.start_datetime, tz), sampai: '' };
+};
 ---
 
 <BaseLayout
@@ -21,10 +56,49 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       autofocus
       aria-label="Cari acara"
     />
-    <p class="search-count" id="count" aria-live="polite"></p>
-    <ul class="search-results" id="hasil"></ul>
+
+    <h2 class="section-title">Hasil <span class="chip">{dasar.length} acara</span></h2>
+    <p class="search-count" id="count" aria-live="polite">
+      {dasar.length} acara mendatang, mulai dari yang paling dekat.
+    </p>
+    <ul class="search-results" id="hasil">
+      {awal.map((e) => {
+        const t = barisTanggal(e);
+        return (
+          <li>
+            <a href={`/e/${e.slug}/`}>
+              <span class="sr-date">
+                {t.label}
+                {t.sampai && <small>s.d. {t.sampai}</small>}
+              </span>
+              <span class="sr-body">
+                <strong>{e.title}</strong>
+                <span>{e.venue?.name || ''}{e.city && e.city !== 'Jakarta' ? ` · ${e.city}` : ''}</span>
+              </span>
+              <span class="sr-price">{priceInfo(e).label}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
     <button id="more" class="search-more" type="button" hidden>Muat lebih banyak</button>
-    <noscript><p class="search-sub">Pencarian butuh JavaScript. Semua acara tetap bisa dilihat di <a href="/jakarta/">/jakarta/</a>.</p></noscript>
+    <noscript>
+      <p class="search-sub">
+        Pencarian langsung butuh JavaScript, tapi {awal.length} acara terdekat sudah tampil di atas
+        dan bisa diklik. Pencarian populer ada di bawah ini.
+      </p>
+    </noscript>
+
+    <h2 class="section-title pop-head">Pencarian populer</h2>
+    <div class="cat-pills" style="justify-content:flex-start">
+      {jumlahKueri.map((q) => (
+        <a href={`/cari/${q.slug}/`}>{q.judul} ({q.n})</a>
+      ))}
+    </div>
+    <p class="search-sub pop-note">
+      Halaman pencarian itu dibuat saat build, jadi isinya langsung terbaca tanpa menunggu
+      JavaScript. Untuk acara per kota, mulai dari <a href="/kota/">daftar kota</a>.
+    </p>
   </div>
 </BaseLayout>
 
@@ -43,19 +117,22 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   // "Pokémon", "café", "Noël", "Let's Give". NFD memisahkan aksen jadi tanda
   // gabung (U+0300-U+036F) lalu dibuang; apostrof tipografis dan lurus juga
   // dibuang dari dua sisi, jadi "mens circle" tetap menemukan "MEN'S CIRCLE".
-  function normal(teks) {
+  function normal(teks: string) {
     return String(teks || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[\u2018\u2019\u02bc'`\u00b4]/g, '')
       .toLowerCase();
   }
-  const teksCari = (e) => normal(`${e.t} ${e.v} ${e.c} ${e.k}`);
-  let indeks = [];
+  // P79: label harga ikut diindeks supaya "gratis" menemukan tiket gratis beneran,
+  // bukan cuma acara yang menulis kata gratis di judulnya. Sama dengan teksCari()
+  // di src/lib/events.ts (dipakai halaman statis /cari/<kueri>/).
+  const teksCari = (e: any) => normal(`${e.t} ${e.v} ${e.c} ${e.k} ${e.p}`);
+  let indeks: string[] = [];
   let kataAktif = '';
   let batas = PER_HALAMAN;
 
-  function tgl(iso) {
+  function tgl(iso: string) {
     if (!iso) return '';
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '';
@@ -66,7 +143,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   // Barisnya ditulis "Berlaku terus" (pass) atau "Berlangsung" (acara beberapa hari yang
   // sedang jalan) + masa berlakunya; tanggal mulai yang sudah lewat tidak ditampilkan.
   // Acara yang mulai hari ini tetap menampilkan tanggalnya seperti biasa.
-  function tanggalSel(e) {
+  function tanggalSel(e: any) {
     const mulai = new Date(e.d);
     const akhir = e.e ? new Date(e.e) : mulai;
     const sekarang = Date.now();
@@ -85,7 +162,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     return `<span class="sr-date">${tgl(e.d)}</span>`;
   }
 
-  function render(rows, kata, ulang) {
+  function render(rows: any[], kata: string, ulang: boolean) {
     if (!list) return;
     if (ulang) batas = PER_HALAMAN;
     const tampil = rows.slice(0, batas);
@@ -147,7 +224,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       render(semua, '', true);
       const dariUrl = new URLSearchParams(location.search).get('q');
       if (dariUrl) {
-        if (input) input.value = dariUrl;
+        if (input) (input as HTMLInputElement).value = dariUrl;
         cari(dariUrl);
       }
     })
@@ -155,7 +232,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (count) count.textContent = 'Gagal memuat daftar acara. Coba muat ulang.';
     });
 
-  input?.addEventListener('input', () => cari(input.value));
+  input?.addEventListener('input', () => cari((input as HTMLInputElement).value));
 </script>
 
 <style is:global>
@@ -183,6 +260,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     color: var(--ink);
   }
   .search-results a:hover { background: #fffaf5; }
+  .pop-head { margin-top: 40px; }
+  .pop-note { margin: 12px 0 0; font-size: 0.9rem; }
   .search-more {
     display: block;
     width: 100%;
