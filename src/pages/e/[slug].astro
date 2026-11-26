@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { dimensiGambar } from '../../lib/imgdims';
 import {
   fetchEvents,
   bySlug,
@@ -258,6 +259,8 @@ const kapanLain = (e: any): string => {
   return `Sedang berlangsung · s.d. ${formatDate(e.end_datetime || e.start_datetime, z.tz)}`;
 };
 const hasImage = Boolean(event.image);
+// P74: rasio poster dipakai untuk memesan ruang sebelum gambar tiba (anti layout shift).
+const dimHero = dimensiGambar(event.imageLarge);
 
 // Field baru dari backend Atlas (semua nullable, jadi harus tahan null).
 const qs = typeof event.quality_score === 'number' ? event.quality_score : null;
@@ -426,7 +429,7 @@ const eventJsonLd = {
 
     {hasImage ? (
       <a class="event-image-btn" href={event.imageLarge} target="_blank" rel="noopener" aria-label={`Perbesar gambar: ${event.title}`} data-lightbox>
-      <img class="event-image" src={event.imageLarge} alt={event.title} loading="eager" decoding="async" />
+      <img class="event-image" src={event.imageLarge} alt={event.title} width={dimHero ? dimHero.w : undefined} height={dimHero ? dimHero.h : undefined} loading="eager" decoding="async" />
       <span class="zoom-hint">Klik untuk perbesar</span>
     </a>
     ) : (

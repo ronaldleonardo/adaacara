@@ -720,6 +720,7 @@ a:hover { text-decoration: underline; }
 /* Satu gambar saja di halaman detail; jangan dipaksa full-bleed. */
 .event-image {
   width: 100%;
+  height: auto;
   max-height: 460px;
   object-fit: contain;
   background: #fdf0e6;
