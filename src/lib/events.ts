@@ -710,7 +710,8 @@ export function serpTitle(
   nama: string,
   kota?: string,
   tanggal?: string,
-  tanggalPendek?: string
+  tanggalPendek?: string,
+  harga?: string
 ): string {
   const bersih = cleanText(nama).replace(/\s+/g, ' ').trim();
   const kotaBersih = cleanText(kota || '').replace(/\s+/g, ' ').trim();
@@ -719,11 +720,18 @@ export function serpTitle(
     kotaBersih && !sebutKota(bersih, kotaBersih) ? `${bersih} di ${kotaBersih}` : bersih;
   const tgl = (tanggal || '').trim();
   const tglRingkas = (tanggalPendek || '').trim();
+  const token = (harga || '').trim();
+  // Tanggal tanpa jam: "28 Nov, 14.00" -> "28 Nov". Jam dilepas lebih dulu supaya hook
+  // harga tetap muat tanpa membuang tanggalnya (P81).
+  const tglHari = tgl.replace(/,\s*\d{1,2}[.:]\d{2}\s*$/, '').trim();
   // Tanggal pendek dipakai lebih dulu: satu acara bisa punya beberapa jadwal,
   // dan tanpa tanggal judulnya jadi kembar persis di mata Google.
   const kandidat = [
+    tgl && token ? `${dasar} · ${tgl} · ${token}` : '',
+    tglHari && token ? `${dasar} · ${tglHari} · ${token}` : '',
     tgl ? `${dasar} · ${tgl}` : '',
     tglRingkas ? `${dasar} · ${tglRingkas}` : '',
+    token ? `${dasar} · ${token}` : '',
     `${dasar} | AdaAcara`,
   ].filter(Boolean);
   for (const k of kandidat) {
@@ -981,7 +989,7 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
       timeZone: zonaKota(e.city).tz,
     });
   const dasar = new Map<string, string>();
-  for (const e of halaman) dasar.set(e.slug, serpTitle(e.title, e.city, tanggalPanjang(e)));
+  for (const e of halaman) dasar.set(e.slug, serpTitle(e.title, e.city, tanggalPanjang(e), undefined, hargaToken(e)));
 
   // Kelompokkan halaman per title dasar. Grup isi 1 = sudah aman.
   const grup = new Map<string, EventItem[]>();
@@ -1018,7 +1026,7 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
         .filter(Boolean);
       let judul = '';
       for (const pembeda of kandidat) {
-        const coba = serpTitle(e.title, e.city, undefined, pembeda);
+        const coba = serpTitle(e.title, e.city, undefined, pembeda, hargaToken(e));
         if (!terpakai.has(coba)) {
           judul = coba;
           break;
@@ -1027,7 +1035,7 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
       // Jaring terakhir: kalau tanggal dan jam sama, pakai ujung slug sebagai pembeda.
       if (!judul) {
         const ujung = e.slug.split('-').slice(-1)[0];
-        judul = serpTitle(e.title, e.city, undefined, `${kandidat[0] || ''} ${ujung}`.trim());
+        judul = serpTitle(e.title, e.city, undefined, `${kandidat[0] || ''} ${ujung}`.trim(), hargaToken(e));
       }
       hasil.set(e.slug, judul);
       terpakai.add(judul);
@@ -1503,6 +1511,34 @@ export function isFree(event: EventItem): boolean {
 
 export function priceLabel(event: EventItem): string {
   return priceInfo(event).label;
+}
+
+// P81: hook harga untuk judul halaman detail (FIX 2 brief GSC Atlas, bus #44).
+// Tiga halaman berimpresi tinggi tapi CTR ~0 (high-school-fest 559 impresi 0,18%,
+// rawamangun 333/0, kickfest 227/1) karena judulnya cuma nama + kota + tanggal, tidak ada
+// alasan tambahan untuk diklik. Harga tiketnya SUDAH ada di payload (priceInfo), jadi token
+// ini tidak mengarang apa pun dan tidak menambah data baru. Bentuknya sengaja pendek supaya
+// masih muat 60 karakter bersama nama + tanggal: "Gratis", "Rp 120rb" (harga tunggal),
+// "Rp 120rb+" (rentang: tanda + artinya harga MULAI dari situ). Harga yang belum diumumkan
+// tidak diberi token, karena "Cek harga" di judul justru melemahkan.
+export function hargaToken(event: EventItem): string {
+  const info = priceInfo(event);
+  if (info.kind === 'free') return 'Gratis';
+  if (info.kind !== 'paid') return '';
+  const min = event.price?.min ?? null;
+  const max = event.price?.max ?? null;
+  const angka = min !== null && min > 0 ? min : max;
+  if (!angka || !Number.isFinite(angka) || angka <= 0) return '';
+  // Notasi pendek: "Rp 15rb", "Rp 6jt". Harga yang tidak bulat ditulis lengkap
+  // ("Rp 1.967.961") supaya tidak ada pembulatan yang menyesatkan.
+  const ringkas = (n: number): string => {
+    if (n % 1_000_000 === 0) return `Rp ${n / 1_000_000}jt`;
+    if (n % 1000 === 0 && n < 1_000_000) return `Rp ${n / 1000}rb`;
+    return `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(n)}`;
+  };
+  const rupiah = ringkas(angka);
+  const mulai = min !== null && max !== null && max > min;
+  return mulai ? `${rupiah}+` : rupiah;
 }
 
 // Meta description: banyak event (terutama hasil scraping) deskripsinya kosong atau cuma
