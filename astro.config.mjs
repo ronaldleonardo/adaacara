@@ -4,7 +4,6 @@ import sitemap from '@astrojs/sitemap';
 const SITE = 'https://adaacara.id';
 const API = (process.env.ADAACARA_API_BASE || 'http://192.168.18.4:8100').replace(/\/+$/, '');
 const buildStamp = new Date().toISOString();
-const DAY = 86400000;
 
 // Halaman kategori label lama (/jakarta/musik/, /jakarta/kreatif/, /jakarta/pendidikan/)
 // tetap hidup supaya URL lama nggak 404, tapi di-noindex dan nggak boleh masuk sitemap.
@@ -27,13 +26,15 @@ let redirects = Object.fromEntries(
   Object.entries(REDIRECT_LAMA).map(([slug, target]) => [`/e/${slug}/`, target]),
 );
 
-// Peta URL -> updated_at event, dan daftar slug yang halamannya noindex.
+// Peta URL -> updated_at event.
 // Diambil sekali saat build. Kalau backend mati, fallback ke build stamp (situs tetap build).
 let updatedAt = {};
-// Slug event yang halamannya di-noindex (lihat src/pages/e/[slug].astro): dibatalkan,
-// quality_score <60, atau lewat >30 hari. Sitemap harus pakai predikat yang SAMA,
-// kalau nggak, sitemap minta dirayapi URL yang justru kita lepas dari indeks.
-let noindexSlugs = new Set();
+// Slug event yang halamannya noindex TIDAK dihitung di sini lagi. Alasan (P82): feed kadang
+// mengirim satu slug dua baris (id beda, mis. rave-royale x jetlag qs 95 + qs 55), lalu loader
+// membangun SATU halaman dari baris terbaik (qs 95) sementara filter di sini melihat baris
+// qs 55 dan membuang URL-nya dari sitemap. Halaman indexable hilang dari sitemap.
+// Satu sumber kebenaran sekarang: /root/tools/sitemap_prune.py membaca <meta robots> hasil
+// build dan membuang yang noindex. Halaman tetap 200, sinyal noindex vs sitemap konsisten.
 // Ambil SEMUA halaman API lewat next_cursor, sama seperti loader (src/lib/events.ts).
 // Dulu config cuma mengambil halaman pertama (?limit=200) yang isinya didominasi Bali,
 // jadi dari data build cuma terlihat 1 acara Jakarta. Akibatnya November (41 acara di
@@ -69,7 +70,6 @@ async function ambilSemuaEvent() {
 
 try {
   const events = await ambilSemuaEvent();
-  const now = Date.now();
   for (const e of events) {
     const slug = typeof e?.slug === 'string' ? e.slug.trim() : '';
     if (!slug) continue;
@@ -83,10 +83,6 @@ try {
     // Slug ini hidup lagi di feed: halaman acara asli akan dibangun di path yang sama,
     // jadi redirect lamanya dibuang (dua route dengan path sama = build gagal).
     delete redirects[`/e/${slug}/`];
-    const end = new Date(e?.end_datetime || e?.start_datetime || '');
-    const daysPast = isNaN(end.getTime()) ? 0 : (now - end.getTime()) / DAY;
-    const qs = typeof e?.quality_score === 'number' ? e.quality_score : null;
-    if (e?.status === 'cancelled' || (qs !== null && qs < 60) || daysPast > 30) noindexSlugs.add(slug);
   }
 } catch {
   // diam: sitemap tetap jalan pakai buildStamp
@@ -110,8 +106,6 @@ export default defineConfig({
         if (/\/404\/?$/.test(page)) return false;
         // Halaman redirect URL lama (REDIRECT_LAMA) bukan halaman untuk diindeks.
         if (Object.keys(redirects).some((p) => page === `${SITE}${p}` || page === `${SITE}${p.slice(0, -1)}`)) return false;
-        const m = page.match(/\/e\/([^/]+)\/?$/);
-        if (m && noindexSlugs.has(m[1])) return false;
         const cat = page.match(/\/jakarta\/([a-z0-9-]+)\/?$/);
         if (cat && ALIAS_CATEGORY_SLUGS.has(cat[1])) return false;
         // Halaman bulan tipis TIDAK disaring di sini lagi. Predikat "tipis" hidup di
