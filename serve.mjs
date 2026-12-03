@@ -90,6 +90,32 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
+  // favicon.ico diminta browser dan bot crawler. Situs ini pakai SVG, jadi
+  // dialihkan permanen daripada balas 404 (38 permintaan di .404.log).
+  if (path === '/favicon.ico') {
+    res.writeHead(301, { Location: '/favicon.svg' });
+    return res.end();
+  }
+
+  // Kategori yang berubah nama. /jakarta/musik/ masih diminta orang dan Google.
+  const ALIAS = { '/jakarta/musik/': '/jakarta/konser/', '/jakarta/music/': '/jakarta/konser/' };
+  if (ALIAS[path]) {
+    res.writeHead(301, { Location: ALIAS[path] + url.search });
+    return res.end();
+  }
+
+  // Hub bulan yang sudah lewat. Halamannya sengaja tidak dibangun lagi, tapi URL-nya
+  // masih diminta. Arahkan ke hub kota daripada 404.
+  const bulanLalu = path.match(/^\/([a-z0-9-]+)\/(\d{4})-(\d{2})\/$/i);
+  if (bulanLalu) {
+    const sekarang = new Date();
+    const kunci = `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}`;
+    if (`${bulanLalu[2]}-${bulanLalu[3]}` < kunci) {
+      res.writeHead(301, { Location: `/${bulanLalu[1]}/` });
+      return res.end();
+    }
+  }
+
   // URL tanpa garis miring di akhir disamakan ke bentuk canonical (/blora -> /blora/).
   // Hanya untuk path tanpa ekstensi; file .xml/.json/.ics/.svg dibiarkan apa adanya.
   if (path.length > 1 && !path.endsWith('/') && !extname(path)) {
@@ -107,6 +133,21 @@ const server = http.createServer(async (req, res) => {
   }
   if (rel === '' || rel === '/') rel = 'index.html';
   let file = await anyFile(join(ROOT, rel.replace(/^\//, '')));
+
+  // Acara yang sudah tidak ada: daripada 404, antar ke pencarian dengan kata kunci
+  // dari slug-nya. Orang tetap dapat sesuatu, dan URL lama tidak jadi jalan buntu.
+  if (!file && path.startsWith('/e/')) {
+    const kata = path.slice(3).replace(/\/+$/, '')
+      .replace(/-\d{4}-\d{2}-\d{2}$/, '')
+      .replace(/-/g, ' ')
+      .trim();
+    if (kata) {
+      catat404(path, req.headers['user-agent']);
+      res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}` });
+      return res.end();
+    }
+  }
+
   if (!file) {
     catat404(path, req.headers['user-agent']);
     file = await anyFile(join(ROOT, '404'));

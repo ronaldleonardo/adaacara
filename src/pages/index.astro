@@ -48,6 +48,8 @@ const categories = categoriesOf(events);
 // Sekarang homepage memegang brand + kota, dan kueri "hari ini" diserahkan ke
 // /jakarta/hari-ini/ lewat tautan hero dengan anchor "Acara hari ini di Jakarta".
 const { start: hariMulai, end: hariAkhir } = dayRange(0);
+const { start: besokMulai, end: besokAkhir } = dayRange(1);
+const acaraBesok = sortBySesi(eventsInRange(upcoming, besokMulai, besokAkhir));
 const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
 const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
 
@@ -135,6 +137,14 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <div class="event-grid">
               {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} />)}
             </div>
+            {acaraHariIni.length < 5 && acaraBesok.length > 0 && (
+              <>
+                <p class="section-sub" style="margin-top:20px">Hari ini masih sepi, ini yang jalan besok. <a href="/jakarta/besok/">Semua acara besok &rarr;</a></p>
+                <div class="event-grid">
+                  {acaraBesok.slice(0, 6).map((e) => <EventCard event={e} />)}
+                </div>
+              </>
+            )}
           </>
         )}
 
