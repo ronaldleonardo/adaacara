@@ -162,6 +162,41 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     return `<span class="sr-date">${tgl(e.d)}</span>`;
   }
 
+  function barisAcara(e: any) {
+    const judul = e.t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return `<li><a href="/e/${e.s}/">
+          ${tanggalSel(e)}
+          <span class="sr-body">
+            <strong>${judul}</strong>
+            <span>${e.v}${e.c && e.c !== 'Jakarta' ? ' · ' + e.c : ''}</span>
+          </span>
+          <span class="sr-price">${e.p}</span>
+        </a></li>`;
+  }
+
+  // Halaman acara lama yang sudah tidak ada di katalog diarahkan server ke
+  // /cari/?q=<judul acara>. Hasilnya selalu 0 karena acaranya memang sudah hilang,
+  // jadi dulu pengunjung mendarat di halaman kosong. Sekarang 0 hasil tetap
+  // menampilkan 6 acara terdekat supaya tidak jadi jalan buntu.
+  function acaraTerdekat(n: number) {
+    const sekarang = Date.now();
+    const awalHari = new Date();
+    awalHari.setHours(0, 0, 0, 0);
+    const aktif = semua.filter((e) => {
+      const akhir = new Date(e.e || e.d).getTime();
+      return !isNaN(akhir) && akhir >= sekarang;
+    });
+    // Acara bertanggal lebih dulu (yang bisa langsung didatangi), pass yang sudah
+    // berjalan menyusul di belakang supaya 6 baris ini tidak penuh "Berlaku terus".
+    const bertanggal = aktif
+      .filter((e) => new Date(e.d).getTime() >= awalHari.getTime())
+      .sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    const berjalan = aktif
+      .filter((e) => new Date(e.d).getTime() < awalHari.getTime())
+      .sort((a, b) => String(a.e).localeCompare(String(b.e)));
+    return [...bertanggal, ...berjalan].slice(0, n);
+  }
+
   function render(rows: any[], kata: string, ulang: boolean) {
     if (!list) return;
     if (ulang) batas = PER_HALAMAN;
@@ -171,19 +206,18 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       count.textContent =
         rows.length > tampil.length ? `${dasar} · menampilkan ${tampil.length}` : dasar;
     }
-    list.innerHTML = tampil
-      .map((e) => {
-        const judul = e.t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-        return `<li><a href="/e/${e.s}/">
-          ${tanggalSel(e)}
-          <span class="sr-body">
-            <strong>${judul}</strong>
-            <span>${e.v}${e.c && e.c !== 'Jakarta' ? ' · ' + e.c : ''}</span>
-          </span>
-          <span class="sr-price">${e.p}</span>
-        </a></li>`;
-      })
-      .join('');
+    if (tampil.length > 0) {
+      list.innerHTML = tampil.map(barisAcara).join('');
+    } else {
+      const aman = kata.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const dekat = kata ? acaraTerdekat(6) : [];
+      list.innerHTML =
+        `<li style="list-style:none;padding:14px 0;color:#555">` +
+        (kata ? `Belum ada acara yang cocok dengan "${aman}".` : `Belum ada acara.`) +
+        (dekat.length ? ` Ini yang terdekat:` : ` Coba kata lain atau lihat <a href="/semua/">semua acara</a>.`) +
+        `</li>` +
+        dekat.map(barisAcara).join('');
+    }
     if (more) {
       const sisa = rows.length - tampil.length;
       more.hidden = sisa <= 0;

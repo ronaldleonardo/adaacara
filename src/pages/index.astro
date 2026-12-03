@@ -51,6 +51,11 @@ const { start: hariMulai, end: hariAkhir } = dayRange(0);
 const { start: besokMulai, end: besokAkhir } = dayRange(1);
 const acaraBesok = sortBySesi(eventsInRange(upcoming, besokMulai, besokAkhir));
 const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
+// Acara multi-hari (brightspot, warung kopi) muncul di blok "Hari Ini" sekaligus di
+// blok "besok", jadi beranda terlihat cuma punya 4 acara padahal minggu ini ada 29.
+// Blok besok hanya menampilkan acara yang belum tampil di atas.
+const slugHariIni = new Set(acaraHariIni.map((e) => e.slug));
+const acaraBesokBaru = acaraBesok.filter((e) => !slugHariIni.has(e.slug));
 const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
 
 // Urutan kartu "Hari Ini" pakai bobot kategori, bukan cuma jam mulai. Tanpa ini
@@ -66,10 +71,14 @@ const hariIniUrut = [...acaraHariIni].sort((a, b) => {
 });
 const judulHome = 'Jadwal Acara Jakarta: Konser, Pameran, Festival | AdaAcara';
 const deskripsiHome = `Jadwal acara di Jakarta dan sekitarnya: ${upcoming.length} acara mendatang, dari konser, pameran, festival, sampai komunitas. Tanggal, venue, dan harga tiket, dicek dari sumber resmi.`;
-const months = monthsOf(events);
+// Pill bulan yang sudah lewat dibuang: /jakarta/2026-11/ diarahkan 301 ke /jakarta/,
+// jadi pengunjung yang menekan "November 2026" cuma balik ke halaman yang sama tanpa
+// penjelasan. Pill mulai dari bulan berjalan.
+const bulanSekarang = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).slice(0, 7);
+const months = monthsOf(events).filter((m) => m >= bulanSekarang);
 
 // Bulan & kategori dikirim dari data backend, bukan daftar hardcode.
-const monthKeyNow = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).slice(0, 7);
+const monthKeyNow = bulanSekarang;
 const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${monthLabel(key)})` : monthLabel(key));
 ---
 
@@ -137,11 +146,11 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <div class="event-grid">
               {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} />)}
             </div>
-            {acaraHariIni.length < 5 && acaraBesok.length > 0 && (
+            {acaraHariIni.length < 5 && acaraBesokBaru.length > 0 && (
               <>
                 <p class="section-sub" style="margin-top:20px">Hari ini masih sepi, ini yang jalan besok. <a href="/jakarta/besok/">Semua acara besok &rarr;</a></p>
                 <div class="event-grid">
-                  {acaraBesok.slice(0, 6).map((e) => <EventCard event={e} />)}
+                  {acaraBesokBaru.slice(0, 6).map((e) => <EventCard event={e} />)}
                 </div>
               </>
             )}
