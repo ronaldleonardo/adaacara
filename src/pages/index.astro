@@ -134,9 +134,6 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
       </div>
     ) : (
       <>
-        <QuickNav />
-        <PriceFilter events={upcoming} />
-
         {/* Pengunjung homepage paling sering nanya "hari ini ada apa".
             Section ini jawab langsung, sebelum daftar seminggu. */}
         {acaraHariIni.length > 0 && (
@@ -156,6 +153,9 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             )}
           </>
         )}
+
+        <QuickNav />
+        <PriceFilter events={upcoming} />
 
         <h2 class="section-title">Minggu Ini <span class="chip">{mingguIni.length} acara</span></h2>
         <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>

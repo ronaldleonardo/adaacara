@@ -1055,7 +1055,13 @@ export function showKey(e: EventItem): string {
   // series_key dari Atlas otoritatif: satu pementasan dengan 3 jadwal punya
   // series yang sama, dan dua acara beda nggak akan ketuker walau judulnya mirip.
   // Fallback ke judul+venue buat data lama yang belum punya series_key.
-  if (e.series_key) return `series:${e.series_key}`;
+  if (e.series_key) {
+    // Atlas kadang menulis seri yang sama dengan tanda hubung berbeda
+    // (brightspotutopia-2026 vs brightspot-utopia-2026), sehingga satu festival
+    // tampil dua kartu di beranda dan di hari-ini. Kunci dinormalkan dulu.
+    const seri = e.series_key.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    if (seri) return `series:${seri}`;
+  }
   return `${(e.title || '').toLowerCase()}|${(e.venue?.name || '').toLowerCase()}`;
 }
 

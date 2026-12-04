@@ -20,17 +20,22 @@ for (const e of events) {
   if (sudahBerjalan(e, mulaiHari)) berjalan += 1;
   for (const b of bucketWaktu(e, mulaiHari)) jumlah[b] += 1;
 }
+// Chip dengan angka 0 dulu tetap tampil dan jadi jalan buntu: diklik, hasilnya
+// kosong. Kalau hari itu cuma berisi acara multi-hari, seluruh bar saringan hilang.
+const adaJam = jumlah.pagi + jumlah.siang + jumlah.malam > 0;
 ---
 
+{adaJam && (
 <div class="waktu-filter" role="group" aria-label="Filter acara menurut jam mulai">
   <span class="wf-label">Jam mulai:</span>
   <button type="button" class="wf-btn active" data-waktu="all" aria-pressed="true">Semua <em>{events.length}</em></button>
-  <button type="button" class="wf-btn" data-waktu="pagi" aria-pressed="false">Pagi <em>{jumlah.pagi}</em></button>
-  <button type="button" class="wf-btn" data-waktu="siang" aria-pressed="false">Siang <em>{jumlah.siang}</em></button>
-  <button type="button" class="wf-btn" data-waktu="malam" aria-pressed="false">Malam <em>{jumlah.malam}</em></button>
+  {jumlah.pagi > 0 && <button type="button" class="wf-btn" data-waktu="pagi" aria-pressed="false">Pagi <em>{jumlah.pagi}</em></button>}
+  {jumlah.siang > 0 && <button type="button" class="wf-btn" data-waktu="siang" aria-pressed="false">Siang <em>{jumlah.siang}</em></button>}
+  {jumlah.malam > 0 && <button type="button" class="wf-btn" data-waktu="malam" aria-pressed="false">Malam <em>{jumlah.malam}</em></button>}
   <span class="wf-note" hidden>Nggak ada acara di jam ini. Coba Semua.</span>
 </div>
-{berjalan > 0 && <p class="wf-hint">{berjalan} acara yang sudah berjalan sebelum hari ini cuma tampil di Semua.</p>}
+)}
+{berjalan > 0 && <p class="wf-hint">{berjalan} acara sudah jalan sejak hari sebelumnya, jadi nggak punya jam mulai dan nggak masuk saringan Pagi/Siang/Malam.</p>}
 
 <style>
   .waktu-filter {
