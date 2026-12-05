@@ -11,6 +11,7 @@ import {
   metaDescription,
   metaDescriptionArsip,
   isPast,
+  tanpaJam,
   formatFullDate,
   formatDate,
   formatTime,
@@ -89,8 +90,12 @@ const price = priceInfo(event);
 // P69: end_datetime yang sama persis dengan start_datetime (84 acara) dulu membuat hero
 // menulis "23.00 - 23.00 WIB" dan JSON-LD mengirim endDate == startDate (durasi 0).
 // Jam yang sama tidak diulang, dan akhir sesi jatuh ke durasi standar 3 jam.
-const jamMulai = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
-const jamAkhirSumber = !multiDay && !rentang.jendela && event.end_datetime ? formatTime(event.end_datetime, zona.tz) : '';
+// Acara yang sumbernya cuma kirim tanggal (start = end = 00.00) jangan dipamerkan
+// sebagai acara tengah malam. Chip jam diganti "Jam menyusul" supaya pengunjung tahu
+// jamnya belum ada, bukan salah jam.
+const noJam = tanpaJam(event);
+const jamMulai = multiDay || noJam ? '' : formatTime(event.start_datetime, zona.tz);
+const jamAkhirSumber = !multiDay && !rentang.jendela && !noJam && event.end_datetime ? formatTime(event.end_datetime, zona.tz) : '';
 const jamTeks = [jamMulai, jamAkhirSumber && jamAkhirSumber !== jamMulai ? jamAkhirSumber : '']
   .filter(Boolean)
   .join(' - ');
@@ -184,6 +189,8 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 // Teks share ikut menyebut jam setempat. Acara Bali yang disebar ke WhatsApp tanpa jam
 // bikin penerima menebak; label zona (WIB/WITA/WIT) ditempel supaya tidak salah baca.
 const jamShare = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
+// Jam 00.00 = tanggal saja, bukan acara tengah malam.
+const jamSide = noJam ? '' : formatTime(event.start_datetime, zona.tz);
 // P65: pass yang sudah berjalan dibagikan dengan masa berlakunya, bukan tanggal mulai yang lewat.
 const shareText = berjalanTerus
   ? `${event.title} - tiket berlaku sampai ${selesaiRingkas}${venueBerguna ? ` di ${namaVenue}` : ''}. https://adaacara.id/e/${event.slug}/`
@@ -242,7 +249,7 @@ const site = 'https://adaacara.id';
 // karena satu seri bisa berpindah kota (Jakarta lalu Bali) dan jamnya ikut berubah.
 const kapanAcara = (e: any): string => {
   const z = zonaKota(e.city);
-  const t = formatTime(e.start_datetime, z.tz);
+  const t = tanpaJam(e) ? '' : formatTime(e.start_datetime, z.tz);
   return `${formatDayName(e.start_datetime, z.tz)}, ${formatDate(e.start_datetime, z.tz)}${t ? ` · ${t} ${z.label}` : ''}`;
 };
 // P62: satu jam build untuk semua perbandingan "sudah mulai?" (KINI di atas), supaya
@@ -450,6 +457,7 @@ const eventJsonLd = {
           ⏰ {jamTeks} {zona.label}
         </span>
       )}
+      {noJam && !multiDay && <span class="b">🕗 Jam menyusul</span>}
       {berlakuTeks && <span class="b berlaku">{berlakuTeks}</span>}
       <span class:list={['b', { free: price.kind === 'free' }]}>{price.label}</span>
       {past && <span class="b">Sudah lewat</span>}
@@ -532,10 +540,10 @@ const eventJsonLd = {
             <strong>{berjalanTerus ? 'Sedang berlangsung' : formatDayName(event.start_datetime, zona.tz)}</strong>
             <span>
               {berjalanTerus
-                ? `Sejak ${mulaiRingkas}${formatTime(event.start_datetime, zona.tz) ? `, ${formatTime(event.start_datetime, zona.tz)} ${zona.label}` : ''}`
+                ? `Sejak ${mulaiRingkas}${jamSide ? `, ${jamSide} ${zona.label}` : ''}`
                 : multiDay
                   ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
-                  : `${formatDate(event.start_datetime, zona.tz)}${formatTime(event.start_datetime, zona.tz) ? `, ${formatTime(event.start_datetime, zona.tz)} ${zona.label}` : ''}`}
+                  : `${formatDate(event.start_datetime, zona.tz)}${jamSide ? `, ${jamSide} ${zona.label}` : ''}${noJam ? ' (jam menyusul)' : ''}`}
             </span>
             {berlakuTeks && <span>{berlakuTeks}</span>}
           </div>

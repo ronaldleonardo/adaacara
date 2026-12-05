@@ -142,6 +142,9 @@ const modifiedIso = (() => {
 
   <title>{title}</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <!-- iOS "Tambah ke Layar Utama" minta apple-touch-icon.png sendiri; tanpa ini
+       ikon di layar utama kosong dan .404.log terus mencatat dua URL ini 404. -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href={`/styles/global.css?v=${cssVer}`} />
 </head>
 <body>

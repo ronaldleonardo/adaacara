@@ -311,7 +311,7 @@ function kalimatPembuka(e: EventItem): string {
   const zona = zonaKota(e.city);
   const mulai = e.start_datetime;
   const rentang = rentangAcara(e.start_datetime, e.end_datetime);
-  const jam = formatTime(mulai, zona.tz);
+  const jam = tanpaJam(e) ? '' : formatTime(mulai, zona.tz);
   const hari =
     rentang.jendela || mulai.slice(0, 10) === rentang.selesai.slice(0, 10) || !rentang.selesai
       ? `${formatFullDate(mulai, zona.tz)}${jam ? `, pukul ${jam} ${zona.label}` : ''}`
@@ -1602,9 +1602,28 @@ export function metaDescriptionArsip(event: EventItem, hilang = false): string {
   return potongKata(`${status} ${metaDescription(event)}`);
 }
 
+// Acara tanpa jam: sumber cuma mengirim tanggal, jadi start dan end sama-sama 00:00 di
+// hari yang sama. Dulu acara seperti ini dianggap lewat begitu tengah malam terlewati.
+// Build jalan dini hari, jadi 5 dari 18 acara Jakarta "hari ini" hilang dari
+// /jakarta/hari-ini/, halaman detailnya menulis "Sudah lewat" dan menyembunyikan tombol
+// tiket padahal acaranya baru mulai pagi (contoh: HOTK Year End Celebration 5 Des, jam
+// 10.00 WIB menurut deskripsi sumbernya). Sekarang acara tanpa jam berlaku sampai 24 jam
+// setelah tanggalnya, bukan sampai 00.00.
+export function tanpaJam(event: EventItem): boolean {
+  const s = event.start_datetime || '';
+  return s.length >= 16 && s.slice(11, 16) === '00:00';
+}
+
 export function isPast(event: EventItem, now: Date = new Date()): boolean {
-  const end = new Date(event.end_datetime || event.start_datetime);
-  return !isNaN(end.getTime()) && end.getTime() < now.getTime();
+  const iso = event.end_datetime || event.start_datetime;
+  const end = new Date(iso);
+  if (isNaN(end.getTime())) return false;
+  // Tanggal tanpa jam (00.00) baru boleh disebut lewat sehari setelah tanggalnya,
+  // supaya acara pagi/siang tidak hilang dari daftar "hari ini" saat build dini hari.
+  if (tanpaJam(event) && iso.slice(11, 16) === '00:00') {
+    return now.getTime() - end.getTime() > 24 * 3600000;
+  }
+  return end.getTime() < now.getTime();
 }
 
 // ---------- Format tanggal (id-ID, zona kota acara) ----------
