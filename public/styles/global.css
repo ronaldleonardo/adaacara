@@ -1010,3 +1010,35 @@ a:hover { text-decoration: underline; }
   .fk-row { grid-template-columns: minmax(0, 1fr); }
   .form-kirim { padding: 18px 16px 16px; }
 }
+
+/* P76: harga di kartu ponsel. Di 390px bar harga berada di dasar kartu, di
+   bawah poster, jadi pengunjung harus menggulir untuk tahu gratis atau
+   berbayar. Chip di pojok poster membuat harga terbaca bersamaan dengan judul,
+   dan bar bawah disembunyikan supaya kartu sekitar 50px lebih pendek.
+   Kartu tanpa poster tetap memakai bar bawah karena tidak punya tempat chip. */
+.event-thumb { position: relative; }
+.price-chip { display: none; }
+@media (max-width: 640px) {
+  .price-chip {
+    display: inline-flex;
+    align-items: center;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    max-width: 70%;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.2;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .price-chip[data-kind="free"] { background: #e7f4ec; color: var(--green); }
+  .event-card[data-img="ya"] .event-price { display: none; }
+}
+

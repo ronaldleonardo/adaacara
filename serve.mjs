@@ -17,6 +17,18 @@ const HOST = process.env.HOST || '0.0.0.0';
 const APEX = (process.env.APEX || 'adaacara.id').toLowerCase();
 const LOG404 = join(HERE, '.404.log');
 
+// Slug acara yang benar-benar punya halaman, dibaca dari data build. Dipakai
+// untuk mengantar URL acara lama (slug berubah, dapat akhiran -2, atau jam
+// -1930) ke halaman acara yang sama, bukan ke halaman cari.
+const SLUGS = (async () => {
+  try {
+    const isi = JSON.parse(await readFile(join(ROOT, "data/events.json"), "utf8"));
+    return new Set(isi.map((e) => e && e.s).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+})();
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -98,7 +110,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Kategori yang berubah nama. /jakarta/musik/ masih diminta orang dan Google.
-  const ALIAS = { '/jakarta/musik/': '/jakarta/konser/', '/jakarta/music/': '/jakarta/konser/' };
+  const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/jakarta/belanja/": "/jakarta/" };
   if (ALIAS[path]) {
     res.writeHead(301, { Location: ALIAS[path] + url.search });
     return res.end();
@@ -133,6 +145,29 @@ const server = http.createServer(async (req, res) => {
   }
   if (rel === '' || rel === '/') rel = 'index.html';
   let file = await anyFile(join(ROOT, rel.replace(/^\//, '')));
+
+  // URL acara lama: slug bisa berubah atau dapat akhiran nomor/jam. Kalau
+  // variannya cuma satu dan halamannya ada, antar langsung ke acara itu.
+  if (!file && path.startsWith("/e/")) {
+    const set = await SLUGS;
+    let inti = path.slice(3);
+    while (inti.endsWith("/")) inti = inti.slice(0, -1);
+    const angka = (t) => t.length > 0 && [...t].every((c) => c >= "0" && c <= "9");
+    const calon = new Set();
+    const pisah = inti.lastIndexOf("-");
+    if (pisah > 0 && angka(inti.slice(pisah + 1))) {
+      const dasar = inti.slice(0, pisah);
+      if (set.has(dasar)) calon.add(dasar);
+    }
+    for (const x of set) {
+      if (x.startsWith(inti + "-") && angka(x.slice(inti.length + 1))) calon.add(x);
+      if (inti.startsWith(x + "-") && angka(inti.slice(x.length + 1))) calon.add(x);
+    }
+    if (calon.size === 1) {
+      res.writeHead(301, { Location: "/e/" + [...calon][0] + "/" });
+      return res.end();
+    }
+  }
 
   // Acara yang sudah tidak ada: daripada 404, antar ke pencarian dengan kata kunci
   // dari slug-nya. Orang tetap dapat sesuatu, dan URL lama tidak jadi jalan buntu.
