@@ -21,6 +21,12 @@ const REDIRECT_LAMA = {
   'my-chemical-romance-live-in-jakarta-2026': '/jakarta/konser/',
   'homelife-expo-indonesia-jakarta-2026-11-25': '/e/homelife-expo-indonesia-2026-jakarta-2026-11-25/',
   'pesta-juara-semarang-semarang-2026-11-21': '/semarang/',
+  // 7 Des: pengunjung HP minta URL ini 6x sejak 1 Des. Acaranya masih ada, cuma
+  // slug berubah (venue jadi Solo), dan pencarian dari slug lama 0 hasil.
+  'lounge-asia-jakarta-meetup-easy-english-jakarta-bekasi-2026-12-10':
+    '/e/lounge-asia-jakarta-meetup-easy-english-jakarta-solo-2026-12-10/',
+  // 11 permintaan sejak 1 Des, acara sudah tidak ada di feed (Jan 2027). Antar ke hub kota.
+  'risk-banking-frontline-roles-jakarta-2027-01-19': '/jakarta/',
 };
 let redirects = Object.fromEntries(
   Object.entries(REDIRECT_LAMA).map(([slug, target]) => [`/e/${slug}/`, target]),

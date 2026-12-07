@@ -197,12 +197,14 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     return [...bertanggal, ...berjalan].slice(0, n);
   }
 
-  function render(rows: any[], kata: string, ulang: boolean) {
+  function render(rows: any[], kata: string, ulang: boolean, dugaan = false) {
     if (!list) return;
     if (ulang) batas = PER_HALAMAN;
     const tampil = rows.slice(0, batas);
     if (count) {
-      const dasar = kata ? `${rows.length} acara cocok dengan "${kata}"` : `${rows.length} acara`;
+      const dasar = kata
+        ? `${rows.length} acara ${dugaan ? 'mirip' : 'cocok'} dengan "${kata}"`
+        : `${rows.length} acara`;
       count.textContent =
         rows.length > tampil.length ? `${dasar} · menampilkan ${tampil.length}` : dasar;
     }
@@ -237,10 +239,24 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       return;
     }
     const bagian = q.split(/\s+/).filter(Boolean);
-    hasil = semua.filter((e, i) => {
-      const isi = indeks[i] ?? teksCari(e);
-      return bagian.every((b) => isi.includes(b));
-    });
+    const cocok = (kata: string[]) =>
+      semua.filter((e, i) => {
+        const isi = indeks[i] ?? teksCari(e);
+        return kata.every((b) => isi.includes(b));
+      });
+    hasil = cocok(bagian);
+    // Slug acara lama yang diarahkan server ke sini sering cuma beda kata terakhir
+    // (mis. nama kota/venue pindah), jadi kueri utuh 0 hasil padahal acaranya masih
+    // ada. Buang kata terakhir maksimal 2x, hasilnya ditandai "mirip" biar jujur.
+    let potong = bagian;
+    for (let i = 0; i < 2 && hasil.length === 0 && potong.length > 2; i += 1) {
+      potong = potong.slice(0, -1);
+      const coba = cocok(potong);
+      if (coba.length > 0) {
+        render(coba.slice(0, PER_HALAMAN), mentah, true, true);
+        return;
+      }
+    }
     render(hasil, mentah, true);
   }
 
