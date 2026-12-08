@@ -128,6 +128,32 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // URL bertanggal penuh (/jakarta/2026-12-12/) diminta Googlebot dan beberapa
+  // bot lain, padahal situs ini tidak punya halaman per tanggal. Antar ke halaman
+  // hari ini/minggu ini kalau tanggalnya dekat, kalau tidak ke hub bulan.
+  const tanggalPenuh = path.match(/^\/([a-z0-9-]+)\/(\d{4})-(\d{2})-(\d{2})\/$/i);
+  if (tanggalPenuh) {
+    const kota = tanggalPenuh[1].toLowerCase();
+    const target = `${tanggalPenuh[2]}-${tanggalPenuh[3]}-${tanggalPenuh[4]}`;
+    const hariIni = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const sepekan = new Date(Date.now() + 7 * 3600 * 1000 + 7 * 86400 * 1000).toISOString().slice(0, 10);
+    if (kota === 'jakarta' && target === hariIni) {
+      res.writeHead(301, { Location: '/jakarta/hari-ini/' });
+      return res.end();
+    }
+    if (kota === 'jakarta' && target > hariIni && target <= sepekan) {
+      res.writeHead(301, { Location: '/jakarta/minggu-ini/' });
+      return res.end();
+    }
+    const bulan = target.slice(0, 7);
+    if (await anyFile(join(ROOT, kota, bulan))) {
+      res.writeHead(301, { Location: `/${kota}/${bulan}/` });
+      return res.end();
+    }
+    res.writeHead(301, { Location: `/${kota}/` });
+    return res.end();
+  }
+
   // URL tanpa garis miring di akhir disamakan ke bentuk canonical (/blora -> /blora/).
   // Hanya untuk path tanpa ekstensi; file .xml/.json/.ics/.svg dibiarkan apa adanya.
   if (path.length > 1 && !path.endsWith('/') && !extname(path)) {
@@ -178,7 +204,17 @@ const server = http.createServer(async (req, res) => {
       .trim();
     if (kata) {
       catat404(path, req.headers['user-agent']);
-      res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}` });
+      res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}&lewat=1` });
+      return res.end();
+    }
+  }
+
+  // Halaman /cari/<kunci>/ hanya dibangun untuk kata kunci populer. Sisanya jangan
+  // jadi 404: kirim ke pencarian biasa dengan kata kunci yang sama.
+  if (!file && path.startsWith('/cari/') && path !== '/cari/') {
+    const kunci = path.slice(6).replace(/\/+$/, '').replace(/-/g, ' ');
+    if (kunci) {
+      res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kunci)}` });
       return res.end();
     }
   }

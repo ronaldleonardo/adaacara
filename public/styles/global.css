@@ -550,6 +550,23 @@ a:hover { text-decoration: underline; }
 /* Enam pill ini jawaban untuk pengunjung kota lain: beranda isinya Jakarta semua,
    jadi jalan keluarnya harus kelihatan di atas kartu. Pakai .cat-pills supaya
    tampilan, hover, dan geseran di HP-nya sama persis dengan pill kategori. */
+/* ---------- Telusuri bulan & kategori di bawah kartu (P80) ---------- */
+.browse-nav {
+  margin: 22px 0 6px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.browse-nav-label {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.browse-nav .date-quick-nav { margin-bottom: 10px; }
+
 .kota-bar {
   display: flex;
   align-items: center;

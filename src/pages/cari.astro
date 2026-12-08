@@ -109,6 +109,10 @@ const barisTanggal = (e: (typeof awal)[number]) => {
   const count = document.getElementById('count');
   const more = document.getElementById('more');
   const PER_HALAMAN = 40;
+  // Server mengantar URL acara yang sudah lewat ke sini dengan &lewat=1. Tanpa
+  // penanda ini pengunjung melihat "0 acara cocok" seolah situsnya rusak, padahal
+  // yang terjadi cuma acaranya sudah selesai.
+  const LEWAT = new URLSearchParams(location.search).get('lewat') === '1';
   let semua = [];
   let hasil = [];
   // Teks tiap acara yang sudah dinormalkan sekali (bukan per ketikan).
@@ -178,7 +182,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
   // /cari/?q=<judul acara>. Hasilnya selalu 0 karena acaranya memang sudah hilang,
   // jadi dulu pengunjung mendarat di halaman kosong. Sekarang 0 hasil tetap
   // menampilkan 6 acara terdekat supaya tidak jadi jalan buntu.
-  function acaraTerdekat(n: number) {
+  function acaraTerdekat(n: number, kata = '') {
     const sekarang = Date.now();
     const awalHari = new Date();
     awalHari.setHours(0, 0, 0, 0);
@@ -194,7 +198,17 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     const berjalan = aktif
       .filter((e) => new Date(e.d).getTime() < awalHari.getTime())
       .sort((a, b) => String(a.e).localeCompare(String(b.e)));
-    return [...bertanggal, ...berjalan].slice(0, n);
+    const urut = [...bertanggal, ...berjalan];
+    // URL acara yang sudah lewat biasanya masih membawa nama kotanya di slug
+    // (mis. "...-jakarta-2026-12-05"). Kalau kota itu disebut di kueri, taruh acara
+    // kota tersebut di depan supaya orang Jakarta tidak ditawari acara Bali.
+    const kueri = normal(kata);
+    const kotaDiminta = [...new Set(semua.map((e) => String(e.c || '').toLowerCase()))]
+      .filter((c) => c && kueri.includes(c));
+    if (kotaDiminta.length === 0) return urut.slice(0, n);
+    const dekat = urut.filter((e) => kotaDiminta.includes(String(e.c || '').toLowerCase()));
+    const lain = urut.filter((e) => !kotaDiminta.includes(String(e.c || '').toLowerCase()));
+    return [...dekat, ...lain].slice(0, n);
   }
 
   function render(rows: any[], kata: string, ulang: boolean, dugaan = false) {
@@ -203,7 +217,9 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     const tampil = rows.slice(0, batas);
     if (count) {
       const dasar = kata
-        ? `${rows.length} acara ${dugaan ? 'mirip' : 'cocok'} dengan "${kata}"`
+        ? LEWAT && rows.length === 0
+          ? 'Acara yang kamu cari sudah lewat'
+          : `${rows.length} acara ${dugaan ? 'mirip' : 'cocok'} dengan "${kata}"`
         : `${rows.length} acara`;
       count.textContent =
         rows.length > tampil.length ? `${dasar} · menampilkan ${tampil.length}` : dasar;
@@ -212,10 +228,14 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       list.innerHTML = tampil.map(barisAcara).join('');
     } else {
       const aman = kata.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      const dekat = kata ? acaraTerdekat(6) : [];
+      const dekat = kata ? acaraTerdekat(6, kata) : [];
       list.innerHTML =
         `<li style="list-style:none;padding:14px 0;color:#555">` +
-        (kata ? `Belum ada acara yang cocok dengan "${aman}".` : `Belum ada acara.`) +
+        (kata
+          ? LEWAT
+            ? 'Acara yang kamu buka sudah lewat atau sudah tidak ada di jadwal.'
+            : `Belum ada acara yang cocok dengan "${aman}".`
+          : `Belum ada acara.`) +
         (dekat.length ? ` Ini yang terdekat:` : ` Coba kata lain atau lihat <a href="/semua/">semua acara</a>.`) +
         `</li>` +
         dekat.map(barisAcara).join('');
@@ -276,6 +296,13 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       if (dariUrl) {
         if (input) (input as HTMLInputElement).value = dariUrl;
         cari(dariUrl);
+      }
+      if (LEWAT) {
+        const h1 = document.querySelector('.search-h1');
+        const sub = document.querySelector('.search-sub');
+        if (h1) h1.textContent = 'Acara ini sudah lewat';
+        if (sub) sub.textContent = 'Yang kamu klik sudah tidak ada di jadwal. Ini acara terdekat yang masih bisa didatangi.';
+        if (input) (input as HTMLInputElement).value = '';
       }
     })
     .catch(() => {

@@ -91,26 +91,17 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
   <section class="hero">
     <div class="inner">
       <h1>Ada acara apa <span class="accent">minggu ini</span>?</h1>
-      <p class="sub">Konser, pameran, festival, dan komunitas di {jumlahKota} kota. Dikumpulin dari mana-mana, jadi satu tempat.</p>
+      <p class="sub">Konser, pameran, festival, dan komunitas di {jumlahKota} kota.</p>
       <a class="hero-today" href="/jakarta/hari-ini/">
         <strong>Acara hari ini di Jakarta</strong>
         <span>{acaraHariIni.length > 0
           ? `${acaraHariIni.length} acara${gratisHariIni > 0 ? `, ${gratisHariIni} gratis` : ''} hari ini`
           : 'Belum ada yang terjadwal hari ini'} &middot; jadwal lengkap &rarr;</span>
       </a>
-      {months.length > 0 && (
-        <div class="date-quick-nav">
-          <a href="/jakarta/" class:list={['active']}>Semua</a>
-          {months.map((m) => <a href={`/jakarta/${m}/`}>{monthLabelFor(m)}</a>)}
-        </div>
-      )}
-      {categories.length > 0 && (
-        <div class="cat-pills">
-          {categories.map((c) => (
-            <a href={`/jakarta/${c.slug}/`}>{c.emoji} {c.label}</a>
-          ))}
-        </div>
-      )}
+      {/* P80: filter bulan & kategori dulu ada di sini, di atas kartu. Di layar HP
+          390 px itu berarti pengunjung melihat 5 baris filter sebelum satu acara pun
+          kelihatan (kartu pertama baru di 687 px). Sekarang filter pindah ke bawah
+          kartu "Hari Ini", jadi acara yang dicari tampil lebih dulu. */}
     </div>
   </section>
 
@@ -152,6 +143,23 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
               </>
             )}
           </>
+        )}
+
+        {months.length > 0 && (
+          <div class="browse-nav">
+            <p class="browse-nav-label">Telusuri Jakarta</p>
+            <div class="date-quick-nav">
+              <a href="/jakarta/" class:list={['active']}>Semua</a>
+              {months.map((m) => <a href={`/jakarta/${m}/`}>{monthLabelFor(m)}</a>)}
+            </div>
+            {categories.length > 0 && (
+              <div class="cat-pills">
+                {categories.map((c) => (
+                  <a href={`/jakarta/${c.slug}/`}>{c.emoji} {c.label}</a>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         <QuickNav />
