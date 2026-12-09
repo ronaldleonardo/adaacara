@@ -102,13 +102,6 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
-  // favicon.ico diminta browser dan bot crawler. Situs ini pakai SVG, jadi
-  // dialihkan permanen daripada balas 404 (38 permintaan di .404.log).
-  if (path === '/favicon.ico') {
-    res.writeHead(301, { Location: '/favicon.svg' });
-    return res.end();
-  }
-
   // Kategori yang berubah nama. /jakarta/musik/ masih diminta orang dan Google.
   const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/jakarta/belanja/": "/jakarta/" };
   if (ALIAS[path]) {
