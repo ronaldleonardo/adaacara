@@ -36,6 +36,17 @@ try {
   IMG_MAP = {};
 }
 
+// Poster asli hasil backfill og:image (scripts/aa_backfill_img.mjs), per slug.
+// Dipakai buat acara yang di feed cuma punya gambar fallback Atlas.
+let SLUG_IMG: Record<string, { thumb?: string; large?: string }> = {};
+try {
+  SLUG_IMG = JSON.parse(
+    fs.readFileSync(process.cwd() + '/public/data/img-slug.json', 'utf8'),
+  );
+} catch {
+  SLUG_IMG = {};
+}
+
 // Poster yang sumbernya sudah divonis nggak layak oleh scripts/adaacara_img.mjs
 // (hasil kompres < 1 KB = gambar sumber 1x1 piksel / kosong). URL-nya sengaja
 // TIDAK masuk IMG_MAP, tapi tanpa daftar ini loader jatuh ke "pakai URL asli",
@@ -204,6 +215,8 @@ function normalise(raw: any): EventItem | null {
     description: cleanBlock(raw?.description),
     url: typeof raw?.url === 'string' ? raw.url.trim() : '',
     image: (() => {
+      const khusus = SLUG_IMG[slug];
+      if (khusus?.thumb) return khusus.thumb;
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
       // Poster yang sumbernya cuma 1x1 piksel (sudah ditolak script gambar)
       // jangan dirender: kartu/halaman jadi kotak putih. Dianggap tanpa poster,
@@ -219,6 +232,8 @@ function normalise(raw: any): EventItem | null {
     })(),
     // Versi 1200px khusus halaman detail. Kalau peta belum punya, pakai yang ada.
     imageLarge: (() => {
+      const khusus = SLUG_IMG[slug];
+      if (khusus?.large || khusus?.thumb) return khusus.large || khusus.thumb;
       const asli = typeof raw?.image === 'string' ? raw.image.trim() : '';
       if (IMG_BURUK.has(asli)) return '';
       const peta = IMG_MAP[asli];
