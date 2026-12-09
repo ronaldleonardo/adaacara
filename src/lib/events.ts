@@ -228,7 +228,10 @@ function normalise(raw: any): EventItem | null {
     })(),
     start_datetime: start,
     end_datetime: akhirWajar(start, toIso(raw?.end_datetime)),
-    city: cleanText(raw?.city) || 'Jakarta',
+    // Kota kosong JANGAN diisi "Jakarta". Dulu acara Sidoarjo (KULTUR KREASI)
+    // muncul sebagai kartu pertama /jakarta/hari-ini/ padahal venue-nya di East Java.
+    // Kota kosong berarti Atlas belum tahu lokasinya, bukan berarti Jakarta.
+    city: cleanText(raw?.city),
     venue: {
       name: cleanText(raw?.venue?.name) || 'Lokasi belum diumumkan',
       address: cleanText(raw?.venue?.address),
@@ -1256,8 +1259,12 @@ export interface CityMonth {
  * Hitungan dari pageEvents(), sumber yang sama dengan kartu di halamannya.
  */
 export function monthSplitCities(events: EventItem[], min = MIN_ACARA_PER_BULAN): CityMonth[] {
+  // Dulu cuma kota dengan >= 5 acara yang punya halaman bulan. Akibatnya Bogor
+  // (3 acara Desember) dan Depok (2) 404 di /bogor/2026-12/ dan /depok/2026-12/,
+  // padahal acaranya ada. Sekarang semua kota ber-hub dapat halaman bulan; yang
+  // isinya tipis tetap noindex lewat `layak` di bawah.
   const berhub = new Set(
-    citiesOf(events, 5)
+    citiesOf(events, 1)
       .filter((c) => !isJakartaCity(c.nama))
       .map((c) => c.slug)
   );

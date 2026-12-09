@@ -3,9 +3,17 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import EventCard from '../../components/EventCard.astro';
 import PriceFilter from '../../components/PriceFilter.astro';
 import QuickNav from '../../components/QuickNav.astro';
-import { fetchEvents, categoriesOf, monthsOf, monthLabel, monthKey, sortByDate, categoryEmoji, jakartaShows } from '../../lib/events';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, monthKey, sortByDate, categoryEmoji, jakartaShows, isPast } from '../../lib/events';
 
-const events = sortByDate(jakartaShows(await fetchEvents()));
+// Acara yang sudah lewat tetap ada di feed beberapa hari (halaman arsipnya sengaja
+// dipertahankan), tapi jangan memimpin hub. Dulu kartu pertama /jakarta/ adalah
+// brightspotUTOPIA yang sudah selesai 6 Des dan tanpa tautan, jadi klik pertama
+// pengunjung jatuh ke kartu mati. Yang lewat dipindah ke bawah, bukan dibuang.
+const semuaJakarta = sortByDate(jakartaShows(await fetchEvents()));
+const events = [
+  ...semuaJakarta.filter((e) => !isPast(e)),
+  ...semuaJakarta.filter((e) => isPast(e)),
+];
 const categories = categoriesOf(events);
 const months = monthsOf(events);
 

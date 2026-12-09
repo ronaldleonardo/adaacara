@@ -211,7 +211,9 @@ const cityHref = isJakartaCity(event.city)
     : null;
 // Remah roti: kota asal acara, bukan selalu Jakarta. Acara Bandung dulu muncul
 // sebagai "Home / Jakarta / ..." yang menyesatkan (dan Jakarta nggak ada hubungannya).
-const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city;
+// Kota kosong (Atlas belum tahu lokasinya) jangan tampil sebagai remah roti kosong:
+// pakai "Indonesia" dan tanpa tautan hub, bukan menebak Jakarta.
+const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city || 'Indonesia';
 const kotaCrumbHref = isJakartaCity(event.city) ? '/jakarta/' : cityHref;
 
 // Deskripsi dari sumber datang sebagai satu blok panjang tanpa baris baru.
@@ -360,7 +362,7 @@ const eventJsonLd = {
     address: {
       '@type': 'PostalAddress',
       streetAddress: event.venue.address,
-      addressLocality: event.city,
+      ...(event.city ? { addressLocality: event.city } : {}),
       ...(provinsiVenue ? { addressRegion: provinsiVenue.nama } : {}),
       addressCountry: 'ID',
     },
@@ -416,7 +418,7 @@ const eventJsonLd = {
   image={hasImage ? event.image : undefined}
   noindex={noindex}
   modified={event.updated_at}
-  kota={event.city}
+  kota={event.city || 'Indonesia'}
   eventJsonLd={noindex ? undefined : eventJsonLd}
   breadcrumb={[
     { name: 'Beranda', url: '/' },
