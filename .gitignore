@@ -7,3 +7,5 @@ dist.prev/
 .DS_Store
 .astro/preview.json
 .feed-live.json
+
+.404.log
