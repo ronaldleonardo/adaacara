@@ -1,0 +1,69 @@
+---
+// Filter harga (Gratis / Berbayar) untuk halaman listing. Client-side murni:
+// ngumpetin kartu event sesuai harga, nggak bikin URL baru / route baru.
+// Mirip filter ?harga=gratis di backend Atlas, tapi di frontend biar tetap SSG.
+import { isFree } from '../lib/events';
+
+interface Props {
+  events: any[];
+}
+
+const { events } = Astro.props;
+const free = events.filter((e) => isFree(e)).length;
+const paid = events.filter((e) => !isFree(e) && (e.price?.min ?? null) !== null).length;
+---
+
+<div class="price-filter" role="group" aria-label="Filter acara berdasarkan harga">
+  <span class="pf-label">Filter harga:</span>
+  <button type="button" class="pf-btn active" data-kind="all">Semua <em>{events.length}</em></button>
+  <button type="button" class="pf-btn" data-kind="free">Gratis <em>{free}</em></button>
+  <button type="button" class="pf-btn" data-kind="paid">Berbayar <em>{paid}</em></button>
+  <span class="pf-note" hidden>Gak ada acara yang cocok dengan filter ini.</span>
+</div>
+
+<script>
+  const bar = document.querySelector('.price-filter');
+  if (bar) {
+    const cards = Array.from(document.querySelectorAll('.event-card[data-kind]'));
+    const note = bar.querySelector('.pf-note');
+    const apply = (kind: string) => {
+      let shown = 0;
+      for (const c of cards) {
+        const match = kind === 'all' || c.dataset.kind === kind;
+        c.hidden = !match;
+        if (match) shown += 1;
+      }
+      if (note) note.hidden = shown > 0;
+
+      // Angka di judul bagian ikut menyesuaikan. Tanpa ini filter aktif
+      // tapi judulnya masih bilang "17 acara", jadi kelihatan rusak.
+      document.querySelectorAll('h2.section-title').forEach((h) => {
+        const bagian = h.parentElement;
+        if (!bagian) return;
+        const kartu = bagian.querySelectorAll('.event-card');
+        if (!kartu.length) return;
+        const tampil = Array.from(kartu).filter((c) => !(c as HTMLElement).hidden).length;
+        const chip = h.querySelector('.chip');
+        if (chip) chip.textContent = `${tampil} acara`;
+      });
+      bar.querySelectorAll('.pf-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.kind === kind);
+      });
+    };
+    // Angka di tombol dihitung ulang dari kartu yang benar-benar tampil.
+    // Sebelumnya angka datang dari daftar lain, jadi bisa bilang "Gratis 8"
+    // padahal kartunya cuma 3. Pengunjung yang lihat itu merasa filternya rusak.
+    const hitung = () => {
+      const jumlah = (k: string) => (k === 'all' ? cards.length : cards.filter((c) => c.dataset.kind === k).length);
+      bar.querySelectorAll('.pf-btn').forEach((b) => {
+        const em = b.querySelector('em');
+        if (em) em.textContent = String(jumlah(b.dataset.kind || 'all'));
+      });
+    };
+    hitung();
+
+    bar.querySelectorAll('.pf-btn').forEach((b) => {
+      b.addEventListener('click', () => apply(b.dataset.kind || 'all'));
+    });
+  }
+</script>

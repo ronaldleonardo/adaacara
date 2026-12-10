@@ -1,0 +1,19 @@
+node_modules/
+dist/
+dist.prev/
+.dist-new/
+.backend-snapshot
+.feed-archive.json
+.DS_Store
+.astro/preview.json
+.feed-live.json
+
+.404.log
+
+# Data dan aset hasil pipeline: tidak ikut repo
+public/img/ev/
+public/data/img-map.json
+public/data/img-slug.json
+public/data/img-state.json
+public/data/gen-covers.json
+public/data/events.json

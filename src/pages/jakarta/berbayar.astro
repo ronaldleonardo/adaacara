@@ -1,0 +1,60 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import QuickNav from '../../components/QuickNav.astro';
+import { fetchEvents, jakartaShows, isPast, isFree, sortByDate } from '../../lib/events';
+
+const semua = sortByDate(jakartaShows(await fetchEvents()).filter((e) => !isPast(e)));
+const events = semua.filter((e) => !isFree(e) && (e.price?.min ?? null) !== null);
+
+const hide = events.length < 3;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  numberOfItems: events.length,
+  itemListElement: events.slice(0, 20).map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+---
+
+<BaseLayout
+  title={`Acara Berbayar Jakarta (Harga Tiket): ${events.length} Acara`}
+  description={`${events.length} acara Jakarta dengan harga tiket tertera: konser, festival, teater, dan workshop. Bandingkan harga sebelum beli.`}
+  canonical="/jakarta/berbayar/"
+  noindex={hide}
+  itemListJsonLd={hide ? undefined : itemList}
+  breadcrumb={[
+    { name: 'Jakarta', url: '/jakarta/' },
+    { name: 'Berbayar' },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <h1>Acara Berbayar di Jakarta</h1>
+      <p>
+        {events.length} acara dengan harga tiket yang sudah tertera. Harga diambil dari
+        halaman resmi penjual. Bisa berubah, cek lagi sebelum bayar.
+      </p>
+    </div>
+    <QuickNav />
+
+    {events.length > 0 ? (
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <div class="event-grid">
+          {events.map((e) => <EventCard event={e} />)}
+        </div>
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">🎫</div>
+        <p>Belum ada acara berbayar yang terdaftar. <a href="/jakarta/">Lihat semua acara Jakarta</a>.</p>
+      </div>
+    )}
+  </div>
+</BaseLayout>

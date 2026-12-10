@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EventCard from '../components/EventCard.astro';
+import { fetchEvents, pageEvents, sortByDate } from '../lib/events';
+
+// Jakarta saja terlalu sempit. Banyak orang Jakarta mau geser ke Bekasi,
+// Depok, Tangerang, atau Bogor kalau acaranya bagus. Data ini sudah ada di
+// backend tapi nggak pernah tampil di halaman Jakarta, jadi ya kelihatan sepi.
+// Jakarta sengaja TIDAK dimasukkan: halamannya sendiri sudah ada di /jakarta/.
+const JABO = new Set([
+  'tangerang', 'tangerang selatan', 'bekasi', 'kota bekasi',
+  'depok', 'kota depok', 'bogor', 'kota bogor',
+]);
+const sekitar = sortByDate(pageEvents(await fetchEvents()))
+  .filter((e) => JABO.has(e.city.trim().toLowerCase()));
+
+const hide = sekitar.length < 5;
+const judul = 'Acara di Sekitar Jakarta: Bekasi, Depok, Tangerang, Bogor';
+const desc = `${sekitar.length} acara mendatang di sekitar Jakarta yang masih terjangkau: Bekasi, Depok, Tangerang, dan Bogor.`;
+---
+
+<BaseLayout title="Acara Sekitar Jakarta: Bekasi, Depok, Tangerang, Bogor" description={desc} canonical="/jabodetabek/" noindex={hide}>
+  <div class="inner">
+    <h1 class="page-title">Acara di Sekitar Jakarta</h1>
+    <p class="lede">
+      {sekitar.length} acara mendatang di Bekasi, Depok, Tangerang, dan Bogor. Buat yang mau keluar
+      Jakarta tapi nggak mau jauh-jauh. <a href="/jakarta/">Lihat yang di Jakarta saja &rarr;</a>
+    </p>
+
+    {sekitar.length === 0 ? (
+      <div class="empty"><div class="big">🚗</div><p>Belum ada acara di sekitar Jakarta.</p></div>
+    ) : (
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{sekitar.length} acara</span></h2>
+        <div class="event-grid">
+          {sekitar.map((e) => <EventCard event={e} />)}
+        </div>
+      </>
+    )}
+
+    <p class="more-link"><a href="/jakarta/">Semua acara Jakarta &rarr;</a></p>
+  </div>
+</BaseLayout>

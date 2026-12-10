@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// Kegiatan yang tidak bergantung pada jadwal promotor: tempat dan kelas yang
+// buka rutin. Alasannya, stok acara Jakarta sering cuma 2-6 per hari, jadi
+// pengunjung yang datang di hari sepi tetap butuh sesuatu yang bisa dikerjakan.
+const tempat = [
+  {
+    nama: 'Dufan, Taman Impian Jaya Ancol',
+    jenis: 'Taman wahana',
+    area: 'Jakarta Utara',
+    kenapa: 'Buka hampir tiap hari, tiket harian. Cocok kalau acara hari ini kosong dan bawa anak.',
+    url: 'https://www.ancol.com/',
+    label: 'ancol.com',
+  },
+  {
+    nama: 'Kawasan Ancol',
+    jenis: 'Pantai, taman, dan wahana',
+    area: 'Jakarta Utara',
+    kenapa: 'Satu tiket masuk kawasan, isinya pantai, Pasar Seni, dan beberapa wahana terpisah.',
+    url: 'https://www.ancol.com/',
+    label: 'ancol.com',
+  },
+  {
+    nama: 'Museum MACAN',
+    jenis: 'Museum seni modern',
+    area: 'Jakarta Barat',
+    kenapa: 'Pameran berganti beberapa bulan sekali. Kalau lagi malas acara ramai, ini pilihan tenang.',
+    url: 'https://museummacan.org/',
+    label: 'museummacan.org',
+  },
+  {
+    nama: 'Museum Nasional Indonesia',
+    jenis: 'Museum sejarah',
+    area: 'Jakarta Pusat',
+    kenapa: 'Dekat Monas, buka Selasa sampai Minggu, tiket murah. Bisa digabung jalan kaki ke Lapangan Banteng.',
+    url: 'https://museumnasional.or.id/',
+    label: 'museumnasional.or.id',
+  },
+  {
+    nama: 'KupuKupu Pottery Studio',
+    jenis: 'Kelas keramik',
+    area: 'Jakarta Barat',
+    kenapa: 'Kelas bikin keramik dan melukis bisque, daftar per sesi. Tidak perlu ikut acara besar.',
+    url: 'https://kupu2pottery.com/',
+    label: 'kupu2pottery.com',
+  },
+  {
+    nama: 'Aula Simfonia Jakarta',
+    jenis: 'Konser orkestra',
+    area: 'Jakarta Pusat, Kemayoran',
+    kenapa: 'Jadwal konser orkestra rutin sepanjang tahun, bukan cuma musim festival.',
+    url: 'https://aulasimfoniajakarta.com/en/events',
+    label: 'aulasimfoniajakarta.com',
+  },
+];
+---
+
+<BaseLayout
+  title="Kegiatan yang Selalu Ada di Jakarta | AdaAcara"
+  description="Tempat dan kelas yang buka rutin di Jakarta: Dufan, Ancol, Museum MACAN, Museum Nasional, kelas keramik, dan konser orkestra. Buat hari yang acaranya sepi."
+  canonical="/selalu-ada/"
+  breadcrumb={[{ name: 'Kegiatan yang selalu ada' }]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <h1>Kegiatan yang selalu ada</h1>
+      <p>
+        Acara datang dan pergi. Ini yang bisa didatangi kapan saja, tanpa nunggu jadwal promotor.
+        Jam buka dan harga tiket cek di situs resmi masing-masing, karena bisa berubah.
+      </p>
+    </div>
+
+    <div class="selalu-grid">
+      {tempat.map((t) => (
+        <article class="selalu-card">
+          <p class="selalu-jenis">{t.jenis} &middot; {t.area}</p>
+          <h2>{t.nama}</h2>
+          <p>{t.kenapa}</p>
+          <a href={t.url} rel="noopener" target="_blank">{t.label} &rarr;</a>
+        </article>
+      ))}
+    </div>
+
+    <p class="page-foot">
+      Mau yang bertanggal? <a href="/jakarta/hari-ini/">Lihat acara Jakarta hari ini</a> atau
+      <a href="/semua/">semua acara mendatang</a>.
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .selalu-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .selalu-card {
+    border: 1px solid #e6e2dc;
+    border-radius: 14px;
+    padding: 16px 18px;
+    background: #fff;
+  }
+  .selalu-card h2 {
+    font-size: 1.05rem;
+    margin: 6px 0 8px;
+    line-height: 1.35;
+  }
+  .selalu-card p {
+    margin: 0 0 10px;
+    color: #4a4a4a;
+    line-height: 1.55;
+  }
+  .selalu-jenis {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #8a8378;
+  }
+  .page-foot {
+    margin-top: 24px;
+  }
+</style>

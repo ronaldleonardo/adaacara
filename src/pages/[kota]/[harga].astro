@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import {
+  fetchEvents,
+  priceSplitCities,
+  hargaShows,
+  sortByDate,
+  slugifyCity,
+  pisahBerlakuTerus,
+} from '../../lib/events';
+
+// P38: pecahan gratis/berbayar untuk kota besar, seperti /jakarta/gratis/.
+// Halaman dibangun untuk semua kota ber-hub supaya URL tidak pernah hilang 404
+// saat data bergeser; yang tipis (mis. Bogor 0 gratis) cukup noindex dan keluar
+// dari sitemap lewat sitemap_prune.py. Syarat indeks ada di priceSplitCities.
+export async function getStaticPaths() {
+  const events = await fetchEvents();
+  return priceSplitCities(events, 0).flatMap((c) =>
+    (['gratis', 'berbayar'] as const).map((harga) => ({
+      params: { kota: c.slug, harga },
+      props: { nama: c.nama, harga, layak: c.layak },
+    }))
+  );
+}
+
+const { nama, harga, layak } = Astro.props;
+const kotaSlug = slugifyCity(nama);
+const events = sortByDate(hargaShows(await fetchEvents(), kotaSlug, harga));
+// P64: pecahan harga kota besar punya masalah yang sama dengan hub kotanya
+// (/bali/berbayar 681 kartu, dibuka pass spa/beach club yang tanggal mulainya lewat).
+const { jadwal, berlakuTerus } = pisahBerlakuTerus(events);
+const urutanTampil = [...jadwal, ...berlakuTerus];
+
+const gratis = harga === 'gratis';
+const label = gratis ? 'Gratis' : 'Berbayar';
+const judul = gratis ? `Acara Gratis di ${nama}` : `Acara Berbayar di ${nama}`;
+const judulTag = gratis ? `${judul} (Tanpa Tiket) | AdaAcara` : `${judul} (Harga Tiket) | AdaAcara`;
+const lawan = gratis ? 'berbayar' : 'gratis';
+
+// Dua lapis: layak dari gerbang data, plus isi halaman < 3 = tipis.
+const hide = !layak || events.length < 3;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: judul,
+  numberOfItems: events.length,
+  itemListElement: urutanTampil.slice(0, 20).map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+---
+
+<BaseLayout
+  title={judulTag}
+  description={
+    gratis
+      ? `${events.length} acara gratis di ${nama} yang masih bisa didatangi: konser, festival, pameran, workshop, dan komunitas tanpa tiket. Diperbarui tiap jam.`
+      : `${events.length} acara ${nama} dengan harga tiket tertera: konser, festival, teater, dan workshop. Bandingkan harga sebelum beli.`
+  }
+  canonical={`/${kotaSlug}/${harga}/`}
+  noindex={hide}
+  kota={nama}
+  itemListJsonLd={hide ? undefined : itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: `Acara ${nama}`, url: `/${kotaSlug}/` },
+    { name: label },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <h1>{judul}</h1>
+      <p>
+        {gratis
+          ? `Yang nggak perlu bayar tiket: ${events.length} acara di ${nama}. Tetap cek kanal resmi penyelenggara. Sebagian acara gratis butuh daftar dulu walau nggak dipungut biaya.`
+          : `${events.length} acara di ${nama} dengan harga tiket yang sudah tertera. Harga diambil dari halaman resmi penjual, bisa berubah, cek lagi sebelum bayar.`}
+      </p>
+    </div>
+
+    <nav class="quick-nav" aria-label={`Pintasan acara ${nama}`}>
+      <span class="quick-nav-label">Pintasan</span>
+      <a href={`/${kotaSlug}/`}>Semua acara {nama}</a>
+      <a href={`/${kotaSlug}/${lawan}/`}>{lawan === 'gratis' ? 'Gratis' : 'Berbayar'}</a>
+    </nav>
+
+    {events.length > 0 ? (
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{jadwal.length} acara</span></h2>
+        <div class="event-grid">
+          {jadwal.map((e) => <EventCard event={e} />)}
+        </div>
+        {berlakuTerus.length > 0 && (
+          <section class="berlaku-terus">
+            <h2 class="section-title">
+              Tiket &amp; pass yang berlaku terus <span class="chip">{berlakuTerus.length} acara</span>
+            </h2>
+            <p class="berlaku-note">
+              Ini bukan acara satu tanggal. Tiket atau pass-nya dipakai kapan saja selama masa
+              berlaku, jadi tanggal mulainya sudah lewat. Tanggal berakhirnya tertulis di tiap kartu.
+            </p>
+            <div class="event-grid">
+              {berlakuTerus.map((e) => <EventCard event={e} />)}
+            </div>
+          </section>
+        )}
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">{gratis ? '🎟️' : '🎫'}</div>
+        <p>Belum ada acara {label.toLowerCase()} yang terdaftar. <a href={`/${kotaSlug}/`}>Lihat semua acara {nama}</a>.</p>
+      </div>
+    )}
+  </div>
+</BaseLayout>

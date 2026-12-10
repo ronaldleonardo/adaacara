@@ -1,0 +1,275 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EventCard from '../components/EventCard.astro';
+import PriceFilter from '../components/PriceFilter.astro';
+import QuickNav from '../components/QuickNav.astro';
+import { fetchEvents, categoriesOf, monthsOf, monthLabel, sortByDate, sortBySesi, isPast, categoryEmoji, jakartaShows, pageEvents, cityHubs } from '../lib/events';
+import { weekRange, eventsInRange, dayRange, fmtShort } from '../lib/dates';
+
+const semua = await fetchEvents();
+const events = sortByDate(jakartaShows(semua));
+const upcoming = events.filter((e) => !isPast(e));
+
+// P77 (review Atlas 26 Nov, poin 2): beranda dulu Jakarta-only, padahal katalog ada di
+// puluhan kota. Baris kota di atas kartu dibangun dari cityHubs() (kota yang hub-nya
+// benar-benar dibangun), bukan daftar nama hardcode, jadi pill yang tampil selalu kota
+// yang punya halaman dan urutannya ikut stok acara. Jakarta dipisah karena hub-nya
+// /jakarta/ (bukan lewat rute [kota]). Tanpa angka: hitungan kota di beranda beda sumber
+// dengan hub kota, dan pill berangka yang tidak sama dengan isi halaman itu bikin salah.
+const hubKota = cityHubs(semua);
+const kotaPilihan = hubKota.slice(0, 6);
+const jumlahKota = hubKota.length + 1;
+
+// Sekitar Jakarta: Bekasi, Depok, Tangerang, Bogor. Acara-acara ini sudah ada di
+// backend tapi nggak pernah muncul di halaman Jakarta, jadi situs kelihatan lebih
+// sepi daripada stok sebenarnya.
+const JABO = new Set([
+  'tangerang', 'tangerang selatan', 'bekasi', 'kota bekasi',
+  'depok', 'kota depok', 'bogor', 'kota bogor',
+]);
+const sekitar = sortByDate(pageEvents(semua))
+  .filter((e) => JABO.has(e.city.trim().toLowerCase()));
+const past = events.filter((e) => isPast(e)).reverse();
+
+// Tujuh hari ke depan dipisah dari sisanya: pengunjung homepage hampir selalu
+// nanya "minggu ini apa", bukan "April 2027 ada apa".
+// P68: jendela dihitung dengan weekRange() (jam Jakarta, hari ini 00:00 s/d +7 hari),
+// sumber yang sama dengan /jakarta/minggu-ini/, jadi angka chip di sini = jumlah kartu
+// di halaman yang ditautkan tombol "Lihat semua".
+const { start: mingguMulai, end: mingguAkhir } = weekRange();
+const mingguIni = sortBySesi(eventsInRange(upcoming, mingguMulai, mingguAkhir));
+const kunciMinggu = new Set(mingguIni.map((e) => e.slug));
+const setelahnya = sortBySesi(upcoming.filter((e) => !kunciMinggu.has(e.slug)));
+const categories = categoriesOf(events);
+
+// Judul & deskripsi homepage (P75, brief GSC Atlas 26 Nov): homepage dulu berjudul
+// "Acara Jakarta Hari Ini, 26 Nov: 12 Event", jadi dia yang menang untuk kueri
+// "hari ini" (48 dari 124 klik situs) padahal isinya bukan jadwal hari ini.
+// Sekarang homepage memegang brand + kota, dan kueri "hari ini" diserahkan ke
+// /jakarta/hari-ini/ lewat tautan hero dengan anchor "Acara hari ini di Jakarta".
+const { start: hariMulai, end: hariAkhir } = dayRange(0);
+const { start: besokMulai, end: besokAkhir } = dayRange(1);
+const acaraBesok = sortBySesi(eventsInRange(upcoming, besokMulai, besokAkhir));
+const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
+// Acara multi-hari (brightspot, warung kopi) muncul di blok "Hari Ini" sekaligus di
+// blok "besok", jadi beranda terlihat cuma punya 4 acara padahal minggu ini ada 29.
+// Blok besok hanya menampilkan acara yang belum tampil di atas.
+const slugHariIni = new Set(acaraHariIni.map((e) => e.slug));
+const acaraBesokBaru = acaraBesok.filter((e) => !slugHariIni.has(e.slug));
+const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
+
+// Urutan kartu "Hari Ini" pakai bobot kategori, bukan cuma jam mulai. Tanpa ini
+// yang tampil paling atas justru expo furnitur dan pameran dagang, padahal orang
+// buka situs acara buat cari yang bisa didatangi malam itu.
+const BOBOT: Record<string, number> = { konser: 0, festival: 1, teater: 2, olahraga: 3, komunitas: 4, workshop: 5, pameran: 6 };
+const kat = (e: any) => (Array.isArray(e.category) ? e.category[0] : e.category || '').toString().toLowerCase();
+const hariIniUrut = [...acaraHariIni].sort((a, b) => {
+  const ba = BOBOT[kat(a)] ?? 5;
+  const bb = BOBOT[kat(b)] ?? 5;
+  if (ba !== bb) return ba - bb;
+  return a.start_datetime.localeCompare(b.start_datetime);
+});
+const judulHome = 'Jadwal Acara Jakarta: Konser, Pameran, Festival | AdaAcara';
+const deskripsiHome = `Jadwal acara di Jakarta dan sekitarnya: ${upcoming.length} acara mendatang, dari konser, pameran, festival, sampai komunitas. Tanggal, venue, dan harga tiket, dicek dari sumber resmi.`;
+// Pill bulan yang sudah lewat dibuang: /jakarta/2026-11/ diarahkan 301 ke /jakarta/,
+// jadi pengunjung yang menekan "November 2026" cuma balik ke halaman yang sama tanpa
+// penjelasan. Pill mulai dari bulan berjalan.
+const bulanSekarang = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }).slice(0, 7);
+const months = monthsOf(events).filter((m) => m >= bulanSekarang);
+
+// Bulan & kategori dikirim dari data backend, bukan daftar hardcode.
+const monthKeyNow = bulanSekarang;
+const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${monthLabel(key)})` : monthLabel(key));
+---
+
+<BaseLayout
+  title={judulHome}
+  description={deskripsiHome}
+  canonical="/"
+  image={mingguIni[0]?.image || upcoming[0]?.image}
+>
+  <section class="hero">
+    <div class="inner">
+      <h1>Ada acara apa <span class="accent">minggu ini</span>?</h1>
+      <p class="sub">Konser, pameran, festival, dan komunitas di {jumlahKota} kota.</p>
+      <a class="hero-today" href="/jakarta/hari-ini/">
+        <strong>Acara hari ini di Jakarta</strong>
+        <span>{acaraHariIni.length > 0
+          ? `${acaraHariIni.length} acara${gratisHariIni > 0 ? `, ${gratisHariIni} gratis` : ''} hari ini`
+          : 'Belum ada yang terjadwal hari ini'} &middot; jadwal lengkap &rarr;</span>
+      </a>
+      {/* P80: filter bulan & kategori dulu ada di sini, di atas kartu. Di layar HP
+          390 px itu berarti pengunjung melihat 5 baris filter sebelum satu acara pun
+          kelihatan (kartu pertama baru di 687 px). Sekarang filter pindah ke bawah
+          kartu "Hari Ini", jadi acara yang dicari tampil lebih dulu. */}
+    </div>
+  </section>
+
+  {/* P77: jalan masuk ke kota lain. Dulu pengunjung Bandung/Bali mendarat di beranda
+      yang isinya Jakarta semua dan tidak punya satu pun tautan ke hub kotanya. */}
+  <div class="inner kota-bar">
+    <span class="kota-bar-label">Kota</span>
+    <nav class="cat-pills kota-pills" aria-label="Pilih kota">
+      <a href="/jakarta/" class="active">Jakarta</a>
+      {kotaPilihan.map((k) => <a href={`/${k.slug}/`}>{k.nama}</a>)}
+      <a href="/kota/" class="kota-semua">Semua {jumlahKota} kota &rarr;</a>
+    </nav>
+  </div>
+
+  <div class="inner">
+    
+    {events.length === 0 ? (
+      <div class="empty">
+        <div class="big">🎪</div>
+        <p>Daftar acara lagi kosong. Coba cek lagi sebentar lagi.</p>
+      </div>
+    ) : (
+      <>
+        {/* Pengunjung homepage paling sering nanya "hari ini ada apa".
+            Section ini jawab langsung, sebelum daftar seminggu. */}
+        {acaraHariIni.length > 0 && (
+          <>
+            <h2 class="section-title">Hari Ini, {fmtShort(hariMulai)} <span class="chip">{acaraHariIni.length} acara</span></h2>
+            <p class="section-sub">Yang jalan hari ini, termasuk acara beberapa hari yang masih berlangsung. <a href="/jakarta/hari-ini/">Halaman hari ini &rarr;</a></p>
+            <div class="event-grid">
+              {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} />)}
+            </div>
+            {acaraHariIni.length < 5 && acaraBesokBaru.length > 0 && (
+              <>
+                <p class="section-sub" style="margin-top:20px">Hari ini masih sepi, ini yang jalan besok. <a href="/jakarta/besok/">Semua acara besok &rarr;</a></p>
+                <div class="event-grid">
+                  {acaraBesokBaru.slice(0, 6).map((e) => <EventCard event={e} />)}
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {months.length > 0 && (
+          <div class="browse-nav">
+            <p class="browse-nav-label">Telusuri Jakarta</p>
+            <div class="date-quick-nav">
+              <a href="/jakarta/" class:list={['active']}>Semua</a>
+              {months.map((m) => <a href={`/jakarta/${m}/`}>{monthLabelFor(m)}</a>)}
+            </div>
+            {categories.length > 0 && (
+              <div class="cat-pills">
+                {categories.map((c) => (
+                  <a href={`/jakarta/${c.slug}/`}>{c.emoji} {c.label}</a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <QuickNav />
+        <PriceFilter events={upcoming} />
+
+        <h2 class="section-title">Minggu Ini <span class="chip">{mingguIni.length} acara</span></h2>
+        <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>
+        {mingguIni.length > 0 ? (
+          <div class="event-grid">
+            {mingguIni.slice(0, 12).map((e) => <EventCard event={e} />)}
+          </div>
+        ) : (
+          <div class="empty">
+            <div class="big">🗓️</div>
+            <p>Tujuh hari ke depan belum ada acara. Yang sudah terdaftar ada di bawah.</p>
+          </div>
+        )}
+        {mingguIni.length > 12 && (
+          <p class="more-link">
+            <a href="/jakarta/minggu-ini/">Lihat semua {mingguIni.length} acara minggu ini &rarr;</a>
+          </p>
+        )}
+
+        {setelahnya.length > 0 && (
+          <>
+            <h2 class="section-title">Setelahnya <span class="chip">{setelahnya.length} acara</span></h2>
+            <div class="event-grid">
+              {setelahnya.slice(0, 12).map((e) => <EventCard event={e} />)}
+            </div>
+            {setelahnya.length > 12 && (
+              <p class="more-link">
+                <a href="/jakarta/">Lihat semua {setelahnya.length} acara setelahnya &rarr;</a>
+              </p>
+            )}
+          </>
+        )}
+
+        {/* Langganan kalender sengaja ditaruh SETELAH daftar acara.
+            Dulu di atas: di HP blok ini makan ~35% layar pertama, jadi pengunjung
+            belum lihat satu acara pun tapi sudah disuruh subscribe. */}
+        <div class="cal-banner">
+          <div class="cal-banner-text">
+            <strong>Biar nggak ketinggalan</strong>
+            <p>Semua acara di halaman ini bisa masuk ke Google Calendar atau Apple Calendar. Sekali klik, nggak perlu buka situs lagi.</p>
+          </div>
+          <div class="cal-banner-actions">
+            <a class="cal-btn-primary" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fadaacara.id%2Fkalender.ics" target="_blank" rel="noopener">Langganan Google Calendar</a>
+            <a class="cal-btn-ghost" href="/kalender.ics">Download .ics</a>
+          </div>
+        </div>
+
+        {sekitar.length > 0 && (
+          <>
+            <h2 class="section-title">Sekitar Jakarta <span class="chip">{sekitar.length} acara</span></h2>
+            <p class="section-sub">Bekasi, Depok, Tangerang, Bogor. Masih terjangkau, sering lebih sepi.</p>
+            <div class="event-grid">
+              {sekitar.slice(0, 9).map((e) => <EventCard event={e} />)}
+            </div>
+            {sekitar.length > 9 && (
+              <p class="more-link"><a href="/jabodetabek/">Lihat semua {sekitar.length} acara sekitar Jakarta &rarr;</a></p>
+            )}
+          </>
+        )}
+
+        {categories.length > 0 && (
+          <>
+            <h2 class="section-title">Browse per Kategori</h2>
+            <div class="cat-pills" style="justify-content:flex-start">
+              {categories.map((c) => (
+                <a href={`/jakarta/${c.slug}/`}>{categoryEmoji(c.slug)} {c.label} ({c.count})</a>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* P77: daftar kota pindah ke baris atas (di atas kartu). Blok pill kedua di sini
+            isinya kota yang sama, jadi dihapus supaya beranda tidak punya dua navigasi kota
+            dengan angka berbeda (Bali 796 di sini vs 847 di /bali/). Daftar lengkap berangka
+            ada di /kota/. */}
+      </>
+    )}
+  </div>
+</BaseLayout>
+
+<!-- P75: tautan hero ke /jakarta/hari-ini/. Anchor-nya menyebut "acara hari ini di
+     Jakarta" supaya kueri itu punya satu sasaran jelas, bukan beranda. -->
+<style>
+  .hero-today {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: -14px auto 22px;
+    padding: 11px 20px;
+    background: #fff;
+    border: 1px solid #f2d3c1;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--ink, #2b2118);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  .hero-today:hover {
+    border-color: var(--accent, #e8501a);
+    text-decoration: none;
+  }
+  .hero-today strong {
+    font-size: 0.98rem;
+    color: var(--accent, #e8501a);
+  }
+  .hero-today span {
+    font-size: 0.84rem;
+    color: var(--ink-soft, #6a5c50);
+  }
+</style>

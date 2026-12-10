@@ -1,0 +1,187 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Acara Tersimpan | AdaAcara"
+  description="Daftar acara yang kamu simpan di perangkat ini. Buka lagi kapan saja untuk melihat tanggal, tempat, dan harga."
+  canonical="/tersimpan/"
+  noindex
+>
+  <div class="inner simpan-wrap">
+    <h1>Acara tersimpan</h1>
+    <p class="simpan-sub">
+      Daftar ini cuma tersimpan di perangkat ini, bukan di akun. Tekan tombol
+      Simpan acara di halaman acara, lalu buka halaman ini kapan saja.
+    </p>
+    <p class="simpan-jumlah" id="jumlah" aria-live="polite"></p>
+    <ul class="simpan-list" id="daftar"></ul>
+    <p class="simpan-kosong" id="kosong" hidden>
+      Belum ada acara yang kamu simpan. Mulai dari
+      <a href="/jakarta/hari-ini/">acara hari ini</a> atau <a href="/semua/">semua acara</a>,
+      lalu tekan Simpan acara di halaman yang menarik.
+    </p>
+    <section class="simpan-lewat" id="lewatWrap" hidden>
+      <h2>Sudah lewat</h2>
+      <ul class="simpan-list" id="daftarLewat"></ul>
+    </section>
+    <noscript>
+      <p class="simpan-note">Daftar tersimpan dibaca dari perangkat ini, jadi butuh JavaScript. Tanpa JavaScript, pakai <a href="/jakarta/hari-ini/">halaman acara hari ini</a>.</p>
+    </noscript>
+    <p class="simpan-note" id="catatan" hidden>
+      Tombol Hapus cuma membuang dari daftar di perangkat ini.
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  const KUNCI = 'aa:simpan:v1';
+  const daftarEl = document.getElementById('daftar');
+  const lewatEl = document.getElementById('daftarLewat');
+  const lewatWrap = document.getElementById('lewatWrap');
+  const jumlahEl = document.getElementById('jumlah');
+  const kosongEl = document.getElementById('kosong');
+  const catatanEl = document.getElementById('catatan');
+
+  const bacaSimpan = () => {
+    try {
+      const isi = JSON.parse(localStorage.getItem(KUNCI) || '[]');
+      return Array.isArray(isi) ? isi.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+  const tulisSimpan = (daftar) => {
+    try {
+      localStorage.setItem(KUNCI, JSON.stringify(daftar));
+    } catch {}
+  };
+  const tgl = (iso) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const aman = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  let katalog = new Map();
+
+  function baris(e) {
+    const mulai = new Date(e.d);
+    const akhir = new Date(e.e || e.d);
+    const sekarang = Date.now();
+    const awalHari = new Date();
+    awalHari.setHours(0, 0, 0, 0);
+    const berjalan = mulai.getTime() <= sekarang && akhir.getTime() >= sekarang && mulai.getTime() < awalHari.getTime();
+    const label = berjalan ? 'Berlangsung s.d. ' + tgl(e.e) : tgl(e.d);
+    return `<li>
+      <a href="/e/${e.s}/">
+        <span class="sb-tgl">${label}</span>
+        <span class="sb-isi">
+          <strong>${aman(e.t)}</strong>
+          <span>${aman(e.v)}${e.c ? ' · ' + aman(e.c) : ''}</span>
+        </span>
+        <span class="sb-harga">${aman(e.p)}</span>
+      </a>
+      <button type="button" class="sb-hapus" data-hapus="${e.s}" aria-label="Hapus ${aman(e.t)} dari daftar">Hapus</button>
+    </li>`;
+  }
+
+  function gambar() {
+    const simpan = bacaSimpan();
+    const ada = [];
+    const lewat = [];
+    const hilang = [];
+    for (const s of simpan) {
+      const e = katalog.get(s);
+      if (!e) { hilang.push(s); continue; }
+      const akhir = new Date(e.e || e.d).getTime();
+      (isNaN(akhir) || akhir < Date.now() ? lewat : ada).push(e);
+    }
+    ada.sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    lewat.sort((a, b) => String(b.e || b.d).localeCompare(String(a.e || a.d)));
+
+    if (daftarEl) daftarEl.innerHTML = ada.map(baris).join('');
+    if (lewatEl) lewatEl.innerHTML = lewat.map(baris).join('');
+    if (lewatWrap) lewatWrap.hidden = lewat.length === 0;
+    if (kosongEl) kosongEl.hidden = ada.length + lewat.length > 0;
+    if (catatanEl) catatanEl.hidden = ada.length + lewat.length === 0;
+    if (jumlahEl) {
+      const bagian = [`${ada.length} acara tersimpan`];
+      if (lewat.length) bagian.push(`${lewat.length} sudah lewat`);
+      if (hilang.length) bagian.push(`${hilang.length} tidak ada lagi di katalog`);
+      jumlahEl.textContent = ada.length + lewat.length === 0 && !hilang.length ? '' : bagian.join(' · ');
+    }
+  }
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target;
+    if (!(t instanceof HTMLElement)) return;
+    const slug = t.getAttribute('data-hapus');
+    if (!slug) return;
+    tulisSimpan(bacaSimpan().filter((s) => s !== slug));
+    gambar();
+  });
+
+  fetch('/data/events.json')
+    .then((r) => r.json())
+    .then((rows) => {
+      katalog = new Map(rows.filter((e) => e && e.s).map((e) => [e.s, e]));
+      gambar();
+    })
+    .catch(() => {
+      if (kosongEl) kosongEl.hidden = true;
+      if (jumlahEl) jumlahEl.textContent = 'Daftar acara gagal dimuat. Coba muat ulang halaman ini.';
+    });
+</script>
+
+<style is:global>
+  .simpan-wrap { max-width: 760px; padding: 32px 20px 80px; }
+  .simpan-wrap h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.4rem); }
+  .simpan-sub { color: var(--ink-soft); margin: 0 0 18px; line-height: 1.6; }
+  .simpan-jumlah { font-weight: 600; margin: 0 0 10px; }
+  .simpan-list { list-style: none; padding: 0; margin: 0 0 28px; }
+  .simpan-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .simpan-list a {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    flex: 1;
+    min-width: 0;
+    padding: 14px 4px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .simpan-list a:hover { background: #fffaf5; }
+  .sb-tgl { flex: 0 0 84px; font-size: .82rem; font-weight: 700; color: #b8400f; line-height: 1.3; }
+  .sb-isi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sb-isi strong { font-size: .98rem; line-height: 1.35; }
+  .sb-isi span { font-size: .85rem; color: var(--ink-soft); }
+  .sb-harga { flex: 0 0 auto; font-size: .85rem; font-weight: 700; color: var(--ink-soft); text-align: right; }
+  .sb-hapus {
+    flex: 0 0 auto;
+    border: 1px solid #e2d6c9;
+    background: #fff;
+    color: var(--ink-soft);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: .8rem;
+    cursor: pointer;
+  }
+  .sb-hapus:hover { border-color: #c0392b; color: #c0392b; }
+  .simpan-kosong { color: var(--ink-soft); line-height: 1.7; }
+  .simpan-kosong a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .simpan-lewat h2 { font-size: 1.05rem; color: var(--ink-soft); margin: 28px 0 4px; }
+  .simpan-lewat .sb-isi strong { color: var(--ink-soft); }
+  .simpan-note { color: var(--ink-soft); font-size: .82rem; margin-top: 4px; }
+  @media (max-width: 420px) {
+    .simpan-list a { flex-wrap: wrap; gap: 6px 12px; }
+    .sb-tgl { flex: 0 0 auto; }
+    .sb-isi { flex: 1 1 60%; }
+    .sb-harga { flex: 1 1 100%; text-align: left; }
+  }
+</style>

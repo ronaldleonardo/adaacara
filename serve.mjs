@@ -1,0 +1,249 @@
+// serve.mjs — static server untuk adaacara.id (output Astro format: file).
+// Tugas yang tidak bisa dilakukan Cloudflare Tunnel sendiri:
+//   1. http  -> https  (301, kalau origin masih lihat scheme asli)
+//   2. www   -> apex   (301, satu host saja yang diindeks)
+//   3. /x.html -> /x/  (301, file build mentah jangan jadi URL publik)
+//   4. catat 404 ke .404.log supaya kelihatan URL apa yang diambil Googlebot
+// Canonical situs ini pakai trailing slash, jadi /blora/ TIDAK diubah ke /blora.
+import http from 'node:http';
+import { readFile, stat, appendFile } from 'node:fs/promises';
+import { extname, join, normalize, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(process.env.DIST || join(HERE, 'dist'));
+const PORT = Number(process.env.PORT || 8086);
+const HOST = process.env.HOST || '0.0.0.0';
+const APEX = (process.env.APEX || 'adaacara.id').toLowerCase();
+const LOG404 = join(HERE, '.404.log');
+
+// Slug acara yang benar-benar punya halaman, dibaca dari data build. Dipakai
+// untuk mengantar URL acara lama (slug berubah, dapat akhiran -2, atau jam
+// -1930) ke halaman acara yang sama, bukan ke halaman cari.
+const SLUGS = (async () => {
+  try {
+    const isi = JSON.parse(await readFile(join(ROOT, "data/events.json"), "utf8"));
+    return new Set(isi.map((e) => e && e.s).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+})();
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.ics': 'text/calendar; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.gif': 'image/gif',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.pdf': 'application/pdf',
+};
+
+function safePath(pathname) {
+  let p;
+  try { p = decodeURIComponent(pathname); } catch { return null; }
+  if (p.includes('\0')) return null;
+  const norm = normalize(p).replace(/^(\.\.[/\\])+/, '');
+  if (norm.startsWith('..') || p.split('/').includes('..')) return null;
+  return norm;
+}
+
+async function anyFile(base) {
+  const tanpaSlash = base.replace(/\/+$/, '');
+  for (const cand of [base, join(base, 'index.html'), `${tanpaSlash}.html`, `${base}.html`]) {
+    try {
+      const s = await stat(cand);
+      if (s.isFile()) return cand;
+    } catch {}
+  }
+  return null;
+}
+
+function catat404(path, ua) {
+  const baris = `${new Date().toISOString()}\t${path}\t${(ua || '-').slice(0, 120)}\n`;
+  appendFile(LOG404, baris).catch(() => {});
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  let path = url.pathname;
+
+  const proto = req.headers['x-forwarded-proto'] || '';
+  const rawHost = (req.headers.host || '').split(',')[0].trim();
+
+  if (proto === 'http') {
+    res.writeHead(301, { Location: `https://${rawHost}${path}${url.search}` });
+    return res.end();
+  }
+
+  if (APEX && rawHost.toLowerCase() === `www.${APEX}`) {
+    res.writeHead(301, { Location: `https://${APEX}${path}${url.search}` });
+    return res.end();
+  }
+
+  // File build mentah tidak pernah jadi URL publik. /blora.html -> /blora/
+  if (path.toLowerCase().endsWith('.html')) {
+    let clean = path.slice(0, -5);
+    if (clean.endsWith('/index')) clean = clean.slice(0, -6) || '/';
+    if (clean !== '/' && !clean.endsWith('/')) clean += '/';
+    res.writeHead(301, { Location: clean + url.search });
+    return res.end();
+  }
+
+  // Kategori yang berubah nama. /jakarta/musik/ masih diminta orang dan Google.
+  const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/jakarta/belanja/": "/jakarta/" };
+  if (ALIAS[path]) {
+    res.writeHead(301, { Location: ALIAS[path] + url.search });
+    return res.end();
+  }
+
+  // Kategori dulu punya URL sendiri di /kategori/<slug>/. Sekarang kategori
+  // hanya hidup di bawah kota, jadi URL lama diarahkan ke kategori Jakarta
+  // kalau halamannya ada, kalau tidak ke hub Jakarta. 301, bukan 404.
+  if (path.startsWith('/kategori/')) {
+    const slug = path.slice('/kategori/'.length).replace(/\/+$/, '');
+    if (slug && !slug.includes('/')) {
+      const ada = await anyFile(join(ROOT, 'jakarta', slug));
+      res.writeHead(301, { Location: (ada ? `/jakarta/${slug}/` : '/jakarta/') + url.search });
+      return res.end();
+    }
+  }
+
+  // Hub bulan yang sudah lewat. Halamannya sengaja tidak dibangun lagi, tapi URL-nya
+  // masih diminta. Arahkan ke hub kota daripada 404.
+  const bulanLalu = path.match(/^\/([a-z0-9-]+)\/(\d{4})-(\d{2})\/$/i);
+  if (bulanLalu) {
+    const sekarang = new Date();
+    const kunci = `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}`;
+    if (`${bulanLalu[2]}-${bulanLalu[3]}` < kunci) {
+      res.writeHead(301, { Location: `/${bulanLalu[1]}/` });
+      return res.end();
+    }
+  }
+
+  // URL bertanggal penuh (/jakarta/2026-12-12/) diminta Googlebot dan beberapa
+  // bot lain, padahal situs ini tidak punya halaman per tanggal. Antar ke halaman
+  // hari ini/minggu ini kalau tanggalnya dekat, kalau tidak ke hub bulan.
+  const tanggalPenuh = path.match(/^\/([a-z0-9-]+)\/(\d{4})-(\d{2})-(\d{2})\/$/i);
+  if (tanggalPenuh) {
+    const kota = tanggalPenuh[1].toLowerCase();
+    const target = `${tanggalPenuh[2]}-${tanggalPenuh[3]}-${tanggalPenuh[4]}`;
+    const hariIni = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const sepekan = new Date(Date.now() + 7 * 3600 * 1000 + 7 * 86400 * 1000).toISOString().slice(0, 10);
+    if (kota === 'jakarta' && target === hariIni) {
+      res.writeHead(301, { Location: '/jakarta/hari-ini/' });
+      return res.end();
+    }
+    if (kota === 'jakarta' && target > hariIni && target <= sepekan) {
+      res.writeHead(301, { Location: '/jakarta/minggu-ini/' });
+      return res.end();
+    }
+    const bulan = target.slice(0, 7);
+    if (await anyFile(join(ROOT, kota, bulan))) {
+      res.writeHead(301, { Location: `/${kota}/${bulan}/` });
+      return res.end();
+    }
+    res.writeHead(301, { Location: `/${kota}/` });
+    return res.end();
+  }
+
+  // URL tanpa garis miring di akhir disamakan ke bentuk canonical (/blora -> /blora/).
+  // Hanya untuk path tanpa ekstensi; file .xml/.json/.ics/.svg dibiarkan apa adanya.
+  if (path.length > 1 && !path.endsWith('/') && !extname(path)) {
+    const kandidat = await anyFile(join(ROOT, path.replace(/^\//, '')));
+    if (kandidat) {
+      res.writeHead(301, { Location: path + '/' + url.search });
+      return res.end();
+    }
+  }
+
+  let rel = safePath(path);
+  if (rel === null) {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    return res.end('Bad Request');
+  }
+  if (rel === '' || rel === '/') rel = 'index.html';
+  let file = await anyFile(join(ROOT, rel.replace(/^\//, '')));
+
+  // URL acara lama: slug bisa berubah atau dapat akhiran nomor/jam. Kalau
+  // variannya cuma satu dan halamannya ada, antar langsung ke acara itu.
+  if (!file && path.startsWith("/e/")) {
+    const set = await SLUGS;
+    let inti = path.slice(3);
+    while (inti.endsWith("/")) inti = inti.slice(0, -1);
+    const angka = (t) => t.length > 0 && [...t].every((c) => c >= "0" && c <= "9");
+    const calon = new Set();
+    const pisah = inti.lastIndexOf("-");
+    if (pisah > 0 && angka(inti.slice(pisah + 1))) {
+      const dasar = inti.slice(0, pisah);
+      if (set.has(dasar)) calon.add(dasar);
+    }
+    for (const x of set) {
+      if (x.startsWith(inti + "-") && angka(x.slice(inti.length + 1))) calon.add(x);
+      if (inti.startsWith(x + "-") && angka(inti.slice(x.length + 1))) calon.add(x);
+    }
+    if (calon.size === 1) {
+      res.writeHead(301, { Location: "/e/" + [...calon][0] + "/" });
+      return res.end();
+    }
+  }
+
+  // Acara yang sudah tidak ada: daripada 404, antar ke pencarian dengan kata kunci
+  // dari slug-nya. Orang tetap dapat sesuatu, dan URL lama tidak jadi jalan buntu.
+  if (!file && path.startsWith('/e/')) {
+    const kata = path.slice(3).replace(/\/+$/, '')
+      .replace(/-\d{4}-\d{2}-\d{2}$/, '')
+      .replace(/-/g, ' ')
+      .trim();
+    if (kata) {
+      catat404(path, req.headers['user-agent']);
+      res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}&lewat=1` });
+      return res.end();
+    }
+  }
+
+  // Halaman /cari/<kunci>/ hanya dibangun untuk kata kunci populer. Sisanya jangan
+  // jadi 404: kirim ke pencarian biasa dengan kata kunci yang sama.
+  if (!file && path.startsWith('/cari/') && path !== '/cari/') {
+    const kunci = path.slice(6).replace(/\/+$/, '').replace(/-/g, ' ');
+    if (kunci) {
+      res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kunci)}` });
+      return res.end();
+    }
+  }
+
+  if (!file) {
+    catat404(path, req.headers['user-agent']);
+    file = await anyFile(join(ROOT, '404'));
+    if (!file) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end('Not Found');
+    }
+    res.writeHead(404, { 'Content-Type': MIME[extname(file)] || 'text/html; charset=utf-8' });
+    return res.end(await readFile(file));
+  }
+  const body = await readFile(file);
+  const ext = extname(file).toLowerCase();
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+    'X-Robots-Tag': 'index, follow',
+  });
+  res.end(body);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`serve.mjs: ${ROOT} on http://${HOST}:${PORT} (apex=${APEX})`);
+});

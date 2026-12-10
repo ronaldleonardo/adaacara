@@ -1,0 +1,116 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import {
+  fetchEvents,
+  monthSplitCities,
+  bulanShows,
+  sortByDate,
+  monthLabel,
+  priceSplitCities,
+} from '../../lib/events';
+
+// P43: hub bulan per kota selain Jakarta. /bali/ memuat 640 acara mendatang dalam
+// satu halaman (759 KB) dan sama sekali nggak ada pintu masuk per bulan, padahal
+// Desember sendiri 263 acara. Jakarta sudah punya /jakarta/[bulan]/ sejak awal.
+// Halaman dibangun untuk semua bulan yang masih ada acaranya (URL stabil walau
+// bulan menipis), yang < MIN_ACARA_PER_BULAN cukup noindex + keluar sitemap.
+export async function getStaticPaths() {
+  const events = await fetchEvents();
+  return monthSplitCities(events).map((m) => ({
+    params: { kota: m.slug, bulan: m.bulan },
+    props: { nama: m.nama, layak: m.layak },
+  }));
+}
+
+const { nama, layak } = Astro.props;
+const { kota, bulan } = Astro.params;
+const semua = await fetchEvents();
+const events = sortByDate(bulanShows(semua, kota, bulan));
+const label = monthLabel(bulan);
+
+// Dua lapis seperti [kota]/[harga].astro: gerbang dari perhitungan bulan,
+// plus isi halaman yang benar-benar tampil.
+const hide = !layak || events.length < 3;
+
+// Pintasan gratis/berbayar hanya kalau halamannya memang layak diindeks.
+const split = priceSplitCities(semua).find((c) => c.slug === kota && c.layak);
+
+// Bulan lain di kota yang sama, urut waktu, buat navigasi antar bulan.
+const bulanKota = monthSplitCities(semua).filter((m) => m.slug === kota && m.layak);
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Acara di ${nama} ${label}`,
+  numberOfItems: events.length,
+  itemListElement: events.slice(0, 20).map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+---
+
+<BaseLayout
+  title={`Acara di ${nama} ${label} (${events.length}) | AdaAcara`}
+  description={`Jadwal ${events.length} acara di ${nama} bulan ${label}: konser, festival, pameran, dan komunitas. Tanggal, lokasi, dan harga tiket, diperbarui tiap hari.`}
+  canonical={`/${kota}/${bulan}/`}
+  noindex={hide}
+  kota={nama}
+  itemListJsonLd={hide ? undefined : itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: `Acara ${nama}`, url: `/${kota}/` },
+    { name: label },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <div class="breadcrumb">
+        <a href="/">Home</a> / <a href={`/${kota}/`}>{nama}</a> / {label}
+      </div>
+      <h1>Acara di {nama}: {label}</h1>
+      <p>
+        Ada {events.length} acara di {nama} pada {label}. Daftar lengkap dengan jadwal, lokasi,
+        dan harga.
+      </p>
+      <div class="date-quick-nav" style="justify-content:flex-start">
+        {bulanKota.map((m) => (
+          <a href={`/${kota}/${m.bulan}/`} class:list={[{ active: m.bulan === bulan }]}>
+            {monthLabel(m.bulan)} ({m.jumlah})
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <nav class="quick-nav" aria-label={`Pintasan acara ${nama}`}>
+      <span class="quick-nav-label">Pintasan</span>
+      <a href={`/${kota}/`}>Semua acara {nama}</a>
+      {split && (
+        <>
+          <a href={`/${kota}/gratis/`}>Gratis ({split.gratis})</a>
+          <a href={`/${kota}/berbayar/`}>Berbayar ({split.berbayar})</a>
+        </>
+      )}
+    </nav>
+
+    {events.length > 0 ? (
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <div class="event-grid">
+          {events.map((e) => <EventCard event={e} />)}
+        </div>
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">🗓️</div>
+        <p>
+          Belum ada acara terdaftar di {nama} pada {label}. <a href={`/${kota}/`}>Lihat semua
+          acara {nama}</a>.
+        </p>
+      </div>
+    )}
+  </div>
+</BaseLayout>

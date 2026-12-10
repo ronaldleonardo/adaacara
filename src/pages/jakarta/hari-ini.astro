@@ -1,0 +1,84 @@
+---
+import DateHub from '../../components/DateHub.astro';
+import { fetchEvents, isPast, jakartaShows } from '../../lib/events';
+import { dayRange, eventsInRange, fmtLong, fmtShort, sudahBerjalan } from '../../lib/dates';
+
+const events = jakartaShows(await fetchEvents());
+const { start, end } = dayRange(0);
+const hari = eventsInRange(events, start, end).filter((e) => !isPast(e));
+const tanggal = fmtLong(start);
+
+// FIX 1 review Atlas 26 Nov: pertanyaan paling nyata bukan "ada apa hari ini" tapi
+// "malam ini mau ngapain". Chip Pagi/Siang/Malam memfilter kartu di tempat (SSG,
+// tanpa route baru), jadi 10 kartu tidak perlu dibaca jamnya satu-satu.
+// Acara yang sudah jalan sebelum hari ini tidak punya jam mulai hari ini, jadi tidak
+// masuk chip mana pun; jumlahnya disebut di intro dan di catatan bawah chip.
+const berjalan = hari.filter((e) => sudahBerjalan(e, start)).length;
+
+// Urutan: acara yang MULAI hari ini dulu, acara yang sudah berjalan sejak hari
+// sebelumnya di bawahnya. Sebelum ini pass/tiket berjendela panjang (start 7 Des atau
+// 20 Nov, berlaku sampai belasan Des) memimpin halaman "hari ini" karena tanggal
+// mulainya paling tua, padahal yang dicari pengunjung adalah jadwal hari ini.
+const mulaiHariIni = (e: { start_datetime: string }) => {
+  const t = new Date(e.start_datetime).getTime();
+  return t >= start && t < end;
+};
+const hariUrut = [...hari].sort((a, b) => {
+  const da = mulaiHariIni(a);
+  const db = mulaiHariIni(b);
+  if (da !== db) return da ? -1 : 1;
+  if (da) return new Date(a.start_datetime).getTime() - new Date(b.start_datetime).getTime();
+  return new Date(a.end_datetime || a.start_datetime).getTime() - new Date(b.end_datetime || b.start_datetime).getTime();
+});
+
+// P75 (brief GSC Atlas 26 Nov): kueri "event/acara jakarta hari ini" = 2.250 impresi
+// (49% impresi situs, 36 klik) tapi /jakarta/hari-ini/ tidak pernah muncul di top
+// pages, Google malah menembak beranda. Judul lama "Acara Hari Ini di Jakarta 26 Nov:
+// 12 Acara" tidak memuat angka yang bikin orang klik. Pola baru: kata kunci + tanggal
+// + jumlah acara + jumlah gratis + brand, maksimal 60 karakter. Kalau kepanjangan,
+// tanggal yang dilepas lebih dulu, bukan angkanya. Kalau hari ini nol acara gratis,
+// bagian "N Gratis" dibuang daripada menulis "0 Gratis".
+const gratis = hari.filter((e) => e.is_free === true).length;
+const angka = gratis > 0 ? `${hari.length} Event, ${gratis} Gratis` : `${hari.length} Event`;
+const kandidatJudul = [
+  `Acara Jakarta Hari Ini ${fmtShort(start)}: ${angka} | AdaAcara`,
+  `Acara Jakarta Hari Ini: ${angka} | AdaAcara`,
+  `Jakarta Hari Ini: ${angka} | AdaAcara`,
+];
+const judul = kandidatJudul.find((j) => j.length <= 60) || kandidatJudul[kandidatJudul.length - 1];
+
+// Kapan halaman ini terakhir dicek. Selalu jam Jakarta: build jalan di UTC, dan
+// "Diperbarui 12.01 WIB" harus benar walau server belum ganti hari.
+const diperbarui = new Date().toLocaleString('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}) + ' WIB';
+
+// lastmod sitemap: isi halaman ini berganti tiap hari (tanggal + angka + kartu),
+// jadi paling cepat tengah malam Jakarta, atau saat ada acara hari ini yang
+// di-update backend. Tanpa ini lastmod cuma ikut event yang ditautkan, jadi
+// halaman "hari ini" bisa tampak statis berhari-hari di mata Google.
+const capData = hari.map((e) => new Date(e.updated_at).getTime()).filter((t) => Number.isFinite(t));
+const modified = new Date(Math.max(start, ...capData));
+---
+
+<DateHub
+  h1="Acara Hari Ini di Jakarta"
+  title={judul}
+  description={`Acara di Jakarta hari ini, ${tanggal}: ${hari.length} acara${gratis > 0 ? `, ${gratis} gratis` : ''}. Saring pagi, siang, atau malam: jadwal, venue, harga tiket.`}
+  diperbarui={diperbarui}
+  modified={modified}
+  intro={`Yang bisa lu datangi hari ini, ${tanggal}. Total ${hari.length} acara${berjalan > 0 ? `, ${berjalan} di antaranya sudah berjalan sejak hari sebelumnya` : ''}.`}
+  events={hariUrut}
+  canonical="/jakarta/hari-ini/"
+  breadcrumbName="Hari Ini"
+  minItems={2}
+  waktuFilter
+  mulaiHari={start}
+  kosong="Nggak ada acara terjadwal hari ini. Cek besok atau akhir pekan."
+/>

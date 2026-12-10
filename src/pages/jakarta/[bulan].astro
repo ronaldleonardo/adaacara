@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EventCard from '../../components/EventCard.astro';
+import { fetchEvents, eventsInMonth, monthKey, monthLabel, monthsOf, sortByDate, jakartaShows, isPast, MIN_ACARA_PER_BULAN } from '../../lib/events';
+
+export async function getStaticPaths() {
+  // Bulan diambil dari data backend, jadi tiap bulan yang ada acaranya dapat halaman sendiri.
+  const months = monthsOf(jakartaShows(await fetchEvents()));
+  return months.map((m) => ({ params: { bulan: m } }));
+}
+
+const { bulan } = Astro.params;
+const all = jakartaShows(await fetchEvents());
+const events = sortByDate(eventsInMonth(all, bulan));
+const label = monthLabel(bulan);
+
+// Gate halaman tipis: bulan dengan <3 acara mendatang nggak dilepas ke indeks.
+// Halaman tetap 200 (URL lama nggak mati), tapi noindex + tanpa ItemList.
+// Sitemap pakai predikat yang sama (lihat astro.config.mjs).
+const upcomingCount = events.filter((e) => !isPast(e)).length;
+const thin = upcomingCount < MIN_ACARA_PER_BULAN;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Acara di Jakarta ${label}`,
+  numberOfItems: events.length,
+  itemListElement: events.map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+---
+
+<BaseLayout
+  title={`Acara Jakarta ${label}: ${events.length} Acara`}
+  description={`Jadwal acara di Jakarta ${label}: konser, festival, pameran, dan komunitas. Ada ${events.length} acara terdaftar bulan ini.`}
+  canonical={`/jakarta/${bulan}/`}
+  noindex={thin}
+  itemListJsonLd={thin ? undefined : itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua Acara', url: '/jakarta/' },
+    { name: `Acara ${label}` },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <div class="breadcrumb"><a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / {label}</div>
+      <h1>Acara di Jakarta: {label}</h1>
+      <p>Ada {events.length} acara di bulan {label}. Daftar lengkap dengan jadwal, lokasi, dan harga.</p>
+      <div class="date-quick-nav" style="justify-content:flex-start">
+        {monthsOf(all).map((m) => (
+          <a href={`/jakarta/${m}/`} class:list={[{ active: m === bulan }]}>{monthLabel(m)}</a>
+        ))}
+      </div>
+    </div>
+
+    {events.length > 0 ? (
+      <>
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <div class="event-grid">
+          {events.map((e) => <EventCard event={e} />)}
+        </div>
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">🗓️</div>
+        <p>Belum ada acara terdaftar bulan ini.</p>
+      </div>
+    )}
+  </div>
+</BaseLayout>

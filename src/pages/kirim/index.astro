@@ -1,0 +1,294 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CANON_CATEGORIES, fetchEvents, citiesOf } from '../../lib/events';
+
+// Formulir kiriman publik. Endpoint backend Atlas: POST /v1/events/submissions.
+// Halaman ini statis, jadi POST-nya dilakukan browser pengunjung, bukan saat build.
+// Alamat endpoint diambil dari env supaya bisa dipindah tanpa menyentuh halaman:
+//   PUBLIC_SUBMIT_ENDPOINT=https://api.adaacara.id/v1/events/submissions
+// Default relatif: /api/events/submissions (butuh route proxy di depan :8100).
+const endpoint = import.meta.env.PUBLIC_SUBMIT_ENDPOINT || '/api/events/submissions';
+
+// Datalist kota diambil dari acara yang sudah ada. Bukan filter: pengunjung tetap
+// boleh mengetik kota lain yang belum ada di situs.
+const kota = citiesOf(await fetchEvents(), 1).map((c) => c.nama);
+---
+
+<BaseLayout
+  title="Kirim Acara | AdaAcara"
+  description="Punya acara di Jakarta atau kota lain? Kirim judul, tanggal, kota, dan link tiketnya. Setiap kiriman ditinjau manual, biasanya 1x24 jam."
+  canonical="/kirim/"
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Kirim acara' },
+  ]}
+>
+  <div class="inner kirim-wrap">
+    <div class="page-head">
+      <div class="breadcrumb"><a href="/">Home</a> / Kirim acara</div>
+      <h1>Kirim acara ke AdaAcara</h1>
+      <p>
+        Punya acara yang belum ada di daftar? Isi formulir ini. Kami baca satu per satu,
+        bukan dipublikasikan otomatis, jadi acara yang masuk benar-benar acara.
+      </p>
+    </div>
+
+    <div class="kirim-grid">
+      <form class="form-kirim" id="form-kirim" data-endpoint={endpoint} novalidate>
+        <div class="fk-field">
+          <label class="fk-label" for="title">Nama acara <span class="fk-wajib">wajib</span></label>
+          <input id="title" name="title" type="text" maxlength="160" required autocomplete="off" />
+          <p class="fk-help">Tulis nama resminya, tanpa tanggal dan jam. Contoh: Jazz di Taman 2026.</p>
+        </div>
+
+        <div class="fk-row">
+          <div class="fk-field">
+            <label class="fk-label" for="tanggal">Tanggal <span class="fk-wajib">wajib</span></label>
+            <input id="tanggal" name="tanggal" type="date" required />
+          </div>
+          <div class="fk-field">
+            <label class="fk-label" for="jam">Jam mulai <span class="fk-wajib">wajib</span></label>
+            <input id="jam" name="jam" type="time" required />
+          </div>
+        </div>
+
+        <div class="fk-row">
+          <div class="fk-field">
+            <label class="fk-label" for="city">Kota <span class="fk-wajib">wajib</span></label>
+            <input id="city" name="city" type="text" list="daftar-kota" maxlength="80" required autocomplete="off" />
+            <datalist id="daftar-kota">
+              {kota.map((k) => <option value={k} />)}
+            </datalist>
+          </div>
+          <div class="fk-field">
+            <label class="fk-label" for="venue_name">Nama tempat <span class="fk-wajib">wajib</span></label>
+            <input id="venue_name" name="venue_name" type="text" maxlength="120" required autocomplete="off" />
+            <p class="fk-help">Gedung, kafe, atau taman. Kalau belum pasti, tulis "belum diumumkan".</p>
+          </div>
+        </div>
+
+        <div class="fk-field">
+          <label class="fk-label" for="url">Link tiket atau info acara <span class="fk-wajib">wajib</span></label>
+          <input id="url" name="url" type="url" inputmode="url" maxlength="400" required placeholder="https://" autocomplete="off" />
+          <p class="fk-help">Halaman resmi atau halaman tiket. Tanpa link, pengunjung nggak bisa berbuat apa-apa, jadi acara tanpa link nggak kami tampilkan.</p>
+        </div>
+
+        <div class="fk-row">
+          <div class="fk-field">
+            <label class="fk-label" for="category">Kategori</label>
+            <select id="category" name="category">
+              <option value="">Pilih kalau yakin</option>
+              {CANON_CATEGORIES.map((c) => <option value={c.slug}>{c.emoji} {c.label}</option>)}
+            </select>
+          </div>
+          <div class="fk-field">
+            <label class="fk-label" for="price_min">Harga tiket (Rp)</label>
+            <input id="price_min" name="price_min" type="number" min="0" step="1000" inputmode="numeric" placeholder="150000" />
+            <label class="fk-check" for="is_free">
+              <input id="is_free" name="is_free" type="checkbox" />
+              Acara ini gratis
+            </label>
+          </div>
+        </div>
+
+        <div class="fk-field">
+          <label class="fk-label" for="description">Deskripsi</label>
+          <textarea id="description" name="description" rows="5" maxlength="2000"></textarea>
+          <p class="fk-help">Line-up, tema, atau siapa yang cocok datang. Dua sampai tiga kalimat sudah cukup.</p>
+        </div>
+
+        <div class="fk-field">
+          <label class="fk-label" for="organizer">Penyelenggara</label>
+          <input id="organizer" name="organizer" type="text" maxlength="120" autocomplete="off" />
+        </div>
+
+        <div class="fk-field">
+          <label class="fk-label" for="image">Link poster</label>
+          <input id="image" name="image" type="url" inputmode="url" maxlength="400" placeholder="https://" autocomplete="off" />
+          <p class="fk-help">Poster atau foto acara. Boleh dikosongkan.</p>
+        </div>
+
+        <!-- Jebakan bot. Manusia nggak lihat ini, karena disembunyikan lewat CSS. -->
+        <div class="fk-hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="fk-aksi">
+          <button type="submit" class="fk-submit" id="kirim-btn">Kirim acara</button>
+          <p class="fk-status" id="status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="fk-gagal" id="gagal" hidden>
+          <p id="gagal-teks"></p>
+          <button type="button" class="fk-salin" id="salin">Salin detail acara</button>
+        </div>
+      </form>
+
+      <aside class="kirim-info">
+        <h2>Setelah dikirim</h2>
+        <ol>
+          <li>Kiriman masuk antrean tinjauan, bukan langsung tayang.</li>
+          <li>Kami cek tanggal, tempat, dan link tiketnya. Biasanya selesai dalam 1x24 jam.</li>
+          <li>Kalau lolos, acaranya muncul di halaman kota dan ikut masuk feed kalender.</li>
+        </ol>
+        <h2>Yang kami tolak</h2>
+        <ul>
+          <li>Acara internal: training, webinar, atau kursus yang pesertanya cuma satu perusahaan.</li>
+          <li>Acara tanpa link resmi atau tanpa tanggal yang jelas.</li>
+          <li>Promosi jasa, bukan acara.</li>
+        </ul>
+        <p class="kirim-kecil">
+          Data acara yang sudah tayang juga kami kumpulkan otomatis dari sumber publik.
+          Kalau ada yang salah, kirim ulang lewat formulir ini dengan judul yang sama dan
+          tulis di deskripsi apa yang perlu diperbaiki.
+        </p>
+      </aside>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('form-kirim') as HTMLFormElement | null;
+  const btn = document.getElementById('kirim-btn') as HTMLButtonElement | null;
+  const status = document.getElementById('status');
+  const gagal = document.getElementById('gagal');
+  const gagalTeks = document.getElementById('gagal-teks');
+  const salin = document.getElementById('salin');
+
+  const field = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+  const nilai = (id: string) => (field(id)?.value || '').trim();
+
+  // Waktu Indonesia Barat. Backend minta ISO8601 dengan offset, bukan "2026-11-21 19:30".
+  // Offset ditulis eksplisit (+07:00) supaya jam yang dibaca Atlas sama dengan yang diketik.
+  const keIso = (tanggal: string, jam: string) => {
+    const iso = `${tanggal}T${jam}:00+07:00`;
+    return isNaN(new Date(iso).getTime()) ? '' : iso;
+  };
+
+  const kumpulkan = () => ({
+    title: nilai('title'),
+    start_datetime: keIso(nilai('tanggal'), nilai('jam')),
+    city: nilai('city'),
+    venue_name: nilai('venue_name'),
+    url: nilai('url'),
+    description: nilai('description'),
+    image: nilai('image'),
+    category: nilai('category'),
+    is_free: !!field('is_free')?.checked,
+    price_min: nilai('price_min') ? Number(nilai('price_min')) : null,
+    organizer: nilai('organizer'),
+  });
+
+  // Teks cadangan kalau jaringan gagal: pengunjung nggak kehilangan isi formulirnya.
+  const ringkas = (d: ReturnType<typeof kumpulkan>) =>
+    [
+      `Acara: ${d.title}`,
+      `Mulai: ${d.start_datetime}`,
+      `Kota: ${d.city}`,
+      `Tempat: ${d.venue_name}`,
+      `Link: ${d.url}`,
+      d.category ? `Kategori: ${d.category}` : '',
+      d.is_free ? 'Gratis' : d.price_min ? `Harga: Rp${d.price_min}` : '',
+      d.organizer ? `Penyelenggara: ${d.organizer}` : '',
+      d.description ? `Deskripsi: ${d.description}` : '',
+      d.image ? `Poster: ${d.image}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+  const tampilkanStatus = (teks: string, jenis: 'info' | 'galat' | 'ok') => {
+    if (!status) return;
+    status.textContent = teks;
+    status.dataset.jenis = jenis;
+  };
+
+  const gagalKirim = (pesan: string) => {
+    if (gagal) gagal.hidden = false;
+    if (gagalTeks) gagalTeks.textContent = pesan;
+  };
+
+  form?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (gagal) gagal.hidden = true;
+
+    // Bot mengisi kolom yang nggak kelihatan. Manusia nggak.
+    if (nilai('website')) {
+      location.href = '/kirim/terima-kasih/';
+      return;
+    }
+
+    const data = kumpulkan();
+
+    if (data.title.length < 3) return tampilkanStatus('Nama acara masih kosong atau terlalu pendek.', 'galat');
+    if (!data.start_datetime) return tampilkanStatus('Tanggal dan jam mulai wajib diisi.', 'galat');
+    if (new Date(data.start_datetime).getTime() < Date.now())
+      return tampilkanStatus('Tanggalnya sudah lewat. Isi tanggal acara yang akan datang.', 'galat');
+    if (!data.city) return tampilkanStatus('Kota wajib diisi.', 'galat');
+    if (!data.venue_name) return tampilkanStatus('Nama tempat wajib diisi.', 'galat');
+    if (!/^https?:\/\/\S+\.\S+/i.test(data.url))
+      return tampilkanStatus('Link tiket atau info harus alamat lengkap, mulai dari https://', 'galat');
+
+    const endpoint = form?.dataset.endpoint || '/api/events/submissions';
+    if (btn) btn.disabled = true;
+    tampilkanStatus('Mengirim...', 'info');
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (res.ok || res.status === 200 || res.status === 201) {
+        tampilkanStatus('Terkirim. Mengalihkan...', 'ok');
+        location.href = '/kirim/terima-kasih/';
+        return;
+      }
+
+      if (res.status === 400 || res.status === 422) {
+        let pesan = 'Data acaranya belum lengkap menurut server. Cek tanggal, kota, dan link-nya.';
+        try {
+          const body = await res.json();
+          const detail = body?.detail || body?.message || body?.error;
+          if (typeof detail === 'string' && detail.trim()) pesan = detail.trim();
+          else if (Array.isArray(detail) && detail[0]?.msg) pesan = String(detail[0].msg);
+        } catch {
+          /* respons bukan JSON, pakai pesan umum */
+        }
+        tampilkanStatus(pesan, 'galat');
+        return;
+      }
+
+      tampilkanStatus('Server belum bisa menerima kiriman sekarang.', 'galat');
+      gagalKirim(
+        'Kiriman kamu belum masuk. Coba lagi beberapa saat lagi, atau salin detailnya di bawah ' +
+          'supaya nggak perlu mengetik ulang.',
+      );
+    } catch {
+      tampilkanStatus('Koneksi ke server gagal.', 'galat');
+      gagalKirim(
+        'Kiriman kamu belum masuk karena koneksi ke server gagal. Coba lagi beberapa saat lagi, ' +
+          'atau salin detailnya di bawah supaya nggak perlu mengetik ulang.',
+      );
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  salin?.addEventListener('click', async () => {
+    const teks = ringkas(kumpulkan());
+    try {
+      await navigator.clipboard.writeText(teks);
+      if (salin) salin.textContent = 'Tersalin';
+    } catch {
+      if (gagalTeks) gagalTeks.textContent = teks;
+    }
+  });
+
+  // Gratis dan harga nggak masuk akal kalau dua-duanya diisi.
+  field('is_free')?.addEventListener('change', () => {
+    const harga = field('price_min');
+    if (harga && field('is_free')?.checked) harga.value = '';
+  });
+</script>

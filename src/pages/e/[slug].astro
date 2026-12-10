@@ -1,0 +1,1001 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { dimensiGambar } from '../../lib/imgdims';
+import {
+  fetchEvents,
+  bySlug,
+  canonicalCategory,
+  categoryEmoji,
+  categoryLabel,
+  priceInfo,
+  metaDescription,
+  metaDescriptionArsip,
+  isPast,
+  tanpaJam,
+  formatFullDate,
+  formatDate,
+  formatTime,
+  formatDayName,
+  dateRangeLabel,
+  zonaKota,
+  rentangAcara,
+  akhirSesi,
+  berlakuLabel,
+  monthKey,
+  slugifyCity,
+  cityHubs,
+  monthSplitCities,
+  isJakartaCity,
+  jakartaShows,
+  categoriesOf,
+  monthsOf,
+  siblingShows,
+  sameVenue,
+  serpTitle,
+  judulHalaman,
+  judulArsip,
+  pageEvents,
+  sortBySesi,
+  sedangBerlangsung,
+  pageEventsLewat,
+  arsipHilang,
+  isoTimestamp,
+} from '../../lib/events';
+import { blokProsa } from '../../lib/prose';
+import { provinsiKota } from '../../lib/wilayah';
+
+export async function getStaticPaths() {
+  const events = await fetchEvents();
+  // Satu path per slug: satu pementasan yang dipecah sumber jadi beberapa "Show"
+  // tetap satu halaman, jadwal lainnya muncul di blok "Jadwal lain".
+  const aktif = pageEvents(events);
+  // P58: acara yang baru lewat (<= 7 hari) tetap punya halaman 200 + noindex, supaya
+  // URL yang sudah terindeks tidak mendadak 404 sebelum Google sempat membaca noindex.
+  const lewat = pageEventsLewat(events);
+  // P59: acara yang berhenti dikirim Atlas juga dipertahankan sebagai arsip noindex,
+  // pakai catatan .feed-archive.json (lihat arsipHilang di lib/events.ts).
+  const hilang = arsipHilang(events, new Set([...aktif, ...lewat].map((e) => e.slug)));
+  return [
+    ...aktif.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: false, hilang: false } })),
+    ...lewat.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true, hilang: false } })),
+    ...hilang.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true, hilang: true } })),
+  ];
+}
+
+const { event, arsip = false, hilang = false } = Astro.props;
+
+if (!event) {
+  Astro.response.status = 404;
+}
+
+// Zona waktu mengikuti kota acara: Bali/Sulawesi WITA, Maluku/Papua WIT, sisanya WIB.
+// Tanpa ini acara Bali berjam 19.30 WITA tampil "18.30 WIB" (lihat zonaKota di events.ts).
+const zona = zonaKota(event.city);
+// P48: rentang > 7 hari = masa berlaku tiket/promo, bukan durasi acara. Halaman menulis
+// satu sesi + "Berlaku sampai ...", dan JSON-LD tidak lagi mengirim endDate 8-12 bulan.
+const rentang = rentangAcara(event.start_datetime, event.end_datetime);
+const berlakuTeks = berlakuLabel(rentang, zona.tz);
+const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
+// P65: tiket/pass berjendela panjang yang SUDAH berjalan tidak boleh ditulis dengan tanggal
+// mulai yang lewat. YACHT TOUR (mulai 11 Jan 2026, tiket sampai 11 Des 2026) dulu tampil di
+// hero dan kartu samping sebagai "Senin, 11 Januari 2026", seolah acara 10 bulan lalu, padahal
+// halaman itu justru menawarkan tiket yang masih bisa dipakai hari ini. Satu jam build untuk
+// semua perbandingan "sudah mulai?" (dipakai juga oleh blok "Acara lain" P62).
+const KINI = new Date();
+const berjalanTerus = rentang.jendela && sedangBerlangsung(event, KINI);
+const mulaiRingkas = formatDate(event.start_datetime, zona.tz);
+const selesaiRingkas = rentang.berlakuSampai ? formatDate(rentang.berlakuSampai, zona.tz) : '';
+
+const price = priceInfo(event);
+// P69: end_datetime yang sama persis dengan start_datetime (84 acara) dulu membuat hero
+// menulis "23.00 - 23.00 WIB" dan JSON-LD mengirim endDate == startDate (durasi 0).
+// Jam yang sama tidak diulang, dan akhir sesi jatuh ke durasi standar 3 jam.
+// Acara yang sumbernya cuma kirim tanggal (start = end = 00.00) jangan dipamerkan
+// sebagai acara tengah malam. Chip jam diganti "Jam menyusul" supaya pengunjung tahu
+// jamnya belum ada, bukan salah jam.
+const noJam = tanpaJam(event);
+const jamMulai = multiDay || noJam ? '' : formatTime(event.start_datetime, zona.tz);
+const jamAkhirSumber = !multiDay && !rentang.jendela && !noJam && event.end_datetime ? formatTime(event.end_datetime, zona.tz) : '';
+const jamTeks = [jamMulai, jamAkhirSumber && jamAkhirSumber !== jamMulai ? jamAkhirSumber : '']
+  .filter(Boolean)
+  .join(' - ');
+// Kategori di PDP selalu menunjuk halaman kanon. Label lama (musik, kreatif, pendidikan)
+// dipetakan ke kanon, label yang belum dikenal Atlas jatuh ke hub /jakarta/.
+const catRaw = event.category.find((c) => canonicalCategory(c)) || event.category[0] || '';
+const catCanon = canonicalCategory(catRaw);
+const catSlug = catCanon || 'semua';
+const catLabel = catRaw ? categoryLabel(catRaw) : 'Semua Acara';
+
+// Hub kategori & hub bulan cuma dibangun dari acara Jakarta (lihat getStaticPaths
+// /jakarta/[kategori].astro dan /jakarta/[bulan].astro). Acara dari kota lain
+// (Bandung, Bogor, Yogyakarta, Mojokerto) nggak boleh menautkan hub yang nggak ada.
+// Dulu keluar 6 link 404: /jakarta/belanja/, /jakarta/olahraga/, /jakarta/kuliner/,
+// /jakarta/2027-03/. Sekarang tautan cuma dibuat kalau path-nya benar-benar dibangun.
+const semuaEvents = await fetchEvents();
+const jakartaAll = jakartaShows(semuaEvents);
+
+// Dua halaman event bisa keluar dengan title tag identik kalau satu pementasan
+// dipecah jadi beberapa jadwal dan bagian pembedanya (jam / "Matinee 2pm") ada di
+// ujung yang kepotong batas 60 karakter. judulHalaman() mendeteksi tabrakan dari
+// title JADI, bukan dari judul mentah, lalu hanya halaman yang bentrok diberi
+// pembeda (tanggal kalau beda hari, jam kalau harinya sama).
+const judulDasar = judulHalaman(semuaEvents).get(event.slug) ?? serpTitle(event.title, event.city);
+// P71: halaman arsip (P58/P59) tidak ada di judulHalaman() karena fungsi itu hanya
+// memetakan acara mendatang. Dulu status ditempel di belakang ("<nama> | Tidak tersedia"),
+// jadi nama acara harus dipotong lebih dulu dan ujungnya menggantung di kata sambung
+// ("... DJ Aviva di | Tidak tersedia") sementara brand hilang di 25 judul. Sekarang
+// judulArsip() menaruh status di depan, brand di belakang, dan memotong nama acaranya saja.
+const judul = arsip ? judulArsip(event.title, event.city) : judulDasar;
+
+const kategoriJakarta = new Set(categoriesOf(jakartaAll).map((c) => c.slug));
+const bulanJakarta = new Set(monthsOf(jakartaAll));
+
+// P54: hub kategori cuma dibangun untuk Jakarta (P7: kombinasi kota/kategori lain
+// nggak sampai 3 acara), jadi acara Bali/Bandung nggak boleh menaut /jakarta/<kategori>/.
+// Dulu 796 halaman non-Jakarta (736 Bali) keluar dengan remah roti "Bali / Komunitas"
+// yang ujungnya /jakarta/komunitas/, baris "Semua acara Komunitas" yang sama, dan
+// BreadcrumbList JSON-LD yang mengaku jejak itu. Untuk acara non-Jakarta tautan
+// kategori dibuang; remah roti cukup Beranda / <Kota> / judul acara.
+const catHref =
+  isJakartaCity(event.city) && catCanon && kategoriJakarta.has(catCanon) ? `/jakarta/${catCanon}/` : null;
+const bulanKey = monthKey(event.start_datetime);
+
+// P47: baris "bulan" di kartu samping selalu menunjuk bulan JAKARTA, jadi 826 halaman
+// acara Bali/Bandung/Surabaya keluar dengan tautan "Acara Jakarta bulan ini" yang
+// nyasar ke /jakarta/2026-11/. Sejak P43 kota besar sudah punya hub bulan sendiri
+// (/bali/2026-12/), jadi acara non-Jakarta ditautkan ke bulan kotanya sendiri; kalau
+// bulan itu tipis (hub jadi noindex) turun ke hub kotanya. Jakarta tetap seperti dulu.
+const kotaSlug = slugifyCity(event.city);
+const bulanKotaSendiri = isJakartaCity(event.city)
+  ? null
+  : monthSplitCities(semuaEvents).find((m) => m.slug === kotaSlug && m.bulan === bulanKey && m.layak) || null;
+const hubKota = isJakartaCity(event.city) ? null : cityHubs(semuaEvents).find((c) => c.slug === kotaSlug) || null;
+
+const tautanBulan = bulanKotaSendiri
+  ? { href: `/${kotaSlug}/${bulanKey}/`, label: `Acara lain bulan ini di ${bulanKotaSendiri.nama}` }
+  : hubKota
+    ? { href: `/${kotaSlug}/`, label: `Semua acara ${hubKota.nama}` }
+    : bulanJakarta.has(bulanKey)
+      ? {
+          href: `/jakarta/${bulanKey}/`,
+          label: isJakartaCity(event.city) ? 'Acara lain bulan ini' : 'Acara Jakarta bulan ini',
+        }
+      : null;
+const past = isPast(event);
+
+// --- Alat bantu pengunjung: simpan satu acara, bagikan, cari lokasinya ---
+// Orang nggak mau subscribe seluruh feed cuma buat satu acara. Dan di Indonesia,
+// "bagikan" artinya WhatsApp, bukan tombol copy link.
+const keGcal = (d: string) =>
+  new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const namaVenue = event.venue?.name || '';
+// Sebagian data cuma menulis kota di kolom venue ("Jakarta"). Itu nggak menambah
+// informasi apa pun, jadi jangan ditampilkan sebagai lokasi.
+const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
+// event.venue itu objek; jangan pernah disisipkan mentah ke string (dulu jadi "[object Object]").
+const lokasiTeks = [namaVenue, event.venue?.address].filter(Boolean).join(', ');
+const gcalUrl = (() => {
+  const mulai = keGcal(event.start_datetime);
+  const selesai = keGcal(
+    rentang.selesai || new Date(new Date(event.start_datetime).getTime() + 2 * 3600 * 1000).toISOString()
+  );
+  const teks = encodeURIComponent(event.title);
+  const lokasi = encodeURIComponent(lokasiTeks || event.city);
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${teks}&dates=${mulai}/${selesai}&location=${lokasi}&ctz=${zona.tz}`;
+})();
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  [namaVenue, event.venue?.address, event.city].filter(Boolean).join(' '),
+)}`;
+// Teks share ikut menyebut jam setempat. Acara Bali yang disebar ke WhatsApp tanpa jam
+// bikin penerima menebak; label zona (WIB/WITA/WIT) ditempel supaya tidak salah baca.
+const jamShare = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
+// Jam 00.00 = tanggal saja, bukan acara tengah malam.
+const jamSide = noJam ? '' : formatTime(event.start_datetime, zona.tz);
+// P65: pass yang sudah berjalan dibagikan dengan masa berlakunya, bukan tanggal mulai yang lewat.
+const shareText = berjalanTerus
+  ? `${event.title} - tiket berlaku sampai ${selesaiRingkas}${venueBerguna ? ` di ${namaVenue}` : ''}. https://adaacara.id/e/${event.slug}/`
+  : `${event.title} - ${formatFullDate(event.start_datetime, zona.tz)}${
+      jamShare ? `, ${jamShare} ${zona.label}` : ''
+    }${venueBerguna ? ` di ${namaVenue}` : ''}.${berlakuTeks ? ` ${berlakuTeks}.` : ''} ${`https://adaacara.id/e/${event.slug}/`}`;
+const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+// Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
+// Kalau nggak, biarkan teks biasa - link mati lebih buruk daripada nggak ada link.
+// Sejak P44 semua kota ber-acara punya hub (>= 1 acara), jadi tautan ini hampir selalu ada.
+const kotaBerhalaman = new Set(cityHubs(semuaEvents).map((c) => c.slug));
+const citySlug = slugifyCity(event.city);
+const cityHref = isJakartaCity(event.city)
+  ? '/jakarta/'
+  : kotaBerhalaman.has(citySlug)
+    ? `/${citySlug}/`
+    : null;
+// Remah roti: kota asal acara, bukan selalu Jakarta. Acara Bandung dulu muncul
+// sebagai "Home / Jakarta / ..." yang menyesatkan (dan Jakarta nggak ada hubungannya).
+// Kota kosong (Atlas belum tahu lokasinya) jangan tampil sebagai remah roti kosong:
+// pakai "Indonesia" dan tanpa tautan hub, bukan menebak Jakarta.
+const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city || 'Indonesia';
+const kotaCrumbHref = isJakartaCity(event.city) ? '/jakarta/' : cityHref;
+
+// Deskripsi dari sumber datang sebagai satu blok panjang tanpa baris baru.
+// Dipecah per tiga kalimat supaya bisa dibaca di HP tanpa terasa seperti tembok teks.
+const descParas = (() => {
+  let teks = (event.description || '').replace(/\s+/g, ' ').trim();
+  if (!teks) return [] as string[];
+  // Banyak sumber nempelkan header bagian jadi satu baris panjang tanpa titik.
+  // Pecah di header itu dan di awal tiap "Show N", baru dikelompokkan per paragraf.
+  teks = teks.replace(
+    /\s+(?=(Showtime Schedule|About the Show|Show Duration|Important|Ticketing Notice|Refund Policy|Synopsis|Line ?up)\b)/gi,
+    '\n',
+  );
+  teks = teks.replace(/\s+(?=-\s*Show\s*\d+)/gi, '\n');
+  const blok = teks.split('\n').map((s) => s.trim()).filter(Boolean);
+  const hasil: string[] = [];
+  for (const b of blok) {
+    const kalimat = b.match(/[^.!?]+[.!?]+["')\]]?|\S[^.!?]*$/g) || [b];
+    for (let i = 0; i < kalimat.length; i += 3) {
+      hasil.push(kalimat.slice(i, i + 3).join(' ').trim());
+    }
+  }
+  return hasil;
+})();
+
+// Alamat yang benar-benar dibangun. Semua tautan /e/... di halaman ini harus
+// lewat set ini: blok "acara lain" dan "jadwal lain" dulu menautkan acara yang
+// nggak punya halaman (kota lain, acara yang sudah lewat), hasilnya 404.
+const dibangun = new Set(pageEvents(semuaEvents).map((e) => e.slug));
+const siblings = siblingShows(semuaEvents, event).filter((e) => dibangun.has(e.slug));
+const venueLain = sameVenue(semuaEvents, event).filter((e) => dibangun.has(e.slug));
+const site = 'https://adaacara.id';
+
+// Satu baris tanggal+jam untuk acara lain di halaman ini. Zona dihitung per acara,
+// karena satu seri bisa berpindah kota (Jakarta lalu Bali) dan jamnya ikut berubah.
+const kapanAcara = (e: any): string => {
+  const z = zonaKota(e.city);
+  const t = tanpaJam(e) ? '' : formatTime(e.start_datetime, z.tz);
+  return `${formatDayName(e.start_datetime, z.tz)}, ${formatDate(e.start_datetime, z.tz)}${t ? ` · ${t} ${z.label}` : ''}`;
+};
+// P62: satu jam build untuk semua perbandingan "sudah mulai?" (KINI di atas), supaya
+// urutan dan label di satu halaman tidak bisa saling bertentangan kalau build lewat tengah malam.
+// Baris "Acara lain" tidak boleh menulis tanggal mulai yang sudah lewat tanpa keterangan:
+// YACHT TOUR (mulai 11 Januari 2026, tiket berlaku sampai 11 Desember 2026) dulu tampil
+// sebagai "Minggu, 11 Januari 2026" di 100+ halaman, seolah acara 10 bulan lalu.
+// Jendela panjang dipanggil dengan masa berlakunya, acara beberapa hari dengan "s.d.".
+const kapanLain = (e: any): string => {
+  const z = zonaKota(e.city);
+  if (!sedangBerlangsung(e, KINI)) return formatFullDate(e.start_datetime, z.tz);
+  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  if (r.jendela && r.berlakuSampai) return `Sedang berlangsung · berlaku sampai ${formatDate(r.berlakuSampai, z.tz)}`;
+  return `Sedang berlangsung · s.d. ${formatDate(e.end_datetime || e.start_datetime, z.tz)}`;
+};
+const hasImage = Boolean(event.image);
+// P74: rasio poster dipakai untuk memesan ruang sebelum gambar tiba (anti layout shift).
+const dimHero = dimensiGambar(event.imageLarge);
+
+// Field baru dari backend Atlas (semua nullable, jadi harus tahan null).
+const qs = typeof event.quality_score === 'number' ? event.quality_score : null;
+const evStatus = typeof event.status === 'string' ? event.status : null;
+const endMs = new Date(event.end_datetime || event.start_datetime).getTime();
+const daysPast = isNaN(endMs) ? 0 : (Date.now() - endMs) / 86400000;
+// noindex kalau: dibatalkan, kualitas <60, atau lewat >30 hari.
+// Halaman tetap 200 biar link lama nggak mati, cuma dilepas dari indeks.
+// P58: halaman arsip (baru lewat <= 7 hari) juga noindex sejak hari pertama, jadi
+// Google membaca "jangan indeks" sebelum halaman itu benar-benar dibuang dari build.
+const noindex = arsip || evStatus === 'cancelled' || (qs !== null && qs < 60) || (past && daysPast > 30);
+
+// Acara lain: urutan bertingkat, KOTA SENDIRI dulu. Dulu tiga kolam (venue, kategori,
+// bulan) dicampur apa adanya mengikuti urutan feed yang berat Bali, jadi 99 halaman
+// (Jakarta, Tangerang, Yogyakarta, ...) menampilkan 5 acara Bali padahal ada kandidat
+// sekota (Jakarta punya 131). Tingkat: venue sama (nama venue unik antar kota, dicek
+// 0 tabrakan) > sekota+kategori+bulan > sekota+kategori > sekota+bulan > sekota >
+// kategori nasional > bulan nasional. Tiap tingkat urut tanggal.
+const kandidatLain = semuaEvents.filter((e) => dibangun.has(e.slug) && e.slug !== event.slug);
+const sekotaLain = kandidatLain.filter((e) => e.city === event.city);
+const venueSama = (e: any) => Boolean(event.venue.name) && e.venue.name === event.venue.name;
+const kategoriSama = (e: any) => event.category.length > 0 && e.category.some((c) => event.category.includes(c));
+const bulanSama = (e: any) => monthKey(e.start_datetime) === monthKey(event.start_datetime);
+const urutanLain = [
+  ...sortBySesi(kandidatLain.filter(venueSama), KINI),
+  ...sortBySesi(sekotaLain.filter((e) => kategoriSama(e) && bulanSama(e)), KINI),
+  ...sortBySesi(sekotaLain.filter(kategoriSama), KINI),
+  ...sortBySesi(sekotaLain.filter(bulanSama), KINI),
+  ...sortBySesi(sekotaLain, KINI),
+  ...sortBySesi(kandidatLain.filter(kategoriSama), KINI),
+  ...sortBySesi(kandidatLain.filter(bulanSama), KINI),
+];
+const acaraLain = [...new Map(urutanLain.map((e) => [e.slug, e])).values()].slice(0, 5);
+// P61: kota tipis (Blora, Berau, Ternate, Bandar Lampung, dst) tidak punya kandidat sekota,
+// jadi blok "mirip" terpaksa menaut acara Bali/Samarinda tanpa satu pun penanda jarak.
+// Dua hal ditambahkan di sini: tiap baris luar kota menyebut kotanya, dan kalau SEMUA baris
+// dari luar kota judul blok diganti jujur ("Acara lain di kota lain") + satu catatan.
+const adaSekotaDiLain = acaraLain.some((e) => e.city === event.city);
+const kapan = berjalanTerus
+  ? `sejak ${mulaiRingkas} (tiket berlaku sampai ${selesaiRingkas})`
+  : multiDay
+    ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
+    : formatFullDate(event.start_datetime, zona.tz);
+
+// P70: satu sumber deskripsi untuk meta tag + JSON-LD. Halaman arsip dibuka dengan
+// statusnya sendiri supaya tidak pernah kembar dengan halaman mendatang yang memakai
+// teks promo yang sama, dan preview WhatsApp jujur bahwa acaranya sudah lewat.
+const deskripsiMeta = arsip ? metaDescriptionArsip(event, hilang) : metaDescription(event);
+
+// validFrom = kapan penawaran mulai berlaku (timestamp update Atlas). Kalau katalog baru
+// dimuat SETELAH acara mulai, timestamp itu lebih baru dari startDate dan Google menolak
+// Offer-nya, jadi field opsional ini dibuang, bukan dimundurkan ke tanggal karangan.
+const validFrom = (() => {
+  const vf = isoTimestamp(event.updated_at || event.start_datetime);
+  if (!vf) return '';
+  const t = Date.parse(vf);
+  const mulai = Date.parse(event.start_datetime);
+  return Number.isFinite(t) && Number.isFinite(mulai) && t <= mulai ? vf : '';
+})();
+
+// P73: Google minta alamat Place selengkap mungkin; addressRegion (provinsi) selama ini
+// kosong di 1023 halaman event. Tabel wilayah sudah dipakai hub kota (P63), jadi provinsi
+// diambil dari sana (data geografis statis, bukan kurasi). Kota yang tidak ada di tabel
+// tidak dikarang: field-nya cuma tidak dikirim.
+const provinsiVenue = provinsiKota(slugifyCity(event.city));
+
+const eventJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: event.title,
+  // Description kosong bikin 83 halaman event nggak lolos validasi rich result;
+  // pakai ringkasan yang sama dengan meta description (selalu ada isinya).
+  description: deskripsiMeta,
+  startDate: event.start_datetime,
+  // P48: endDate = masa berlaku tiket (bisa 12 bulan) bikin Google melihat acara
+  // berjalan setahun. Untuk jendela berlaku, endDate memakai sesi 3 jam hasil helper.
+  // P69: endDate tidak boleh sama dengan startDate (acara 0 menit). Kalau sumber mengirim
+  // end_datetime == start_datetime, akhir sesi jatuh ke durasi standar 3 jam lewat akhirSesi().
+  endDate: rentang.selesai || akhirSesi(event.start_datetime, event.end_datetime),
+  eventStatus:
+    evStatus === 'cancelled'
+      ? 'https://schema.org/EventCancelled'
+      : evStatus === 'postponed'
+        ? 'https://schema.org/EventPostponed'
+        : 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  location: {
+    '@type': 'Place',
+    name: event.venue.name,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: event.venue.address,
+      ...(event.city ? { addressLocality: event.city } : {}),
+      ...(provinsiVenue ? { addressRegion: provinsiVenue.nama } : {}),
+      addressCountry: 'ID',
+    },
+  },
+  ...(event.organizer ? { organizer: { '@type': 'Organization', name: event.organizer } } : {}),
+  // Schema.org minta URL absolut. Dulu isinya path lokal (/img/ev/...) untuk 171 halaman,
+  // jadi Google membuangnya dan event kehilangan gambar di rich result.
+  ...(hasImage
+    ? { image: (event.image as string).startsWith('http') ? event.image : `${site}${event.image}` }
+    : {}),
+  url: `${site}/e/${event.slug}/`,
+  // P56: acara gratis dulu cuma kirim isAccessibleForFree tanpa `offers`, jadi 102 halaman
+  // kehilangan penawaran di rich result (Google minta Offer berisi harga). Harga 0 itu fakta
+  // dari sumber (price.min 0 atau is_free true), bukan karangan. Acara yang harganya belum
+  // diumumkan tetap tanpa offers supaya nggak mengaku gratis.
+  ...(price.kind === 'free'
+    ? {
+        isAccessibleForFree: true,
+        offers: {
+          '@type': 'Offer',
+          price: 0,
+          priceCurrency: event.price?.currency || 'IDR',
+          availability:
+            evStatus === 'sold_out' || past
+              ? 'https://schema.org/SoldOut'
+              : 'https://schema.org/InStock',
+          ...(validFrom ? { validFrom } : {}),
+          url: event.url || `${site}/e/${event.slug}/`,
+        },
+      }
+    : price.kind === 'paid'
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: event.price.min,
+            priceCurrency: event.price.currency,
+            availability:
+              evStatus === 'sold_out' || past
+                ? 'https://schema.org/SoldOut'
+                : 'https://schema.org/InStock',
+            ...(validFrom ? { validFrom } : {}),
+            url: event.url || `${site}/e/${event.slug}/`,
+          },
+        }
+      : {}),
+};
+---
+
+<BaseLayout
+  title={judul}
+  description={deskripsiMeta}
+  canonical={`/e/${event.slug}/`}
+  image={hasImage ? event.image : undefined}
+  noindex={noindex}
+  modified={event.updated_at}
+  kota={event.city || 'Indonesia'}
+  eventJsonLd={noindex ? undefined : eventJsonLd}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    ...(kotaCrumbHref
+      ? [{ name: kotaCrumbLabel, url: kotaCrumbHref }]
+      : [{ name: kotaCrumbLabel }]),
+    ...(catHref ? [{ name: catLabel, url: catHref }] : []),
+    { name: event.title },
+  ]}
+>
+  <div class="event-page">
+    <div class="breadcrumb">
+      <a href="/">Home</a> /{' '}
+      {kotaCrumbHref ? <a href={kotaCrumbHref}>{kotaCrumbLabel}</a> : <span>{kotaCrumbLabel}</span>}
+      {catHref && <> / <a href={catHref}>{catLabel}</a></>} / {event.title}
+    </div>
+
+    {hasImage ? (
+      <a class="event-image-btn" href={event.imageLarge} target="_blank" rel="noopener" aria-label={`Perbesar gambar: ${event.title}`} data-lightbox>
+      <img class="event-image" src={event.imageLarge} alt={event.title} width={dimHero ? dimHero.w : undefined} height={dimHero ? dimHero.h : undefined} loading="eager" decoding="async" />
+      <span class="zoom-hint" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" /></svg>
+      </span>
+    </a>
+    ) : (
+      <div class="event-placeholder" aria-hidden="true">
+        <span>{categoryEmoji(catSlug)}</span>
+      </div>
+    )}
+
+    <h1>{event.title}</h1>
+    <div class="event-hero-badge">
+      <span class="b">
+        📅 {berjalanTerus ? `Sedang berlangsung sejak ${mulaiRingkas}` : multiDay ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz) : formatFullDate(event.start_datetime, zona.tz)}
+      </span>
+      {jamTeks && (
+        <span class="b">
+          ⏰ {jamTeks} {zona.label}
+        </span>
+      )}
+      {noJam && !multiDay && <span class="b">🕗 Jam menyusul</span>}
+      {berlakuTeks && <span class="b berlaku">{berlakuTeks}</span>}
+      <span class:list={['b', { free: price.kind === 'free' }]}>{price.label}</span>
+      {past && <span class="b">Sudah lewat</span>}
+    </div>
+
+    {arsip && (
+      <p class="arsip-note">
+        <strong>{past ? 'Acara ini sudah lewat.' : 'Acara ini sudah tidak ada di katalog kami.'}</strong>{' '}
+        Halaman ini disimpan sementara supaya tautan lama
+        tidak berakhir di halaman kosong. Lihat <a href="/">acara mendatang terbaru</a>
+        {' atau '}
+        <a href={isJakartaCity(event.city) ? '/jakarta/' : (cityHref || '/')}>{`acara mendatang di ${kotaCrumbLabel}`}</a>.
+      </p>
+    )}
+
+    {venueBerguna && (
+      <p class="loc-line">
+        📍 <a href={mapsUrl} target="_blank" rel="noopener">{namaVenue}</a>
+        {event.venue?.address ? <span class="loc-addr"> · {event.venue.address}</span> : null}
+      </p>
+    )}
+
+    {event.url && !past && !hilang && (
+      <div class="ticket-cta">
+        <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">
+          {price.kind === 'free' ? 'Info & pendaftaran resmi' : `Beli tiket · ${price.label}`} →
+        </a>
+        <span class="cta-note">Tiket diproses di kanal resmi penyelenggara. Kami nggak jual tiket.</span>
+      </div>
+    )}
+
+    {!past && (
+      <div class="event-actions">
+        <button class="act-btn act-simpan" id="simpanBtn" type="button" aria-pressed="false">☆ Simpan acara</button>
+        <a class="act-btn" id="keTersimpan" href="/tersimpan/" hidden>Acara tersimpan</a>
+        {/* P65: pass berjendela panjang yang sudah berjalan tidak punya satu sesi untuk
+            disimpan; tombol kalender dulu menyimpan slot 3 jam di tanggal mulai yang lewat. */}
+        {!berjalanTerus && (
+          <a class="act-btn" href={gcalUrl} target="_blank" rel="noopener">🗓 Simpan ke kalender</a>
+        )}
+        <a class="act-btn" href={waUrl} target="_blank" rel="noopener">💬 Bagikan ke WhatsApp</a>
+      </div>
+    )}
+
+    <div class="event-detail-grid">
+      <div class="event-desc">
+        {blokProsa(event.description).length > 0
+          ? blokProsa(event.description).map((b) =>
+              b.tipe === 'h' ? <h2 class="desc-h">{b.teks}</h2>
+              : b.tipe === 'li' ? <p class="butir">• {b.teks}</p>
+              : b.tipe === 'hr' ? <hr class="desc-hr" />
+              : b.tipe === 'tag' ? <p class="tag-baris">{b.teks}</p>
+              : b.tipe === 'info' ? <p class="info-baris">{b.teks.split('\n').map((baris, i) => (<>{i > 0 && <br />}{baris}</>))}</p>
+              : <p>{b.teks}</p>,
+            )
+          : (
+            <p class="thin-note">
+              Sumber data acara ini belum menyertakan deskripsi. Yang tercatat dari sumber publik:
+              <strong>{event.title}</strong> berlangsung {kapan} di {event.venue.name}, {cityHref ? <a href={cityHref}>{event.city}</a> : event.city}.
+              Status harga: {price.label.toLowerCase()}.
+              {event.url ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
+            </p>
+          )}
+        {event.organizer && <p>Diselenggarakan oleh <strong>{event.organizer}</strong>.</p>}
+        <p style="color:var(--ink-soft);font-size:0.9rem">
+          Info ini dikumpulkan otomatis dari sumber publik. Cek akun resmi penyelenggara sebelum datang.
+        </p>
+      </div>
+
+      <aside class="side-card">
+        <h2>Detail Acara</h2>
+        <div class="row">
+          <span class="ic">📍</span>
+          <div>
+            <strong>{event.venue.name}</strong>
+            <span>{[event.area, event.venue.address || event.city].filter(Boolean).join(', ')}</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic">🕑</span>
+          <div>
+            <strong>{berjalanTerus ? 'Sedang berlangsung' : formatDayName(event.start_datetime, zona.tz)}</strong>
+            <span>
+              {berjalanTerus
+                ? `Sejak ${mulaiRingkas}${jamSide ? `, ${jamSide} ${zona.label}` : ''}`
+                : multiDay
+                  ? dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)
+                  : `${formatDate(event.start_datetime, zona.tz)}${jamSide ? `, ${jamSide} ${zona.label}` : ''}${noJam ? ' (jam menyusul)' : ''}`}
+            </span>
+            {berlakuTeks && <span>{berlakuTeks}</span>}
+          </div>
+        </div>
+        <div class="row">
+          <span class="ic">🎟️</span>
+          <div>
+            <strong>{price.label}</strong>
+            <span>{price.note}</span>
+          </div>
+        </div>
+        {event.category.length > 0 && (
+          <div class="row">
+            <span class="ic">🏷️</span>
+            <div>
+              <strong>{event.category.map((c) => categoryLabel(c)).join(' / ')}</strong>
+              {/* P47: dulu fallback-nya hardcode "Jakarta", jadi 842 halaman acara
+                  Bali/Bandung menulis "🏷️ Religi Jakarta". Kalau sumber nggak kirim
+                  tag, baris kedua dibiarkan kosong daripada menyebut kota yang salah. */}
+              {event.tags.length > 0 && <span>{event.tags.join(' · ')}</span>}
+            </div>
+          </div>
+        )}
+        <div class="row">
+          <span class="ic">🔗</span>
+          <div>
+            {tautanBulan ? (
+              <>
+                <strong><a href={tautanBulan.href}>{tautanBulan.label}</a></strong>
+                {catHref && <span><a href={catHref}>Semua acara {catLabel}</a></span>}
+              </>
+            ) : (
+              <>
+                <strong><a href={isJakartaCity(event.city) ? '/jakarta/' : `/${kotaSlug}/`}>
+                  Semua acara {isJakartaCity(event.city) ? 'Jakarta' : event.city}
+                </a></strong>
+                {catHref && <span><a href={catHref}>Semua acara {catLabel}</a></span>}
+              </>
+            )}
+          </div>
+        </div>
+        {siblings.length > 0 && (
+          <div class="row">
+            <span class="ic">🗓️</span>
+            <div>
+              <strong>Jadwal lain</strong>
+              {siblings.map((s) => (
+                <span>
+                  {/* Satu pementasan bisa punya beberapa jadwal dengan slug sama:
+                      jadwal yang halamannya sama ditulis tanpa link. */}
+                  {s.slug === event.slug ? (
+                    <>{kapanAcara(s)}</>
+                  ) : (
+                    <a href={`/e/${s.slug}/`}>{kapanAcara(s)}</a>
+                  )}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {venueLain.length > 0 && (
+          <div class="row">
+            <span class="ic">📍</span>
+            <div>
+              <strong>Acara lain di tempat ini</strong>
+              {venueLain.slice(0, 4).map((v) => (
+                <span>
+                  <a href={`/e/${v.slug}/`}>{v.title}</a> · {formatFullDate(v.start_datetime, zonaKota(v.city).tz)}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </aside>
+    </div>
+
+    {acaraLain.length > 0 && (
+      <section class="related">
+        <h2>{adaSekotaDiLain ? 'Acara lain yang mirip' : 'Acara lain di kota lain'}</h2>
+        {!adaSekotaDiLain && (
+          <p class="related-note">
+            Belum ada acara lain di {event.city} yang cocok. Ini pilihan dari kota lain, cek dulu jaraknya
+            {cityHref && <> atau lihat <a href={cityHref}>semua acara {event.city}</a></>}.
+          </p>
+        )}
+        <ul class="related-list">
+          {acaraLain.map((e) => (
+            <li>
+              <a href={`/e/${e.slug}/`}>{e.title}</a>
+              <span>
+                {e.city !== event.city && <><strong class="related-kota">{e.city}</strong> · </>}
+                {kapanLain(e)} / {e.venue.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+
+  <script>
+    // Penampil poster layar penuh dengan geser dan cubit.
+    // Dulu pakai overflow:auto di dalam overlay fixed; di iOS itu sering mati,
+    // jadi poster kepotong dan nggak bisa digeser. Sekarang pakai transform
+    // (translate + scale) yang dikendalikan pointer, jalan di semua browser.
+    // Semua gaya inline supaya nggak bergantung file CSS.
+    const pemicu = document.querySelector('.event-image');
+    if (pemicu) {
+      let overlay: HTMLDivElement | null = null;
+
+      const buka = () => {
+        if (overlay) return;
+
+        const vw = () => window.innerWidth;
+        const vh = () => window.innerHeight;
+
+        const o = document.createElement('div');
+        o.className = 'lb-overlay';
+        o.setAttribute('role', 'dialog');
+        o.setAttribute('aria-modal', 'true');
+        o.setAttribute('aria-label', 'Gambar diperbesar');
+        Object.assign(o.style, {
+          position: 'fixed',
+          inset: '0',
+          zIndex: '2147483000',
+          background: 'rgba(8, 6, 5, 0.97)',
+          overflow: 'hidden',
+          touchAction: 'none',
+          opacity: '0',
+          transition: 'opacity .15s ease',
+          WebkitTapHighlightColor: 'transparent',
+        });
+
+        const besar = document.createElement('img');
+        besar.src = pemicu.getAttribute('src') || '';
+        besar.alt = pemicu.getAttribute('alt') || '';
+        besar.draggable = false;
+        Object.assign(besar.style, {
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
+          maxWidth: '100vw',
+          maxHeight: '100vh',
+          width: 'auto',
+          height: 'auto',
+          userSelect: 'none',
+          pointerEvents: 'auto',
+          willChange: 'transform',
+        });
+
+        const tombol = document.createElement('button');
+        tombol.type = 'button';
+        tombol.setAttribute('aria-label', 'Tutup gambar');
+        tombol.textContent = '×';
+        Object.assign(tombol.style, {
+          position: 'absolute',
+          top: '10px',
+          right: '10px',
+          zIndex: '3',
+          width: '46px',
+          height: '46px',
+          borderRadius: '999px',
+          border: '0',
+          background: 'rgba(255,255,255,.18)',
+          color: '#fff',
+          fontSize: '28px',
+          lineHeight: '1',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '0',
+          cursor: 'pointer',
+        });
+
+        const buatTombol = (teks: string, label: string, bottom: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('aria-label', label);
+          b.textContent = teks;
+          Object.assign(b.style, {
+            position: 'absolute',
+            right: '10px',
+            bottom,
+            zIndex: '3',
+            width: '46px',
+            height: '46px',
+            borderRadius: '999px',
+            border: '0',
+            background: 'rgba(255,255,255,.18)',
+            color: '#fff',
+            fontSize: '26px',
+            lineHeight: '1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0',
+            cursor: 'pointer',
+            fontFamily: 'system-ui, sans-serif',
+          });
+          return b;
+        };
+        const tombolPlus = buatTombol('+', 'Perbesar gambar', '70px');
+        const tombolMin = buatTombol('−', 'Perkecil gambar', '124px');
+
+        o.appendChild(besar);
+        o.appendChild(tombol);
+        o.appendChild(tombolPlus);
+        o.appendChild(tombolMin);
+        document.body.appendChild(o);
+        overlay = o;
+        document.body.style.overflow = 'hidden';
+
+        // ---- state ----
+        let skala = 1;
+        let tx = 0;
+        let ty = 0;
+        let dasarW = 0;
+        let dasarH = 0;
+
+        const terapkan = () => {
+          besar.style.transform = `translate(-50%, -50%) translate(${tx}px, ${ty}px) scale(${skala})`;
+        };
+
+        const batas = () => {
+          const lebar = dasarW * skala;
+          const tinggi = dasarH * skala;
+          const maxX = Math.max(0, (lebar - vw()) / 2);
+          const maxY = Math.max(0, (tinggi - vh()) / 2);
+          tx = Math.min(maxX, Math.max(-maxX, tx));
+          ty = Math.min(maxY, Math.max(-maxY, ty));
+        };
+
+        const setSkala = (baru: number, fokusX = 0, fokusY = 0) => {
+          const lama = skala;
+          skala = Math.min(3, Math.max(1, baru));
+          // jaga titik yang disentuh tetap di bawah jari
+          const rasio = skala / lama;
+          tx = fokusX - (fokusX - tx) * rasio;
+          ty = fokusY - (fokusY - ty) * rasio;
+          batas();
+          terapkan();
+        };
+
+        const ukurDasar = () => {
+          // ukuran gambar saat skala 1 (CSS max 100vw/100vh)
+          dasarW = besar.clientWidth || besar.naturalWidth;
+          dasarH = besar.clientHeight || besar.naturalHeight;
+          // Mulai dari ukuran pas: seluruh poster kelihatan, nggak kepotong.
+          // Pengunjung yang mau detail mencubit atau mengetuk dua kali.
+          skala = 1;
+          tx = 0;
+          ty = 0;
+          batas();
+          terapkan();
+        };
+        besar.addEventListener('load', ukurDasar);
+        if (besar.complete) ukurDasar();
+        requestAnimationFrame(() => {
+          o.style.opacity = '1';
+        });
+
+        const tutup = () => {
+          if (!overlay) return;
+          overlay.remove();
+          overlay = null;
+          document.body.style.overflow = '';
+          document.removeEventListener('keydown', onKey);
+          window.removeEventListener('resize', refit);
+          window.removeEventListener('orientationchange', refit);
+        };
+        const onKey = (e: KeyboardEvent) => {
+          if (e.key === 'Escape') tutup();
+        };
+
+        tombol.addEventListener('click', (e) => {
+          e.stopPropagation();
+          tutup();
+        });
+        tombolPlus.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSkala(skala + 0.5);
+        });
+        tombolMin.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSkala(skala - 0.5);
+          if (skala <= 1) {
+            tx = 0;
+            ty = 0;
+            terapkan();
+          }
+        });
+
+        // ---- gestur ----
+        const pointers = new Map<number, { x: number; y: number }>();
+        let awalJarak = 0;
+        let awalSkala = 1;
+        let geserAwal = { x: 0, y: 0 };
+        let gerak = 0;
+        let mulai = 0;
+        let terakhirKetuk = 0;
+        let targetAwal: EventTarget | null = null;
+
+        const jarak = () => {
+          const p = [...pointers.values()];
+          return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        };
+
+        o.addEventListener('pointerdown', (e) => {
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          gerak = 0;
+          mulai = Date.now();
+          if (pointers.size === 1) {
+            geserAwal = { x: tx, y: ty };
+            targetAwal = e.target;
+          } else if (pointers.size === 2) {
+            awalJarak = jarak();
+            awalSkala = skala;
+          }
+        });
+
+        o.addEventListener('pointermove', (e) => {
+          if (!pointers.has(e.pointerId)) return;
+          const lama = pointers.get(e.pointerId)!;
+          const dx = e.clientX - lama.x;
+          const dy = e.clientY - lama.y;
+          gerak += Math.abs(dx) + Math.abs(dy);
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (pointers.size === 2) {
+            const j = jarak();
+            if (awalJarak > 0) {
+              const tengah = [...pointers.values()];
+              const cx = (tengah[0].x + tengah[1].x) / 2 - vw() / 2 - tx;
+              const cy = (tengah[0].y + tengah[1].y) / 2 - vh() / 2 - ty;
+              setSkala((awalSkala * j) / awalJarak, cx, cy);
+            }
+          } else if (pointers.size === 1 && skala > 1) {
+            tx += dx;
+            ty += dy;
+            batas();
+            terapkan();
+          }
+        });
+
+        // Titik ketuk benar-benar di atas gambar yang kelihatan?
+        // getBoundingClientRect sudah ikut transform, jadi saat poster diperbesar
+        // area gelap yang tersisa (kalau ada) tetap kehitung "di luar gambar".
+        const diDalamGambar = (x: number, y: number) => {
+          const r = besar.getBoundingClientRect();
+          return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        };
+
+        const lepas = (e: PointerEvent) => {
+          const ada = pointers.has(e.pointerId);
+          pointers.delete(e.pointerId);
+          if (!ada) return;
+
+          // Ketukan tanpa geser selalu dianggap ketukan, tanpa batas kecepatan.
+          if (pointers.size === 0 && gerak < 12) {
+            // Tap di tombol (×, +, −) jangan dianggap tap di luar.
+            if (targetAwal instanceof Element && targetAwal.closest('button')) return;
+            if (diDalamGambar(e.clientX, e.clientY)) {
+              // ketuk gambar: zoom masuk/keluar
+              const sekarang = Date.now();
+              if (sekarang - terakhirKetuk < 320) {
+                setSkala(skala > 1.2 ? 1 : 2.5);
+                terakhirKetuk = 0;
+              } else {
+                terakhirKetuk = sekarang;
+                setSkala(skala > 1.2 ? 1 : 2.2);
+              }
+            } else {
+              // ketuk di luar gambar: tutup
+              tutup();
+            }
+          }
+        };
+        o.addEventListener('pointerup', lepas);
+        o.addEventListener('pointercancel', lepas);
+
+        // desktop: roda mouse untuk zoom
+        o.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          setSkala(skala - e.deltaY * 0.002);
+        }, { passive: false });
+
+        // Putar HP / layar berubah: ukur ulang dasar dan rapikan geseran,
+        // tanpa membuang zoom yang sedang dipakai.
+        const refit = () => {
+          if (!overlay) return;
+          const w = besar.clientWidth || besar.naturalWidth;
+          const h = besar.clientHeight || besar.naturalHeight;
+          if (!w || !h) return;
+          dasarW = w;
+          dasarH = h;
+          batas();
+          terapkan();
+        };
+        window.addEventListener('resize', refit);
+        window.addEventListener('orientationchange', refit);
+
+        document.addEventListener('keydown', onKey);
+      };
+
+      const wadah = pemicu.closest('.event-image-btn') || pemicu;
+      wadah.addEventListener('click', (e) => {
+        e.preventDefault();
+        buka();
+      });
+    }
+  </script>
+
+  <script>
+    // Simpan acara ke perangkat ini. Tanpa akun, tanpa backend: daftar slug
+    // disimpan di localStorage dan dibaca lagi di /tersimpan/.
+    const KUNCI = 'aa:simpan:v1';
+    const bacaSimpan = (): string[] => {
+      try {
+        const isi = JSON.parse(localStorage.getItem(KUNCI) || '[]');
+        return Array.isArray(isi) ? isi.filter((x) => typeof x === 'string') : [];
+      } catch {
+        return [];
+      }
+    };
+    const tulisSimpan = (daftar: string[]) => {
+      try {
+        localStorage.setItem(KUNCI, JSON.stringify(daftar));
+      } catch {}
+    };
+    const slugAcara = location.pathname.replace(/^\/e\//, '').replace(/\/+$/, '');
+    const tombolSimpan = document.getElementById('simpanBtn') as HTMLButtonElement | null;
+    const keTersimpan = document.getElementById('keTersimpan') as HTMLAnchorElement | null;
+    const gambarSimpan = () => {
+      if (!tombolSimpan) return;
+      const sudah = bacaSimpan().includes(slugAcara);
+      tombolSimpan.setAttribute('aria-pressed', sudah ? 'true' : 'false');
+      tombolSimpan.textContent = sudah ? '★ Tersimpan' : '☆ Simpan acara';
+      if (keTersimpan) keTersimpan.hidden = !sudah;
+    };
+    if (tombolSimpan) {
+      gambarSimpan();
+      tombolSimpan.addEventListener('click', () => {
+        const daftar = bacaSimpan();
+        const sudah = daftar.includes(slugAcara);
+        tulisSimpan(sudah ? daftar.filter((s) => s !== slugAcara) : [slugAcara, ...daftar].slice(0, 200));
+        gambarSimpan();
+      });
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,375 @@
+---
+// P79: halaman ini dulu shell kosong + JavaScript. Review Atlas 26 Nov poin 4:
+// "/cari/?q=konser balik 0 kartu di HTML (cuma shell + 'Pencarian butuh JavaScript'),
+// Google nggak akan pernah index hasil pencarian". Sekarang 40 acara terdekat dirender
+// saat build ke dalam HTML yang sama dengan yang dipakai JS, plus pintu ke halaman
+// statis /cari/<kueri>/ (konser, festival, gratis, dst) yang isinya juga hasil nyata.
+// JS tetap mengambil alih setelah events.json termuat, jadi pengalaman mengetik tidak
+// berubah; yang berubah cuma: HTML-nya tidak lagi kosong.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  fetchEvents,
+  basisCari,
+  cariAcara,
+  KUERI_TAUTAN,
+  priceInfo,
+  rentangAcara,
+  sedangBerlangsung,
+  formatDateShort,
+  zonaKota,
+} from '../lib/events';
+
+const AWAL = 40;
+const dasar = basisCari(await fetchEvents());
+const awal = dasar.slice(0, AWAL);
+const jumlahKueri = KUERI_TAUTAN.map((q) => ({ ...q, n: cariAcara(dasar, q.kata).length }));
+
+// Baris statis memakai aturan tanggal yang sama dengan skrip di bawah (P66): pass yang
+// sudah berjalan tidak boleh tampil seolah acara bertanggal lama.
+const barisTanggal = (e: (typeof awal)[number]) => {
+  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  const tz = zonaKota(e.city).tz;
+  if (r.jendela && sedangBerlangsung(e)) {
+    const sampai = r.berlakuSampai ? formatDateShort(r.berlakuSampai, tz) : '';
+    return { label: 'Berlaku terus', sampai };
+  }
+  return { label: formatDateShort(e.start_datetime, tz), sampai: '' };
+};
+---
+
+<BaseLayout
+  title="Cari Acara di Indonesia | AdaAcara"
+  description="Cari acara di seluruh Indonesia berdasarkan nama acara, tempat, atau kategori: konser, festival, pameran, teater, workshop."
+  canonical="/cari/"
+  noindex
+>
+  <div class="inner search-wrap">
+    <h1 class="search-h1">Mau cari apa?</h1>
+    <p class="search-sub">Nama acara, nama tempat, atau kategori. Contoh: jazz, Kemang, pameran.</p>
+
+    <input
+      id="q"
+      type="search"
+      class="search-input"
+      placeholder="Ketik di sini…"
+      autocomplete="off"
+      autofocus
+      aria-label="Cari acara"
+    />
+
+    <h2 class="section-title">Hasil <span class="chip">{dasar.length} acara</span></h2>
+    <p class="search-count" id="count" aria-live="polite">
+      {dasar.length} acara mendatang, mulai dari yang paling dekat.
+    </p>
+    <ul class="search-results" id="hasil">
+      {awal.map((e) => {
+        const t = barisTanggal(e);
+        return (
+          <li>
+            <a href={`/e/${e.slug}/`}>
+              <span class="sr-date">
+                {t.label}
+                {t.sampai && <small>s.d. {t.sampai}</small>}
+              </span>
+              <span class="sr-body">
+                <strong>{e.title}</strong>
+                <span>{e.venue?.name || ''}{e.city && e.city !== 'Jakarta' ? ` · ${e.city}` : ''}</span>
+              </span>
+              <span class="sr-price">{priceInfo(e).label}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    <button id="more" class="search-more" type="button" hidden>Muat lebih banyak</button>
+    <noscript>
+      <p class="search-sub">
+        Pencarian langsung butuh JavaScript, tapi {awal.length} acara terdekat sudah tampil di atas
+        dan bisa diklik. Pencarian populer ada di bawah ini.
+      </p>
+    </noscript>
+
+    <h2 class="section-title pop-head">Pencarian populer</h2>
+    <div class="cat-pills" style="justify-content:flex-start">
+      {jumlahKueri.map((q) => (
+        <a href={`/cari/${q.slug}/`}>{q.judul} ({q.n})</a>
+      ))}
+    </div>
+    <p class="search-sub pop-note">
+      Halaman pencarian itu dibuat saat build, jadi isinya langsung terbaca tanpa menunggu
+      JavaScript. Untuk acara per kota, mulai dari <a href="/kota/">daftar kota</a>.
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const input = document.getElementById('q');
+  const list = document.getElementById('hasil');
+  const count = document.getElementById('count');
+  const more = document.getElementById('more');
+  const PER_HALAMAN = 40;
+  // Server mengantar URL acara yang sudah lewat ke sini dengan &lewat=1. Tanpa
+  // penanda ini pengunjung melihat "0 acara cocok" seolah situsnya rusak, padahal
+  // yang terjadi cuma acaranya sudah selesai.
+  const LEWAT = new URLSearchParams(location.search).get('lewat') === '1';
+  let semua = [];
+  let hasil = [];
+  // Teks tiap acara yang sudah dinormalkan sekali (bukan per ketikan).
+  // Pencarian harus toleran ejaan: pengunjung mengetik "pokemon", "cafe",
+  // "noel", "lets give" tanpa aksen/apostrof, padahal katalog menulis
+  // "Pokémon", "café", "Noël", "Let's Give". NFD memisahkan aksen jadi tanda
+  // gabung (U+0300-U+036F) lalu dibuang; apostrof tipografis dan lurus juga
+  // dibuang dari dua sisi, jadi "mens circle" tetap menemukan "MEN'S CIRCLE".
+  function normal(teks: string) {
+    return String(teks || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u2018\u2019\u02bc'`\u00b4]/g, '')
+      .toLowerCase();
+  }
+  // P79: label harga ikut diindeks supaya "gratis" menemukan tiket gratis beneran,
+  // bukan cuma acara yang menulis kata gratis di judulnya. Sama dengan teksCari()
+  // di src/lib/events.ts (dipakai halaman statis /cari/<kueri>/).
+  const teksCari = (e: any) => normal(`${e.t} ${e.v} ${e.c} ${e.k} ${e.p}`);
+  let indeks: string[] = [];
+  let kataAktif = '';
+  let batas = PER_HALAMAN;
+
+  function tgl(iso: string) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  // P66: tiket/pass yang sudah berjalan tidak boleh tampil seperti acara bertanggal lama.
+  // Barisnya ditulis "Berlaku terus" (pass) atau "Berlangsung" (acara beberapa hari yang
+  // sedang jalan) + masa berlakunya; tanggal mulai yang sudah lewat tidak ditampilkan.
+  // Acara yang mulai hari ini tetap menampilkan tanggalnya seperti biasa.
+  function tanggalSel(e: any) {
+    const mulai = new Date(e.d);
+    const akhir = e.e ? new Date(e.e) : mulai;
+    const sekarang = Date.now();
+    const jalan = !isNaN(mulai.getTime()) && !isNaN(akhir.getTime()) &&
+      mulai.getTime() <= sekarang && akhir.getTime() >= sekarang;
+    const awalHari = new Date();
+    awalHari.setHours(0, 0, 0, 0);
+    const lewatHari = mulai.getTime() < awalHari.getTime();
+    if (e.r || (jalan && lewatHari)) {
+      const label = e.r ? 'Berlaku terus' : 'Berlangsung';
+      const sampai = tgl(e.e);
+      return `<span class="sr-date">${label}${
+        sampai ? `<small>s.d. ${sampai}</small>` : ''
+      }</span>`;
+    }
+    return `<span class="sr-date">${tgl(e.d)}</span>`;
+  }
+
+  function barisAcara(e: any) {
+    const judul = e.t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return `<li><a href="/e/${e.s}/">
+          ${tanggalSel(e)}
+          <span class="sr-body">
+            <strong>${judul}</strong>
+            <span>${e.v}${e.c && e.c !== 'Jakarta' ? ' · ' + e.c : ''}</span>
+          </span>
+          <span class="sr-price">${e.p}</span>
+        </a></li>`;
+  }
+
+  // Halaman acara lama yang sudah tidak ada di katalog diarahkan server ke
+  // /cari/?q=<judul acara>. Hasilnya selalu 0 karena acaranya memang sudah hilang,
+  // jadi dulu pengunjung mendarat di halaman kosong. Sekarang 0 hasil tetap
+  // menampilkan 6 acara terdekat supaya tidak jadi jalan buntu.
+  function acaraTerdekat(n: number, kata = '') {
+    const sekarang = Date.now();
+    const awalHari = new Date();
+    awalHari.setHours(0, 0, 0, 0);
+    const aktif = semua.filter((e) => {
+      const akhir = new Date(e.e || e.d).getTime();
+      return !isNaN(akhir) && akhir >= sekarang;
+    });
+    // Acara bertanggal lebih dulu (yang bisa langsung didatangi), pass yang sudah
+    // berjalan menyusul di belakang supaya 6 baris ini tidak penuh "Berlaku terus".
+    const bertanggal = aktif
+      .filter((e) => new Date(e.d).getTime() >= awalHari.getTime())
+      .sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    const berjalan = aktif
+      .filter((e) => new Date(e.d).getTime() < awalHari.getTime())
+      .sort((a, b) => String(a.e).localeCompare(String(b.e)));
+    const urut = [...bertanggal, ...berjalan];
+    // URL acara yang sudah lewat biasanya masih membawa nama kotanya di slug
+    // (mis. "...-jakarta-2026-12-05"). Kalau kota itu disebut di kueri, taruh acara
+    // kota tersebut di depan supaya orang Jakarta tidak ditawari acara Bali.
+    const kueri = normal(kata);
+    const kotaDiminta = [...new Set(semua.map((e) => String(e.c || '').toLowerCase()))]
+      .filter((c) => c && kueri.includes(c));
+    if (kotaDiminta.length === 0) return urut.slice(0, n);
+    const dekat = urut.filter((e) => kotaDiminta.includes(String(e.c || '').toLowerCase()));
+    const lain = urut.filter((e) => !kotaDiminta.includes(String(e.c || '').toLowerCase()));
+    return [...dekat, ...lain].slice(0, n);
+  }
+
+  function render(rows: any[], kata: string, ulang: boolean, dugaan = false) {
+    if (!list) return;
+    if (ulang) batas = PER_HALAMAN;
+    const tampil = rows.slice(0, batas);
+    if (count) {
+      const dasar = kata
+        ? LEWAT && rows.length === 0
+          ? 'Acara yang kamu cari sudah lewat'
+          : `${rows.length} acara ${dugaan ? 'mirip' : 'cocok'} dengan "${kata}"`
+        : `${rows.length} acara`;
+      count.textContent =
+        rows.length > tampil.length ? `${dasar} · menampilkan ${tampil.length}` : dasar;
+    }
+    if (tampil.length > 0) {
+      list.innerHTML = tampil.map(barisAcara).join('');
+    } else {
+      const aman = kata.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const dekat = kata ? acaraTerdekat(6, kata) : [];
+      list.innerHTML =
+        `<li style="list-style:none;padding:14px 0;color:#555">` +
+        (kata
+          ? LEWAT
+            ? 'Acara yang kamu buka sudah lewat atau sudah tidak ada di jadwal.'
+            : `Belum ada acara yang cocok dengan "${aman}".`
+          : `Belum ada acara.`) +
+        (dekat.length ? ` Ini yang terdekat:` : ` Coba kata lain atau lihat <a href="/semua/">semua acara</a>.`) +
+        `</li>` +
+        dekat.map(barisAcara).join('');
+    }
+    if (more) {
+      const sisa = rows.length - tampil.length;
+      more.hidden = sisa <= 0;
+      if (sisa > 0) {
+        more.textContent = `Muat ${Math.min(PER_HALAMAN, sisa)} acara lagi (${sisa} tersisa)`;
+      }
+    }
+  }
+
+  function cari(kata: string) {
+    const mentah = String(kata || '').trim();
+    const q = normal(mentah);
+    kataAktif = mentah;
+    if (!q) {
+      hasil = semua;
+      render(hasil, '', true);
+      return;
+    }
+    const bagian = q.split(/\s+/).filter(Boolean);
+    const cocok = (kata: string[]) =>
+      semua.filter((e, i) => {
+        const isi = indeks[i] ?? teksCari(e);
+        return kata.every((b) => isi.includes(b));
+      });
+    hasil = cocok(bagian);
+    // Slug acara lama yang diarahkan server ke sini sering cuma beda kata terakhir
+    // (mis. nama kota/venue pindah), jadi kueri utuh 0 hasil padahal acaranya masih
+    // ada. Buang kata terakhir maksimal 2x, hasilnya ditandai "mirip" biar jujur.
+    let potong = bagian;
+    for (let i = 0; i < 2 && hasil.length === 0 && potong.length > 2; i += 1) {
+      potong = potong.slice(0, -1);
+      const coba = cocok(potong);
+      if (coba.length > 0) {
+        render(coba.slice(0, PER_HALAMAN), mentah, true, true);
+        return;
+      }
+    }
+    render(hasil, mentah, true);
+  }
+
+  more?.addEventListener('click', () => {
+    batas += PER_HALAMAN;
+    render(hasil, kataAktif, false);
+  });
+
+  fetch('/data/events.json')
+    .then((r) => r.json())
+    .then((rows) => {
+      semua = rows;
+      hasil = semua;
+      indeks = semua.map(teksCari);
+      render(semua, '', true);
+      const dariUrl = new URLSearchParams(location.search).get('q');
+      if (dariUrl) {
+        if (input) (input as HTMLInputElement).value = dariUrl;
+        cari(dariUrl);
+      }
+      if (LEWAT) {
+        const h1 = document.querySelector('.search-h1');
+        const sub = document.querySelector('.search-sub');
+        if (h1) h1.textContent = 'Acara ini sudah lewat';
+        if (sub) sub.textContent = 'Yang kamu klik sudah tidak ada di jadwal. Ini acara terdekat yang masih bisa didatangi.';
+        if (input) (input as HTMLInputElement).value = '';
+      }
+    })
+    .catch(() => {
+      if (count) count.textContent = 'Gagal memuat daftar acara. Coba muat ulang.';
+    });
+
+  input?.addEventListener('input', () => cari((input as HTMLInputElement).value));
+</script>
+
+<style is:global>
+  .search-wrap { max-width: 760px; padding: 40px 20px 80px; }
+  .search-h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0 0 8px; }
+  .search-sub { color: var(--ink-soft); margin: 0 0 22px; }
+  .search-input {
+    width: 100%;
+    padding: 16px 20px;
+    font-size: 1.1rem;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+  .search-count { color: var(--ink-soft); font-size: 0.9rem; margin: 14px 2px; }
+  .search-results { list-style: none; padding: 0; margin: 0; }
+  .search-results li { border-bottom: 1px solid var(--line); }
+  .search-results a {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    padding: 14px 4px;
+    color: var(--ink);
+  }
+  .search-results a:hover { background: #fffaf5; }
+  .pop-head { margin-top: 40px; }
+  .pop-note { margin: 12px 0 0; font-size: 0.9rem; }
+  .search-more {
+    display: block;
+    width: 100%;
+    margin: 22px 0 0;
+    padding: 15px 20px;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .search-more:hover { border-color: var(--accent); }
+  .search-more:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .search-more[hidden] { display: none; }
+  .sr-date { flex: 0 0 96px; font-size: 0.85rem; color: var(--accent); font-weight: 700; }
+  .sr-date small {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.73rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--ink-soft);
+  }
+  .sr-body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .sr-body span { font-size: 0.86rem; color: var(--ink-soft); }
+  .sr-price { flex: 0 0 auto; font-size: 0.86rem; color: var(--ink-soft); }
+  @media (max-width: 520px) {
+    .search-results a { flex-wrap: wrap; gap: 4px 12px; }
+    .sr-date { flex: 0 0 auto; }
+    .sr-price { margin-left: 96px; }
+  }
+</style>

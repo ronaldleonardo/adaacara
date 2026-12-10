@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EventCard from './EventCard.astro';
+import WaktuFilter from './WaktuFilter.astro';
+import { bucketWaktu } from '../lib/dates';
+import type { EventItem } from '../lib/events';
+
+interface Props {
+  h1: string;
+  title: string;
+  description: string;
+  intro: string;
+  events: EventItem[];
+  canonical: string;
+  breadcrumbName: string;
+  /** Baris sinyal kesegaran, mis. "Diperbarui 26 Nov 2026, 19.01 WIB". */
+  diperbarui?: string;
+  /** Kapan isi halaman berubah menurut data (dipakai sitemap lastmod). */
+  modified?: string | number | Date;
+  /** minimal acara supaya halaman layak diindeks */
+  minItems?: number;
+  kosong: string;
+  /** tampilkan chip Pagi/Siang/Malam (butuh mulaiHari) */
+  waktuFilter?: boolean;
+  /** tengah malam hari ini waktu Jakarta untuk hitung bucket jam */
+  mulaiHari?: number;
+}
+
+const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong, waktuFilter = false, mulaiHari } = Astro.props;
+
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: h1,
+  numberOfItems: events.length,
+  itemListElement: events.slice(0, 25).map((e, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `https://adaacara.id/e/${e.slug}/`,
+    name: e.title,
+  })),
+};
+const thin = events.length < minItems;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  noindex={thin}
+  modified={modified instanceof Date ? modified.toISOString() : modified}
+  itemListJsonLd={thin ? undefined : itemList}
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Semua Acara', url: '/jakarta/' },
+    { name: breadcrumbName },
+  ]}
+>
+  <div class="inner">
+    <div class="page-head">
+      <div class="breadcrumb"><a href="/">Home</a> / <a href="/jakarta/">Jakarta</a> / {breadcrumbName}</div>
+      <h1>{h1}</h1>
+      <p>{intro}</p>
+      {diperbarui && <p class="update-note">Diperbarui {diperbarui}</p>}
+    </div>
+
+    {events.length > 0 ? (
+      <>
+        {waktuFilter && mulaiHari !== undefined && <WaktuFilter events={events} mulaiHari={mulaiHari} />}
+        <h2 class="section-title">Jadwal Lengkap <span class="chip">{events.length} acara</span></h2>
+        <div class="event-grid">
+          {events.map((e) => (
+            <EventCard
+              event={e}
+              waktu={
+                waktuFilter && mulaiHari !== undefined
+                  ? bucketWaktu(e, mulaiHari).join(' ') || 'berjalan'
+                  : undefined
+              }
+            />
+          ))}
+        </div>
+      </>
+    ) : (
+      <div class="empty">
+        <div class="big">🗓️</div>
+        <p>{kosong}</p>
+      </div>
+    )}
+
+    <div style="margin-top:34px;padding-top:20px;border-top:1px solid #eee;font-size:.92rem;color:#5a5a5a">
+      <p style="margin:0 0 10px">Lihat juga:
+        <a href="/jakarta/hari-ini/">hari ini</a> ·
+        <a href="/jakarta/besok/">besok</a> ·
+        <a href="/jakarta/akhir-pekan/">akhir pekan ini</a> ·
+        <a href="/jakarta/minggu-ini/">tujuh hari ke depan</a> ·
+        <a href="/jakarta/gratis/">acara gratis</a> ·
+        <a href="/jakarta/berbayar/">acara berbayar</a> ·
+        <a href="/jakarta/">semua acara Jakarta</a>
+      </p>
+      <p style="margin:0">Nggak mau bolak-balik cek situs? <a href="/kalender.ics">Langganan kalender</a>. Acara baru otomatis masuk ke Google/Apple Calendar lu.</p>
+    </div>
+  </div>
+</BaseLayout>
