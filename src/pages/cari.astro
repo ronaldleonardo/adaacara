@@ -57,7 +57,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       aria-label="Cari acara"
     />
 
-    <h2 class="section-title">Hasil <span class="chip">{dasar.length} acara</span></h2>
+    <h2 class="section-title" id="hasilHead">Hasil <span class="chip">{dasar.length} acara</span></h2>
     <p class="search-count" id="count" aria-live="polite">
       {dasar.length} acara mendatang, mulai dari yang paling dekat.
     </p>
@@ -215,6 +215,11 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     if (!list) return;
     if (ulang) batas = PER_HALAMAN;
     const tampil = rows.slice(0, batas);
+    // Angka di judul "Hasil" ikut hasil yang sedang tampil. Sebelumnya chip itu
+    // menulis total katalog (992 acara) walau hasilnya 4, jadi judul dan baris
+    // hitungan di bawahnya bertengkar.
+    const chipHasil = document.querySelector('#hasilHead .chip');
+    if (chipHasil) chipHasil.textContent = `${rows.length} acara`;
     if (count) {
       const dasar = kata
         ? LEWAT && rows.length === 0
@@ -229,6 +234,13 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     } else {
       const aman = kata.replace(/&/g, '&amp;').replace(/</g, '&lt;');
       const dekat = kata ? acaraTerdekat(6, kata) : [];
+      // Di mode lewat, h1 dan subjudul sudah menjelaskan. Tanpa ini kalimat yang sama
+      // muncul tiga kali (h1, subjudul, baris daftar) sebelum satu kartu kelihatan.
+      if (LEWAT && dekat.length > 0) {
+        list.innerHTML = dekat.map(barisAcara).join('');
+        if (more) more.hidden = true;
+        return;
+      }
       list.innerHTML =
         `<li style="list-style:none;padding:14px 0;color:#555">` +
         (kata
@@ -303,13 +315,26 @@ const barisTanggal = (e: (typeof awal)[number]) => {
         if (h1) h1.textContent = 'Acara ini sudah lewat';
         if (sub) sub.textContent = 'Yang kamu klik sudah tidak ada di jadwal. Ini acara terdekat yang masih bisa didatangi.';
         if (input) (input as HTMLInputElement).value = '';
+        // Judul statis "Hasil 992 acara" dari shell bertabrakan dengan h1 "Acara ini
+        // sudah lewat". Di mode ini angka 992 itu bohong: yang dicari pengunjung sudah
+        // tidak ada. Sembunyikan, sisakan pesan + acara terdekat.
+        // .section-title pakai display:flex, jadi atribut hidden kalah oleh CSS.
+        const hasilHead = document.getElementById('hasilHead');
+        if (hasilHead) hasilHead.style.display = 'none';
+        if (count) count.hidden = true;
       }
     })
     .catch(() => {
       if (count) count.textContent = 'Gagal memuat daftar acara. Coba muat ulang.';
     });
 
-  input?.addEventListener('input', () => cari((input as HTMLInputElement).value));
+  input?.addEventListener('input', () => {
+    // Pengunjung mulai mengetik sendiri: angka hasil dan judul "Hasil" harus balik.
+    if (count) count.hidden = false;
+    const hasilHead = document.getElementById('hasilHead');
+    if (hasilHead) hasilHead.style.display = '';
+    cari((input as HTMLInputElement).value);
+  });
 </script>
 
 <style is:global>

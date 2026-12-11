@@ -89,6 +89,10 @@ export function bucketWaktu(
   if (!Number.isFinite(t)) return [];
   if (t < mulaiHariMs) return [];
   const jam = new Date(t + JKT_OFFSET_MS).getUTCHours();
+  // Jam 00.00 berarti sumber cuma mengirim tanggal (lihat tanpaJam()). Dulu acara
+  // seperti "Dinner with New Friends" masuk chip Pagi karena jam 0 < 12, jadi
+  // pengunjung yang klik Pagi dapat acara makan malam tanpa jam.
+  if (jam === 0) return [];
   return [jam < 12 ? 'pagi' : jam < 17 ? 'siang' : 'malam'];
 }
 

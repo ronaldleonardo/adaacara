@@ -497,7 +497,11 @@ const eventJsonLd = {
     {event.url && !past && !hilang && (
       <div class="ticket-cta">
         <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">
-          {price.kind === 'free' ? 'Info & pendaftaran resmi' : `Beli tiket · ${price.label}`} →
+          {price.kind === 'free'
+            ? 'Info & pendaftaran resmi'
+            : price.kind === 'paid'
+              ? `Beli tiket · ${price.label}`
+              : `Cek tiket & harga di ${sumberHost}`} →
         </a>
         <span class="cta-note">Tiket diproses di kanal resmi penyelenggara. Kami nggak jual tiket.</span>
       </div>
