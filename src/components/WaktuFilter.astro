@@ -23,19 +23,25 @@ for (const e of events) {
 // Chip dengan angka 0 dulu tetap tampil dan jadi jalan buntu: diklik, hasilnya
 // kosong. Kalau hari itu cuma berisi acara multi-hari, seluruh bar saringan hilang.
 const adaJam = jumlah.pagi + jumlah.siang + jumlah.malam > 0;
+// Acara yang sudah jalan sejak hari sebelumnya dulu cuma dijelaskan lewat satu
+// paragraf panjang di bawah chip, dan angka chip tidak pernah cocok dengan total.
+// Sekarang mereka punya chip sendiri: hitungannya ketemu, dan acara multi-hari
+// bisa disaring juga.
+const adaIsi = adaJam || berjalan > 0;
 ---
 
-{adaJam && (
+{adaIsi && (
 <div class="waktu-filter" role="group" aria-label="Filter acara menurut jam mulai">
-  <span class="wf-label">Jam mulai:</span>
+  <span class="wf-label">Jam:</span>
   <button type="button" class="wf-btn active" data-waktu="all" aria-pressed="true">Semua <em>{events.length}</em></button>
   {jumlah.pagi > 0 && <button type="button" class="wf-btn" data-waktu="pagi" aria-pressed="false">Pagi <em>{jumlah.pagi}</em></button>}
   {jumlah.siang > 0 && <button type="button" class="wf-btn" data-waktu="siang" aria-pressed="false">Siang <em>{jumlah.siang}</em></button>}
   {jumlah.malam > 0 && <button type="button" class="wf-btn" data-waktu="malam" aria-pressed="false">Malam <em>{jumlah.malam}</em></button>}
+  {berjalan > 0 && <button type="button" class="wf-btn" data-waktu="berjalan" aria-pressed="false">Berjalan <em>{berjalan}</em></button>}
   <span class="wf-note" hidden>Nggak ada acara di jam ini. Coba Semua.</span>
 </div>
 )}
-{berjalan > 0 && <p class="wf-hint">{berjalan} acara sudah jalan sejak hari sebelumnya, jadi nggak punya jam mulai dan nggak masuk saringan Pagi/Siang/Malam.</p>}
+
 
 <style>
   .waktu-filter {
@@ -80,24 +86,20 @@ const adaJam = jumlah.pagi + jumlah.siang + jumlah.malam > 0;
     color: var(--ink-soft);
     font-size: 0.85rem;
   }
-  .wf-hint {
-    margin: 0 0 18px;
-    color: var(--ink-soft);
-    font-size: 0.85rem;
-  }
   @media (max-width: 640px) {
+    /* Dulu bar ini digeser ke samping. Di 390px chip "Berjalan" jadi cuma
+       kelihatan huruf B, jadi pengunjung tidak tahu acara multi-hari bisa
+       disaring. Sekarang chip dibiarkan turun ke baris kedua. */
     .waktu-filter {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 4px;
-    }
-    .waktu-filter::-webkit-scrollbar {
-      display: none;
+      flex-wrap: wrap;
+      row-gap: 8px;
     }
     .waktu-filter > * {
       flex: 0 0 auto;
       white-space: nowrap;
+    }
+    .wf-btn {
+      padding: 6px 12px;
     }
   }
 </style>

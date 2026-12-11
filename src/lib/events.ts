@@ -1589,6 +1589,35 @@ function potongKata(teks: string, batas: number = BATAS_DESC): string {
   return hasil;
 }
 
+// Alamat dari sumber sering mengulang kawasan yang sama:
+// "Ballroom Kuningan City, Kuningan, Karet Kuningan, Kuningan, Kota Jakarta Selatan".
+// Di layar HP itu jadi tiga baris yang isinya sama. Segmen yang kata-katanya sudah
+// tercakup segmen sebelumnya dibuang, sisanya dipotong maksimal empat segmen.
+export function rapikanAlamat(alamat?: string | null, maks = 4): string {
+  const teks = (alamat || '').trim();
+  if (!teks) return '';
+  const kata = (v: string) =>
+    v
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2);
+  const hasil: string[] = [];
+  for (const segmen of teks.split(',').map((x) => x.trim()).filter(Boolean)) {
+    const k = kata(segmen);
+    const ulang = hasil.some((h) => {
+      const hk = kata(h);
+      if (!hk.length || !k.length) return false;
+      const kecil = k.length <= hk.length ? k : hk;
+      const besar = new Set(k.length <= hk.length ? hk : k);
+      return kecil.every((w) => besar.has(w));
+    });
+    if (!ulang) hasil.push(segmen);
+    if (hasil.length >= maks) break;
+  }
+  return hasil.join(', ');
+}
+
 export function metaDescription(event: EventItem): string {
   const deskripsi = (event.description || '').trim();
   const kapan = formatFullDate(event.start_datetime);

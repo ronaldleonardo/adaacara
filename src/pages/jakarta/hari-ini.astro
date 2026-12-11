@@ -1,6 +1,6 @@
 ---
 import DateHub from '../../components/DateHub.astro';
-import { fetchEvents, isPast, jakartaShows } from '../../lib/events';
+import { fetchEvents, isPast, jakartaShows, tanpaJam } from '../../lib/events';
 import { dayRange, eventsInRange, fmtLong, fmtShort, sudahBerjalan } from '../../lib/dates';
 
 const events = jakartaShows(await fetchEvents());
@@ -27,6 +27,11 @@ const hariUrut = [...hari].sort((a, b) => {
   const da = mulaiHariIni(a);
   const db = mulaiHariIni(b);
   if (da !== db) return da ? -1 : 1;
+  // Acara tanpa jam ("jam menyusul") jangan memimpin halaman "hari ini": pengunjung
+  // yang mencari kegiatan malam tidak bisa memakai acara yang jamnya belum ada.
+  const ta = tanpaJam(a) ? 1 : 0;
+  const tb = tanpaJam(b) ? 1 : 0;
+  if (ta !== tb) return ta - tb;
   if (da) return new Date(a.start_datetime).getTime() - new Date(b.start_datetime).getTime();
   return new Date(a.end_datetime || a.start_datetime).getTime() - new Date(b.end_datetime || b.start_datetime).getTime();
 });
@@ -73,7 +78,7 @@ const modified = new Date(Math.max(start, ...capData));
   description={`Acara di Jakarta hari ini, ${tanggal}: ${hari.length} acara${gratis > 0 ? `, ${gratis} gratis` : ''}. Saring pagi, siang, atau malam: jadwal, venue, harga tiket.`}
   diperbarui={diperbarui}
   modified={modified}
-  intro={`Yang bisa lu datangi hari ini, ${tanggal}. Total ${hari.length} acara${berjalan > 0 ? `, ${berjalan} di antaranya sudah berjalan sejak hari sebelumnya` : ''}.`}
+  intro={`Yang bisa lu datangi hari ini, ${tanggal}. ${hari.length} acara${gratis > 0 ? `, ${gratis} gratis` : ''}.`}
   events={hariUrut}
   canonical="/jakarta/hari-ini/"
   breadcrumbName="Hari Ini"

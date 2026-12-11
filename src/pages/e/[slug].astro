@@ -40,6 +40,7 @@ import {
   pageEventsLewat,
   arsipHilang,
   isoTimestamp,
+  rapikanAlamat,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
 import { provinsiKota } from '../../lib/wilayah';
@@ -489,7 +490,7 @@ const eventJsonLd = {
     {venueBerguna && (
       <p class="loc-line">
         📍 <a href={mapsUrl} target="_blank" rel="noopener">{namaVenue}</a>
-        {event.venue?.address ? <span class="loc-addr"> · {event.venue.address}</span> : null}
+        {event.venue?.address ? <span class="loc-addr"> · {rapikanAlamat(event.venue.address)}</span> : null}
       </p>
     )}
 
@@ -557,7 +558,7 @@ const eventJsonLd = {
           <span class="ic">📍</span>
           <div>
             <strong>{event.venue.name}</strong>
-            <span>{[event.area, event.venue.address || event.city].filter(Boolean).join(', ')}</span>
+            <span>{[event.area, rapikanAlamat(event.venue.address) || event.city].filter(Boolean).join(', ')}</span>
           </div>
         </div>
         <div class="row">

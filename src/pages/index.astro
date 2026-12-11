@@ -57,6 +57,23 @@ const acaraHariIni = eventsInRange(upcoming, hariMulai, hariAkhir);
 const slugHariIni = new Set(acaraHariIni.map((e) => e.slug));
 const acaraBesokBaru = acaraBesok.filter((e) => !slugHariIni.has(e.slug));
 const gratisHariIni = acaraHariIni.filter((e) => e.is_free).length;
+// Beranda dulu mengulang angka yang sama dua kali dalam satu layar: kartu hero
+// "12 acara hari ini" lalu judul bagian "Hari Ini, 11 Des 12 acara". Sekarang
+// kartu hero menjawab pertanyaan yang lebih spesifik (malam ini) dan angka total
+// tetap di judul bagian.
+const mulaiHariIni = (e: any) => {
+  const t = new Date(e.start_datetime).getTime();
+  return t >= hariMulai && t < hariAkhir;
+};
+const jamJakarta = (iso: string) =>
+  Number(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      hour12: false,
+    }).format(new Date(iso)),
+  );
+const malamIni = acaraHariIni.filter((e) => mulaiHariIni(e) && jamJakarta(e.start_datetime) >= 17).length;
 
 // Urutan kartu "Hari Ini" pakai bobot kategori, bukan cuma jam mulai. Tanpa ini
 // yang tampil paling atas justru expo furnitur dan pameran dagang, padahal orang
@@ -95,7 +112,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
       <a class="hero-today" href="/jakarta/hari-ini/">
         <strong>Acara hari ini di Jakarta</strong>
         <span>{acaraHariIni.length > 0
-          ? `${acaraHariIni.length} acara${gratisHariIni > 0 ? `, ${gratisHariIni} gratis` : ''} hari ini`
+          ? `${acaraHariIni.length} acara hari ini${malamIni > 0 ? `, ${malamIni} mulai malam` : ''}${gratisHariIni > 0 ? `, ${gratisHariIni} gratis` : ''}`
           : 'Belum ada yang terjadwal hari ini'} &middot; jadwal lengkap &rarr;</span>
       </a>
       {/* P80: filter bulan & kategori dulu ada di sini, di atas kartu. Di layar HP
