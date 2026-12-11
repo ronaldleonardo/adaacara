@@ -213,6 +213,17 @@ const cityHref = isJakartaCity(event.city)
 // sebagai "Home / Jakarta / ..." yang menyesatkan (dan Jakarta nggak ada hubungannya).
 // Kota kosong (Atlas belum tahu lokasinya) jangan tampil sebagai remah roti kosong:
 // pakai "Indonesia" dan tanpa tautan hub, bukan menebak Jakarta.
+// Deskripsi dari sumber sering terpotong "..." di tengah kalimat. Tidak dibuka
+// penuh di sini (halaman jadi berat dan isinya duplikat), tapi diberi tautan ke
+// halaman aslinya supaya pembaca bisa lanjut baca di sana.
+const sumberHost = (() => {
+  try {
+    return new URL(event.url || '').hostname.replace(/^www\./, '');
+  } catch {
+    return 'situs resmi';
+  }
+})();
+
 const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city || 'Indonesia';
 const kotaCrumbHref = isJakartaCity(event.city) ? '/jakarta/' : cityHref;
 
@@ -523,6 +534,17 @@ const eventJsonLd = {
               {event.url ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
             </p>
           )}
+        {/(\.\.\.|…)\s*$/.test(event.description || '') && (
+          <p class="desc-lanjut">
+            {event.url ? (
+              <a href={event.url} target="_blank" rel="noopener nofollow">
+                Selengkapnya di {sumberHost}
+              </a>
+            ) : (
+              <span>Cek kanal resmi penyelenggara untuk versi lengkapnya.</span>
+            )}
+          </p>
+        )}
         {event.organizer && <p>Diselenggarakan oleh <strong>{event.organizer}</strong>.</p>}
         <p style="color:var(--ink-soft);font-size:0.9rem">
           Info ini dikumpulkan otomatis dari sumber publik. Cek akun resmi penyelenggara sebelum datang.

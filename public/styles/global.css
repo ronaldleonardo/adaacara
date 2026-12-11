@@ -1069,3 +1069,12 @@ a:hover { text-decoration: underline; }
   .event-card[data-img="ya"] .event-price { display: none; }
 }
 
+.desc-lanjut {
+  margin-top: -6px;
+  font-size: 0.95rem;
+}
+.desc-lanjut a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
