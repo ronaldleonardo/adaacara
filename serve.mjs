@@ -144,6 +144,25 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Kategori per kota cuma dibangun untuk kota yang punya cukup acara, jadi URL
+  // seperti /surabaya/komunitas/ (diminta Amazonbot 12 Des) balas 404. Kalau hub
+  // kotanya ada, antar ke sana daripada jadi jalan buntu.
+  const KATEGORI_KOTA = new Set([
+    "konser", "festival", "pameran", "teater", "workshop",
+    "komunitas", "kuliner", "olahraga", "keluarga", "belanja",
+  ]);
+  const kotaKategori = path.match(/^\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/i);
+  if (kotaKategori && KATEGORI_KOTA.has(kotaKategori[2].toLowerCase())) {
+    const berkas = await anyFile(join(ROOT, path.replace(/^\//, "").replace(/\/+$/, "")));
+    if (!berkas) {
+      const hub = await anyFile(join(ROOT, kotaKategori[1].toLowerCase()));
+      if (hub) {
+        res.writeHead(301, { Location: `/${kotaKategori[1].toLowerCase()}/` + url.search });
+        return res.end();
+      }
+    }
+  }
+
   // Hub bulan yang sudah lewat. Halamannya sengaja tidak dibangun lagi, tapi URL-nya
   // masih diminta. Arahkan ke hub kota daripada 404.
   const bulanLalu = path.match(/^\/([a-z0-9-]+)\/(\d{4})-(\d{2})\/$/i);
@@ -262,6 +281,25 @@ const server = http.createServer(async (req, res) => {
     const kunci = path.slice(6).replace(/\/+$/, '').replace(/-/g, ' ');
     if (kunci) {
       res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kunci)}` });
+      return res.end();
+    }
+  }
+
+  // /jakarta/2026-12-13 (hub tanggal) tidak pernah dibangun, jadi tautan seperti
+  // itu berakhir 404 mentah. Antar ke halaman minggu ini kalau tanggalnya masih
+  // di pekan berjalan, selain itu ke hub bulan yang memang ada.
+  if (!file) {
+    const tgl = path.match(/^\/([a-z-]+)\/(\d{4})-(\d{2})-(\d{2})\/?$/);
+    if (tgl) {
+      const kota = tgl[1].replace(/[^a-z-]/g, '');
+      const hariIni = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      const selisih = (Date.parse(tgl[2] + '-' + tgl[3] + '-' + tgl[4]) - Date.parse(hariIni)) / 86400000;
+      const adaBulan = !!(await anyFile(join(ROOT, kota, tgl[2] + '-' + tgl[3])));
+      if (selisih >= -1 && selisih <= 7) {
+        res.writeHead(301, { Location: '/' + kota + '/minggu-ini/' });
+        return res.end();
+      }
+      res.writeHead(301, { Location: adaBulan ? '/' + kota + '/' + tgl[2] + '-' + tgl[3] + '/' : '/' + kota + '/' });
       return res.end();
     }
   }

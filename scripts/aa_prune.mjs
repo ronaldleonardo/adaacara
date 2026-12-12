@@ -39,6 +39,20 @@ async function main() {
     // extra-events opsional
   }
 
+  // Feed build ini juga jadi pegangan: Astro baru saja membangun halaman untuk setiap
+  // acara di .feed-live.json, sementara /v1/sitemap Atlas kadang belum memuat acara
+  // tanpa jam atau kualitas rendah. Dulu halaman itu dihapus setelah build padahal
+  // kartu di beranda dan /jakarta/hari-ini/ masih menautnya: pengunjung yang klik
+  // acara hari ini mendarat di hub kategori, bukan di acaranya. Sekarang halaman
+  // yang dibangun dari feed aktif dipertahankan; halaman noindex tetap tidak masuk
+  // sitemap karena sitemap_prune membaca meta robots.
+  try {
+    const feed = JSON.parse(fs.readFileSync(path.join(SITE, ".feed-live.json"), "utf8"));
+    for (const e of feed) if (e && e.slug) valid.add(e.slug);
+  } catch {
+    // feed live belum ada (build pertama), abaikan
+  }
+
   // Jaring pengaman: jangan pernah mengosongkan situs karena backend balas setengah.
   if (valid.size < 200) {
     console.log(`[prune] cuma ${valid.size} slug valid, terlalu sedikit. Tidak menghapus apa pun.`);
