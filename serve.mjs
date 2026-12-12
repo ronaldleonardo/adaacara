@@ -29,6 +29,24 @@ const SLUGS = (async () => {
   }
 })();
 
+// Atlas menyimpan 900+ URL acara yang slug-nya berubah (mis. dapat akhiran jam).
+// Peta ini ditulis ulang tiap build ke dist/data/redirects.json, jadi pengunjung
+// yang membuka URL lama langsung mendarat di halaman yang sama, bukan di
+// pencarian. Dibaca sekali saat start; rebuild selalu restart service.
+const REDIRECT = (async () => {
+  try {
+    const isi = JSON.parse(await readFile(join(ROOT, "data/redirects.json"), "utf8"));
+    const peta = new Map();
+    for (const r of isi.redirects || []) {
+      if (!r || !r.from || !r.to) continue;
+      peta.set(String(r.from), String(r.to));
+    }
+    return peta;
+  } catch {
+    return new Map();
+  }
+})();
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -184,6 +202,22 @@ const server = http.createServer(async (req, res) => {
 
   // URL acara lama: slug bisa berubah atau dapat akhiran nomor/jam. Kalau
   // variannya cuma satu dan halamannya ada, antar langsung ke acara itu.
+  if (!file && path.startsWith("/e/")) {
+    const peta = await REDIRECT;
+    let dibuka = path;
+    try {
+      dibuka = decodeURIComponent(path);
+    } catch {
+      dibuka = path;
+    }
+    const tujuan = peta.get(dibuka) || peta.get(dibuka.endsWith("/") ? dibuka : dibuka + "/");
+    if (tujuan) {
+      const relTujuan = tujuan.replace(/^https?:\/\/[^/]+/i, "");
+      res.writeHead(301, { Location: relTujuan + (relTujuan.includes("?") ? "&" : "?") + url.search.replace(/^\?/, "") });
+      return res.end();
+    }
+  }
+
   if (!file && path.startsWith("/e/")) {
     const set = await SLUGS;
     let inti = path.slice(3);
