@@ -304,6 +304,25 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Kota yang acaranya belum cukup tidak punya hub sendiri, jadi /samarinda/
+  // berakhir 404 padahal orang datang dari Google. Antar ke pencarian kota itu.
+  if (!file && /^\/[a-z]+\/$/i.test(path)) {
+    const kata = path.replace(/^\//, '').replace(/\/$/, '');
+    catat404(path, req.headers['user-agent']);
+    res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}` });
+    return res.end();
+  }
+
+  // Tautan lama gaya slug (/jakarta-fair-2026/) tidak punya halaman lagi. Daripada
+  // 404 mentah, antar ke pencarian dengan kata kunci dari slug-nya. Hanya untuk
+  // path tanpa ekstensi supaya file statis yang salah tetap kelihatan 404-nya.
+  if (!file && !extname(path) && /^\/[a-z0-9-]+\/$/i.test(path) && path.includes('-')) {
+    const kata = path.replace(/^\//, '').replace(/\/$/, '').replace(/-\d{4}$/, '').replace(/-/g, ' ');
+    catat404(path, req.headers['user-agent']);
+    res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}` });
+    return res.end();
+  }
+
   if (!file) {
     catat404(path, req.headers['user-agent']);
     file = await anyFile(join(ROOT, '404'));
