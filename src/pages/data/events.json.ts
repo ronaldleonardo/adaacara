@@ -14,7 +14,7 @@ export async function GET() {
   const { jadwal, berlakuTerus } = pisahBerlakuTerus(pageEvents(await fetchEvents()), now);
 
   const ringkas = (e: (typeof jadwal)[number], pass: boolean) => {
-    const r = rentangAcara(e.start_datetime, e.end_datetime);
+    const r = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
     return {
       s: e.slug,
       t: e.title,

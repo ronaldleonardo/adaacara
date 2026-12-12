@@ -27,7 +27,7 @@ const jumlahKueri = KUERI_TAUTAN.map((q) => ({ ...q, n: cariAcara(dasar, q.kata)
 // Baris statis memakai aturan tanggal yang sama dengan skrip di bawah (P66): pass yang
 // sudah berjalan tidak boleh tampil seolah acara bertanggal lama.
 const barisTanggal = (e: (typeof awal)[number]) => {
-  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  const r = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
   const tz = zonaKota(e.city).tz;
   if (r.jendela && sedangBerlangsung(e)) {
     const sampai = r.berlakuSampai ? formatDateShort(r.berlakuSampai, tz) : '';

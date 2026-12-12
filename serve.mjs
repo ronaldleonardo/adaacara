@@ -188,7 +188,10 @@ const server = http.createServer(async (req, res) => {
     const set = await SLUGS;
     let inti = path.slice(3);
     while (inti.endsWith("/")) inti = inti.slice(0, -1);
-    const angka = (t) => t.length > 0 && [...t].every((c) => c >= "0" && c <= "9");
+    // Akhiran varian bisa nomor urut ("-2") atau tanggal/jam ("-12-19", "-1930").
+    // Dulu cuma angka murni, jadi slug lama ...-dufan-2026 tidak ketemu halaman
+    // penggantinya ...-dufan-2026-12-19 dan jatuh ke pencarian.
+    const angka = (t) => t.length > 0 && /^[0-9]+(-[0-9]+)*$/.test(t);
     const calon = new Set();
     const pisah = inti.lastIndexOf("-");
     if (pisah > 0 && angka(inti.slice(pisah + 1))) {

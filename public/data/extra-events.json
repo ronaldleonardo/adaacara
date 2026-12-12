@@ -1,818 +1,796 @@
 [
- {
-  "slug": "brightspot-utopia-2026-week-2",
-  "title": "brightspotUTOPIA 2026 - Week 2",
-  "start_datetime": "2026-12-03T10:00:00+07:00",
-  "end_datetime": "2026-12-06T22:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Agora Mall, Thamrin Nine",
-   "address": "Jl. M.H. Thamrin No.10, Tanah Abang, Jakarta Pusat"
+  {
+    "slug": "brightspot-utopia-2026-week-2",
+    "title": "brightspotUTOPIA 2026 - Week 2",
+    "start_datetime": "2026-12-03T10:00:00+07:00",
+    "end_datetime": "2026-12-06T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Agora Mall, Thamrin Nine",
+      "address": "Jl. M.H. Thamrin No.10, Tanah Abang, Jakarta Pusat"
+    },
+    "category": [
+      "belanja"
+    ],
+    "description": "brightspotUTOPIA 2026 digelar di Agora Mall, Thamrin Nine, Jakarta Pusat, dengan tema \"Somewhere Between Reality and Possibility\". Isinya tenant makanan dan minuman, retail, fashion, serta panggung musik di area LAND lantai 2 dan area SKY lantai 11 dan 18. Jam buka 10.00 sampai 22.00 WIB. Week 2 berlangsung 3 sampai 6 Desember 2026, terbuka untuk publik.",
+    "organizer": "Brightspot MRKT",
+    "url": "https://www.brightspotmrkt.com/",
+    "image": "https://prioritas.bca.co.id/-/media/BCAPRIO/Images/Promo/2026/11/20261112brightspotutopia2026bannerv2jpg.jpeg?h=405&w=720&hash=729A300283014C270504026EEFEEDB03",
+    "source": "resmi",
+    "series_key": "brightspot-utopia-2026",
+    "updated_at": "2026-11-21T00:00:00+07:00"
   },
-  "category": [
-   "belanja"
-  ],
-  "description": "brightspotUTOPIA 2026 digelar di Agora Mall, Thamrin Nine, Jakarta Pusat, dengan tema \"Somewhere Between Reality and Possibility\". Isinya tenant makanan dan minuman, retail, fashion, serta panggung musik di area LAND lantai 2 dan area SKY lantai 11 dan 18. Jam buka 10.00 sampai 22.00 WIB. Week 2 berlangsung 3 sampai 6 Desember 2026, terbuka untuk publik.",
-  "organizer": "Brightspot MRKT",
-  "url": "https://www.brightspotmrkt.com/",
-  "image": "https://prioritas.bca.co.id/-/media/BCAPRIO/Images/Promo/2026/11/20261112brightspotutopia2026bannerv2jpg.jpeg?h=405&w=720&hash=729A300283014C270504026EEFEEDB03",
-  "source": "resmi",
-  "series_key": "brightspot-utopia-2026",
-  "updated_at": "2026-11-21T00:00:00+07:00"
- },
- {
-  "slug": "a-metropolitan-christmas-ft-lea-simanjuntak-aminoto-kosin",
-  "title": "A Metropolitan Christmas Ft. Lea Simanjuntak, Aminoto Kosin",
-  "start_datetime": "2026-12-11T19:00:00+07:00",
-  "end_datetime": "2026-12-11T21:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta Selatan",
-  "venue": {
-   "name": "Sudirman Hall",
-   "address": "Sequis Tower Level 2, Jakarta Selatan"
+  {
+    "slug": "a-metropolitan-christmas-ft-lea-simanjuntak-aminoto-kosin",
+    "title": "A Metropolitan Christmas Ft. Lea Simanjuntak, Aminoto Kosin",
+    "start_datetime": "2026-12-11T19:00:00+07:00",
+    "end_datetime": "2026-12-11T21:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta Selatan",
+    "venue": {
+      "name": "Sudirman Hall",
+      "address": "Sequis Tower Level 2, Jakarta Selatan"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "A Metropolitan Christmas Ft. Lea Simanjuntak, Aminoto Kosin digelar di Sudirman Hall, Jakarta Selatan pada 11 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/a-metropolitan-christmas-ft-lea-simanjuntak-aminoto-kosin",
+    "image": "https://media.megatix.com.au/e/77994/CpYY25LHBdv9AI3DVk2AnZsS4WlvOmZ3xsIBwjnH.jpg",
+    "is_free": false,
+    "price_note": "Rp869.000",
+    "source": "megatix"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "A Metropolitan Christmas Ft. Lea Simanjuntak, Aminoto Kosin digelar di Sudirman Hall, Jakarta Selatan pada 11 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/a-metropolitan-christmas-ft-lea-simanjuntak-aminoto-kosin",
-  "image": "https://media.megatix.com.au/e/77994/CpYY25LHBdv9AI3DVk2AnZsS4WlvOmZ3xsIBwjnH.jpg",
-  "is_free": false,
-  "price_note": "Rp869.000",
-  "source": "megatix"
- },
- {
-  "slug": "djakarta-warehouse-project-2026-12-11",
-  "title": "Djakarta Warehouse Project",
-  "start_datetime": "2026-12-11T19:00:00+07:00",
-  "end_datetime": "2026-12-11T19:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta",
-  "venue": {
-   "name": "Hall D2 JIEXPO Kemayoran",
-   "address": "Hall D2 JIEXPO Kemayoran"
+  {
+    "slug": "djakarta-warehouse-project-2026-12-11",
+    "title": "Djakarta Warehouse Project",
+    "start_datetime": "2026-12-11T19:00:00+07:00",
+    "end_datetime": "2026-12-11T19:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta",
+    "venue": {
+      "name": "Hall D2 JIEXPO Kemayoran",
+      "address": "Hall D2 JIEXPO Kemayoran"
+    },
+    "category": [
+      "festival"
+    ],
+    "description": "Djakarta Warehouse Project di Hall D2 JIEXPO Kemayoran pada 11 December 2026. Tiket lewat kanal resmi penyelenggara.",
+    "organizer": "",
+    "url": "https://dwpfest.com/",
+    "image": "https://dwpfest.com/icons/richlink.jpg",
+    "is_free": false,
+    "price_note": "Cek harga",
+    "source": "google"
   },
-  "category": [
-   "festival"
-  ],
-  "description": "Djakarta Warehouse Project di Hall D2 JIEXPO Kemayoran pada 11 December 2026. Tiket lewat kanal resmi penyelenggara.",
-  "organizer": "",
-  "url": "https://dwpfest.com/",
-  "image": "https://dwpfest.com/icons/richlink.jpg",
-  "is_free": false,
-  "price_note": "Cek harga",
-  "source": "google"
- },
- {
-  "slug": "bjorn-again-saturday-matinee",
-  "title": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Matinee 2pm",
-  "start_datetime": "2026-12-12T14:00:00+07:00",
-  "end_datetime": "2026-12-12T16:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Kemayoran",
-  "venue": {
-   "name": "JiExpo Theatre, Kemayoran",
-   "address": "VR2X+F33, Jalan Haji Benyamin Sueb Arena JIExpo Kemayoran Kelurahan : RW.10, Kemayoran"
+  {
+    "slug": "bjorn-again-saturday-matinee",
+    "title": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Matinee 2pm",
+    "start_datetime": "2026-12-12T14:00:00+07:00",
+    "end_datetime": "2026-12-12T16:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Kemayoran",
+    "venue": {
+      "name": "JiExpo Theatre, Kemayoran",
+      "address": "VR2X+F33, Jalan Haji Benyamin Sueb Arena JIExpo Kemayoran Kelurahan : RW.10, Kemayoran"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Matinee 2pm digelar di JiExpo Theatre, Kemayoran, Kemayoran pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/bjorn-again-saturday-matinee",
+    "image": "https://media.megatix.com.au/e/75609/iyfk79HJezdm6Pa2xJYo46oVKUUkwk1vxS8AjFzc.jpg",
+    "is_free": false,
+    "price_note": "Rp550.000",
+    "source": "megatix"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Matinee 2pm digelar di JiExpo Theatre, Kemayoran, Kemayoran pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/bjorn-again-saturday-matinee",
-  "image": "https://media.megatix.com.au/e/75609/iyfk79HJezdm6Pa2xJYo46oVKUUkwk1vxS8AjFzc.jpg",
-  "is_free": false,
-  "price_note": "Rp550.000",
-  "source": "megatix"
- },
- {
-  "slug": "bjorn-again-saturday-evening",
-  "title": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Evening 7.30pm",
-  "start_datetime": "2026-12-12T19:30:00+07:00",
-  "end_datetime": "2026-12-12T21:30:00+08:00",
-  "city": "Jakarta",
-  "area": "Kemayoran",
-  "venue": {
-   "name": "JiExpo Theatre, Kemayoran",
-   "address": "VR2X+F33, Jalan Haji Benyamin Sueb Arena JIExpo Kemayoran Kelurahan : RW.10, Kemayoran"
+  {
+    "slug": "bjorn-again-saturday-evening",
+    "title": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Evening 7.30pm",
+    "start_datetime": "2026-12-12T19:30:00+07:00",
+    "end_datetime": "2026-12-12T21:30:00+08:00",
+    "city": "Jakarta",
+    "area": "Kemayoran",
+    "venue": {
+      "name": "JiExpo Theatre, Kemayoran",
+      "address": "VR2X+F33, Jalan Haji Benyamin Sueb Arena JIExpo Kemayoran Kelurahan : RW.10, Kemayoran"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Evening 7.30pm digelar di JiExpo Theatre, Kemayoran, Kemayoran pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/bjorn-again-saturday-evening",
+    "image": "https://media.megatix.com.au/e/75613/DiMUC7k3qX8IChdz8bRnKdsra0xsufxTGQ0jy0Rj.jpg",
+    "is_free": false,
+    "price_note": "Rp550.000",
+    "source": "megatix"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "BJORN AGAIN: The World's Best ABBA Show! - Saturday Evening 7.30pm digelar di JiExpo Theatre, Kemayoran, Kemayoran pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/bjorn-again-saturday-evening",
-  "image": "https://media.megatix.com.au/e/75613/DiMUC7k3qX8IChdz8bRnKdsra0xsufxTGQ0jy0Rj.jpg",
-  "is_free": false,
-  "price_note": "Rp550.000",
-  "source": "megatix"
- },
- {
-  "slug": "improvindo-x-podkesancur",
-  "title": "Improvindo X Podkesancur",
-  "start_datetime": "2026-12-12T20:00:00+07:00",
-  "end_datetime": "2026-12-12T22:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta Selatan",
-  "venue": {
-   "name": "Taman Ismail Marzuki",
-   "address": "Jl. Cikini Raya No.8, RT.8/RW.2, Cikini, Kec. Menteng,, Jakarta Selatan"
+  {
+    "slug": "improvindo-x-podkesancur",
+    "title": "Improvindo X Podkesancur",
+    "start_datetime": "2026-12-12T20:00:00+07:00",
+    "end_datetime": "2026-12-12T22:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta Selatan",
+    "venue": {
+      "name": "Taman Ismail Marzuki",
+      "address": "Jl. Cikini Raya No.8, RT.8/RW.2, Cikini, Kec. Menteng,, Jakarta Selatan"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "Improvindo X Podkesancur digelar di Taman Ismail Marzuki, Jakarta Selatan pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/improvindo-x-podkesancur",
+    "image": "https://media.megatix.com.au/e/78880/NZvfMtk0x2OnWxFULAO4MYqbciLo9DbjViRtHiGC.jpg",
+    "is_free": false,
+    "price_note": "Rp150.000",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "Improvindo X Podkesancur digelar di Taman Ismail Marzuki, Jakarta Selatan pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/improvindo-x-podkesancur",
-  "image": "https://media.megatix.com.au/e/78880/NZvfMtk0x2OnWxFULAO4MYqbciLo9DbjViRtHiGC.jpg",
-  "is_free": false,
-  "price_note": "Rp150.000",
-  "source": "megatix"
- },
- {
-  "slug": "gitmhliltex12",
-  "title": "Give It To Me Harder: Lil Texas 12 December 2026",
-  "start_datetime": "2026-12-12T21:00:00+07:00",
-  "end_datetime": "2026-12-13T04:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Kramat Pela, Kebayoran Baru",
-  "venue": {
-   "name": "Krapela",
-   "address": "Jl. Bulungan No.9, RT.4/RW.6, Kramat Pela, Kebayoran Baru"
+  {
+    "slug": "gitmhliltex12",
+    "title": "Give It To Me Harder: Lil Texas 12 December 2026",
+    "start_datetime": "2026-12-12T21:00:00+07:00",
+    "end_datetime": "2026-12-13T04:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Kramat Pela, Kebayoran Baru",
+    "venue": {
+      "name": "Krapela",
+      "address": "Jl. Bulungan No.9, RT.4/RW.6, Kramat Pela, Kebayoran Baru"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "Give It To Me Harder: Lil Texas 12 December 2026 digelar di Krapela, Kramat Pela, Kebayoran Baru pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/gitmhliltex12",
+    "image": "https://media.megatix.com.au/e/72250/JaR8LwbGiQGRKdt3kvaatgMQhgk2uUGZj3be1NdT.jpg",
+    "is_free": false,
+    "price_note": "Rp150.000",
+    "source": "megatix"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "Give It To Me Harder: Lil Texas 12 December 2026 digelar di Krapela, Kramat Pela, Kebayoran Baru pada 12 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/gitmhliltex12",
-  "image": "https://media.megatix.com.au/e/72250/JaR8LwbGiQGRKdt3kvaatgMQhgk2uUGZj3be1NdT.jpg",
-  "is_free": false,
-  "price_note": "Rp150.000",
-  "source": "megatix"
- },
- {
-  "slug": "madforlaughs",
-  "title": "Mad For Laughs English Open Mic!",
-  "start_datetime": "2026-12-13T16:00:00+07:00",
-  "end_datetime": "2026-12-13T18:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Cilandak",
-  "venue": {
-   "name": "MAD FOR COFFEE CIPETE",
-   "address": "Jl Asem II No 27 Cipete Selatan, Cilandak"
+  {
+    "slug": "madforlaughs",
+    "title": "Mad For Laughs English Open Mic!",
+    "start_datetime": "2026-12-13T16:00:00+07:00",
+    "end_datetime": "2026-12-13T18:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Cilandak",
+    "venue": {
+      "name": "MAD FOR COFFEE CIPETE",
+      "address": "Jl Asem II No 27 Cipete Selatan, Cilandak"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "Mad For Laughs English Open Mic! digelar di MAD FOR COFFEE CIPETE, Cilandak pada 13 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/madforlaughs",
+    "image": "https://media.megatix.com.au/e/53789/Ui7uqXnUb8jvl4CPaMlSWOriWj0mBsxapOzlPTxh.jpg",
+    "is_free": true,
+    "price_note": "Gratis",
+    "source": "megatix"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "Mad For Laughs English Open Mic! digelar di MAD FOR COFFEE CIPETE, Cilandak pada 13 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/madforlaughs",
-  "image": "https://media.megatix.com.au/e/53789/Ui7uqXnUb8jvl4CPaMlSWOriWj0mBsxapOzlPTxh.jpg",
-  "is_free": true,
-  "price_note": "Gratis",
-  "source": "megatix"
- },
- {
-  "slug": "fakkah26",
-  "title": "FADZRI RASHID (FAKKAH FUZZ) BIG 40",
-  "start_datetime": "2026-12-17T20:00:00+07:00",
-  "end_datetime": "2026-12-17T22:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Menara Kuningan, Jl. H. R. Rasuna Said No.Kav. 5, Kuningan, Karet Kuningan, Kecamatan Setiabudi, Daerah Khusus Ibukota Jakarta",
-  "venue": {
-   "name": "The Sanctuary Auditorium - Menara Kuningan",
-   "address": "The Sanctuary Auditorium - Menara Kuningan, Menara Kuningan, Jl. H. R. Rasuna Said No.Kav. 5, Kuningan, Karet Kuningan, Kecamatan Setiabudi, Daerah Khusus Ibukota Jakarta"
+  {
+    "slug": "fakkah26",
+    "title": "FADZRI RASHID (FAKKAH FUZZ) BIG 40",
+    "start_datetime": "2026-12-17T20:00:00+07:00",
+    "end_datetime": "2026-12-17T22:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Menara Kuningan, Jl. H. R. Rasuna Said No.Kav. 5, Kuningan, Karet Kuningan, Kecamatan Setiabudi, Daerah Khusus Ibukota Jakarta",
+    "venue": {
+      "name": "The Sanctuary Auditorium - Menara Kuningan",
+      "address": "The Sanctuary Auditorium - Menara Kuningan, Menara Kuningan, Jl. H. R. Rasuna Said No.Kav. 5, Kuningan, Karet Kuningan, Kecamatan Setiabudi, Daerah Khusus Ibukota Jakarta"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "FADZRI RASHID (FAKKAH FUZZ) BIG 40 digelar di The Sanctuary Auditorium - Menara Kuningan, Menara Kuningan, Jl. H. R. Rasuna Said No.Kav. 5, Kuningan, Karet Kuningan, Kecamatan Setiabudi, Daerah Khusus Ibukota Jakarta pada 17 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/FAKKAH26",
+    "image": "https://media.megatix.com.au/e/73647/d7gASlFcsctFsu1kUSepZ1okhrCRxPUcXYJw9AQZ.jpg",
+    "is_free": false,
+    "price_note": "Rp350.000",
+    "source": "megatix"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "FADZRI RASHID (FAKKAH FUZZ) BIG 40 digelar di The Sanctuary Auditorium - Menara Kuningan, Menara Kuningan, Jl. H. R. Rasuna Said No.Kav. 5, Kuningan, Karet Kuningan, Kecamatan Setiabudi, Daerah Khusus Ibukota Jakarta pada 17 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/FAKKAH26",
-  "image": "https://media.megatix.com.au/e/73647/d7gASlFcsctFsu1kUSepZ1okhrCRxPUcXYJw9AQZ.jpg",
-  "is_free": false,
-  "price_note": "Rp350.000",
-  "source": "megatix"
- },
- {
-  "slug": "hei-school-musical-2026-presents-tales-of-little-wonder",
-  "title": "HEI SCHOOL MUSICAL 2026 Presents: TALES OF LITTLE WONDER",
-  "start_datetime": "2026-12-18T08:15:00+07:00",
-  "end_datetime": "2026-12-18T12:30:00+08:00",
-  "city": "Jakarta",
-  "area": "Kecamatan Setiabudi",
-  "venue": {
-   "name": "Usmar Ismail Hall (Theater)",
-   "address": "Jl. H. R. Rasuna Said No.22, RT.2/RW.5, Karet Kuningan, Kecamatan Setiabudi"
+  {
+    "slug": "hei-school-musical-2026-presents-tales-of-little-wonder",
+    "title": "HEI SCHOOL MUSICAL 2026 Presents: TALES OF LITTLE WONDER",
+    "start_datetime": "2026-12-18T08:15:00+07:00",
+    "end_datetime": "2026-12-18T12:30:00+08:00",
+    "city": "Jakarta",
+    "area": "Kecamatan Setiabudi",
+    "venue": {
+      "name": "Usmar Ismail Hall (Theater)",
+      "address": "Jl. H. R. Rasuna Said No.22, RT.2/RW.5, Karet Kuningan, Kecamatan Setiabudi"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "HEI SCHOOL MUSICAL 2026 Presents: TALES OF LITTLE WONDER digelar di Usmar Ismail Hall (Theater), Kecamatan Setiabudi pada 18 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/hei-school-musical-2026-presents-tales-of-little-wonder",
+    "image": "https://media.megatix.com.au/e/78861/KJWm83GdxL2PbM0whV9Eeje8ZdYE3NSI9fcUieFZ.jpg",
+    "is_free": false,
+    "price_note": "Rp179.450",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "HEI SCHOOL MUSICAL 2026 Presents: TALES OF LITTLE WONDER digelar di Usmar Ismail Hall (Theater), Kecamatan Setiabudi pada 18 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/hei-school-musical-2026-presents-tales-of-little-wonder",
-  "image": "https://media.megatix.com.au/e/78861/KJWm83GdxL2PbM0whV9Eeje8ZdYE3NSI9fcUieFZ.jpg",
-  "is_free": false,
-  "price_note": "Rp179.450",
-  "source": "megatix"
- },
- {
-  "slug": "upinipinjakarta",
-  "title": "[POSTPONED] Teater Muzikal Upin & Ipin: Kembara Luar Biasa! | The First-Ever in Indonesia 🇮🇩",
-  "start_datetime": "2026-12-19T15:00:00+07:00",
-  "end_datetime": "2026-12-19T17:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Grogol petamburan",
-  "venue": {
-   "name": "Pullman Central Park",
-   "address": "Pullman Jakarta Central Park, Grogol petamburan"
+  {
+    "slug": "upinipinjakarta",
+    "title": "[POSTPONED] Teater Muzikal Upin & Ipin: Kembara Luar Biasa! | The First-Ever in Indonesia 🇮🇩",
+    "start_datetime": "2026-12-19T15:00:00+07:00",
+    "end_datetime": "2026-12-19T17:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Grogol petamburan",
+    "venue": {
+      "name": "Pullman Central Park",
+      "address": "Pullman Jakarta Central Park, Grogol petamburan"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "[POSTPONED] Teater Muzikal Upin & Ipin: Kembara Luar Biasa! | The First-Ever in Indonesia 🇮🇩 digelar di Pullman Central Park, Grogol petamburan pada 19 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/upinipinjakarta",
+    "image": "https://media.megatix.com.au/e/76512/8GCeTovMBeC8tytu0jqjFsI4kHtEcwjj6CBdXqtB.jpg",
+    "is_free": true,
+    "price_note": "Gratis",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "[POSTPONED] Teater Muzikal Upin & Ipin: Kembara Luar Biasa! | The First-Ever in Indonesia 🇮🇩 digelar di Pullman Central Park, Grogol petamburan pada 19 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/upinipinjakarta",
-  "image": "https://media.megatix.com.au/e/76512/8GCeTovMBeC8tytu0jqjFsI4kHtEcwjj6CBdXqtB.jpg",
-  "is_free": true,
-  "price_note": "Gratis",
-  "source": "megatix"
- },
- {
-  "slug": "bangerfest-jakarta",
-  "title": "BANGERFEST 2.0: ALL CITY CONNECTION - CHAPTER JAKARTA",
-  "start_datetime": "2026-12-19T17:00:00+07:00",
-  "end_datetime": "2026-12-20T04:00:00+08:00",
-  "city": "Jakarta",
-  "area": "DKI Jakarta",
-  "venue": {
-   "name": "BOOZE BAR",
-   "address": "Jl. Panglima Polim No.34B, RT.9/RW.7, Pulo, Kec. Kby. Baru, Kota Jakarta Selatan, DKI Jakarta"
+  {
+    "slug": "bangerfest-jakarta",
+    "title": "BANGERFEST 2.0: ALL CITY CONNECTION - CHAPTER JAKARTA",
+    "start_datetime": "2026-12-19T17:00:00+07:00",
+    "end_datetime": "2026-12-20T04:00:00+08:00",
+    "city": "Jakarta",
+    "area": "DKI Jakarta",
+    "venue": {
+      "name": "BOOZE BAR",
+      "address": "Jl. Panglima Polim No.34B, RT.9/RW.7, Pulo, Kec. Kby. Baru, Kota Jakarta Selatan, DKI Jakarta"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "BANGERFEST 2.0: ALL CITY CONNECTION - CHAPTER JAKARTA digelar di BOOZE BAR, DKI Jakarta pada 19 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/bangerfest-jakarta",
+    "image": "https://media.megatix.com.au/e/79620/7CO9gPhvypPCbFaTgJkITntCTA3F830PhnYTV37i.jpg",
+    "is_free": false,
+    "price_note": "Rp125.000",
+    "source": "megatix"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "BANGERFEST 2.0: ALL CITY CONNECTION - CHAPTER JAKARTA digelar di BOOZE BAR, DKI Jakarta pada 19 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/bangerfest-jakarta",
-  "image": "https://media.megatix.com.au/e/79620/7CO9gPhvypPCbFaTgJkITntCTA3F830PhnYTV37i.jpg",
-  "is_free": false,
-  "price_note": "Rp125.000",
-  "source": "megatix"
- },
- {
-  "slug": "nut-jkt",
-  "title": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's",
-  "start_datetime": "2026-12-26T15:00:00+07:00",
-  "end_datetime": "2026-12-28T21:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Cikini, Menteng",
-  "venue": {
-   "name": "TIM Teater Besar",
-   "address": "Jl. Cikini Raya No.73, RT.2/RW.2, Cikini, Menteng"
+  {
+    "slug": "nut-jkt",
+    "title": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's",
+    "start_datetime": "2026-12-26T15:00:00+07:00",
+    "end_datetime": "2026-12-28T21:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Cikini, Menteng",
+    "venue": {
+      "name": "TIM Teater Besar",
+      "address": "Jl. Cikini Raya No.73, RT.2/RW.2, Cikini, Menteng"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's digelar di TIM Teater Besar, Cikini, Menteng pada 26 December 2026. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/nut-jkt",
+    "image": "https://media.megatix.com.au/e/71834/abnyWu5uxNsg0yXilvE0c1OxVuvb03LD6xuzTOPd.jpg",
+    "is_free": false,
+    "price_note": "Rp576.470",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's digelar di TIM Teater Besar, Cikini, Menteng pada 26 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/nut-jkt",
-  "image": "https://media.megatix.com.au/e/71834/abnyWu5uxNsg0yXilvE0c1OxVuvb03LD6xuzTOPd.jpg",
-  "is_free": false,
-  "price_note": "Rp576.470",
-  "source": "megatix"
- },
- {
-  "slug": "bts-world-tour-2026-12-28",
-  "title": "BTS World Tour",
-  "start_datetime": "2026-12-28T10:59:00+07:00",
-  "end_datetime": "2026-12-28T10:59:00+07:00",
-  "city": "Jakarta",
-  "area": "Central Jakarta",
-  "venue": {
-   "name": "Gelora Bung Karno Main Stadium",
-   "address": "Gelora Bung Karno Main Stadium"
+  {
+    "slug": "bts-world-tour-2026-12-28",
+    "title": "BTS World Tour",
+    "start_datetime": "2026-12-28T10:59:00+07:00",
+    "end_datetime": "2026-12-28T10:59:00+07:00",
+    "city": "Jakarta",
+    "area": "Central Jakarta",
+    "venue": {
+      "name": "Gelora Bung Karno Main Stadium",
+      "address": "Gelora Bung Karno Main Stadium"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "BTS World Tour di Gelora Bung Karno Main Stadium pada 28 December 2026. Tiket lewat kanal resmi penyelenggara.",
+    "organizer": "",
+    "url": "https://btsworldtourofficial.com/",
+    "image": "https://s3.amazonaws.com/busites_www/btsworldtourofficial-com/img/og_image.jpg",
+    "is_free": false,
+    "price_note": "Cek harga",
+    "source": "google"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "BTS World Tour di Gelora Bung Karno Main Stadium pada 28 December 2026. Tiket lewat kanal resmi penyelenggara.",
-  "organizer": "",
-  "url": "https://btsworldtourofficial.com/",
-  "image": "https://s3.amazonaws.com/busites_www/btsworldtourofficial-com/img/og_image.jpg",
-  "is_free": false,
-  "price_note": "Cek harga",
-  "source": "google"
- },
- {
-  "slug": "si-doel-the-musical-weekend",
-  "title": "Si Doel: The Musical Weekend",
-  "start_datetime": "2027-01-08T19:00:00+07:00",
-  "end_datetime": "2027-01-31T21:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Graha Bakti Budaya, Taman Ismail Marzuki",
-   "address": "No. 73, Jl. Cikini IX, RT.8/RW.2, Cikini, Jakarta Pusat"
+  {
+    "slug": "si-doel-the-musical-weekend",
+    "title": "Si Doel: The Musical Weekend",
+    "start_datetime": "2027-01-08T19:00:00+07:00",
+    "end_datetime": "2027-01-31T21:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Graha Bakti Budaya, Taman Ismail Marzuki",
+      "address": "No. 73, Jl. Cikini IX, RT.8/RW.2, Cikini, Jakarta Pusat"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "Si Doel: The Musical Weekend digelar di Graha Bakti Budaya, Taman Ismail Marzuki, Jakarta Pusat pada 08 January 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/si-doel-the-musical-weekend",
+    "image": "https://media.megatix.com.au/e/69415/sEY5jBr8Gj3QHXo55CWEBk0wntPuI9tzBLW0rFY5.jpg",
+    "is_free": false,
+    "price_note": "Rp200.000",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "Si Doel: The Musical Weekend digelar di Graha Bakti Budaya, Taman Ismail Marzuki, Jakarta Pusat pada 08 January 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/si-doel-the-musical-weekend",
-  "image": "https://media.megatix.com.au/e/69415/sEY5jBr8Gj3QHXo55CWEBk0wntPuI9tzBLW0rFY5.jpg",
-  "is_free": false,
-  "price_note": "Rp200.000",
-  "source": "megatix"
- },
- {
-  "slug": "nflying-con5-jakarta-2027-01-10",
-  "title": "N.Flying LIVE '&CON5 : into REM' IN JAKARTA",
-  "start_datetime": "2027-01-10T19:00:00+07:00",
-  "end_datetime": "2027-01-10T22:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Hall Basket Senayan",
-   "address": "Senayan, Jakarta Pusat"
+  {
+    "slug": "nflying-con5-jakarta-2027-01-10",
+    "title": "N.Flying LIVE '&CON5 : into REM' IN JAKARTA",
+    "start_datetime": "2027-01-10T19:00:00+07:00",
+    "end_datetime": "2027-01-10T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Hall Basket Senayan",
+      "address": "Senayan, Jakarta Pusat"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "Konser N.Flying di Hall Basket Senayan, Jakarta, bagian dari tur &CON5 : into REM. Tiket dijual di Loket. Cek halaman tiket untuk kategori, harga, dan sisa kursi.",
+    "organizer": "Loket",
+    "url": "https://www.loket.com/event/2027-n-flying-live-con5-into-rem-in-indonesia-jakarta_wE5",
+    "image": "https://assets.loket.com/neo/production/images/banner/20261027114640_6ae02cb0aa632.png",
+    "source": "loket",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "Konser N.Flying di Hall Basket Senayan, Jakarta, bagian dari tur &CON5 : into REM. Tiket dijual di Loket. Cek halaman tiket untuk kategori, harga, dan sisa kursi.",
-  "organizer": "Loket",
-  "url": "https://www.loket.com/event/2027-n-flying-live-con5-into-rem-in-indonesia-jakarta_wE5",
-  "image": "https://assets.loket.com/neo/production/images/banner/20261027114640_6ae02cb0aa632.png",
-  "source": "loket",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "si-doel-the-musical",
-  "title": "Si Doel: The Musical",
-  "start_datetime": "2027-01-12T19:00:00+07:00",
-  "end_datetime": "2027-01-28T21:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Graha Bakti Budaya, Taman Ismail Marzuki",
-   "address": "No. 73, Jl. Cikini IX, RT.8/RW.2, Cikini, Jakarta Pusat"
+  {
+    "slug": "si-doel-the-musical",
+    "title": "Si Doel: The Musical",
+    "start_datetime": "2027-01-12T19:00:00+07:00",
+    "end_datetime": "2027-01-28T21:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Graha Bakti Budaya, Taman Ismail Marzuki",
+      "address": "No. 73, Jl. Cikini IX, RT.8/RW.2, Cikini, Jakarta Pusat"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "Si Doel: The Musical digelar di Graha Bakti Budaya, Taman Ismail Marzuki, Jakarta Pusat pada 12 January 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/si-doel-the-musical",
+    "image": "https://media.megatix.com.au/e/70407/uDs93DvH1s7DIPDmPPvspY8Zd5YXLCaOpv4xKoFc.jpg",
+    "is_free": false,
+    "price_note": "Rp150.000",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "Si Doel: The Musical digelar di Graha Bakti Budaya, Taman Ismail Marzuki, Jakarta Pusat pada 12 January 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/si-doel-the-musical",
-  "image": "https://media.megatix.com.au/e/70407/uDs93DvH1s7DIPDmPPvspY8Zd5YXLCaOpv4xKoFc.jpg",
-  "is_free": false,
-  "price_note": "Rp150.000",
-  "source": "megatix"
- },
- {
-  "slug": "jimmy-carr-jakarta-jan12",
-  "title": "JIMMY CARR - Laughs Funny JAKARTA (January 12th)",
-  "start_datetime": "2027-01-12T19:00:00+07:00",
-  "end_datetime": "2027-01-12T21:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Kota Jakarta Selatan",
-  "venue": {
-   "name": "The Kasablanka Hall",
-   "address": "The Kasablanka Hall, Kota Jakarta Selatan"
+  {
+    "slug": "jimmy-carr-jakarta-jan12",
+    "title": "JIMMY CARR - Laughs Funny JAKARTA (January 12th)",
+    "start_datetime": "2027-01-12T19:00:00+07:00",
+    "end_datetime": "2027-01-12T21:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Kota Jakarta Selatan",
+    "venue": {
+      "name": "The Kasablanka Hall",
+      "address": "The Kasablanka Hall, Kota Jakarta Selatan"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "JIMMY CARR - Laughs Funny JAKARTA (January 12th) digelar di The Kasablanka Hall, Kota Jakarta Selatan pada 12 January 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/jimmy-carr-jakarta-jan12",
+    "image": "https://media.megatix.com.au/e/78144/t7kHfIHQ5gFPWtANjTXg4fMkOKYxJSmAZl4QNs3B.jpg",
+    "is_free": false,
+    "price_note": "Rp950.000",
+    "source": "megatix"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "JIMMY CARR - Laughs Funny JAKARTA (January 12th) digelar di The Kasablanka Hall, Kota Jakarta Selatan pada 12 January 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/jimmy-carr-jakarta-jan12",
-  "image": "https://media.megatix.com.au/e/78144/t7kHfIHQ5gFPWtANjTXg4fMkOKYxJSmAZl4QNs3B.jpg",
-  "is_free": false,
-  "price_note": "Rp950.000",
-  "source": "megatix"
- },
- {
-  "slug": "bigbang-cosmos-jakarta-2027-01-16",
-  "title": "BIGBANG WORLD TOUR <XX : COSMOS> IN JAKARTA",
-  "start_datetime": "2027-01-16T19:00:00+07:00",
-  "end_datetime": "2027-01-16T23:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Utara",
-  "venue": {
-   "name": "Jakarta International Stadium (JIS)",
-   "address": "Tanjung Priok, Jakarta Utara"
+  {
+    "slug": "bigbang-cosmos-jakarta-2027-01-16",
+    "title": "BIGBANG WORLD TOUR <XX : COSMOS> IN JAKARTA",
+    "start_datetime": "2027-01-16T19:00:00+07:00",
+    "end_datetime": "2027-01-16T23:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Utara",
+    "venue": {
+      "name": "Jakarta International Stadium (JIS)",
+      "address": "Tanjung Priok, Jakarta Utara"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "BIGBANG kembali ke Jakarta untuk tur dunia XX : COSMOS, perayaan 20 tahun grup ini. G-DRAGON, TAEYANG, dan DAESUNG tampil di Jakarta International Stadium. Tiket dijual lewat promotor resmi, cek halaman resmi untuk kategori dan harga terbaru.",
+    "organizer": "AEG Presents Asia, PK Entertainment, Sound Rhythm",
+    "url": "https://bigbanginjakarta.com/",
+    "image": "https://assets.loket.com/imgdir/2026-09-20/c4/c4c9779e379f8fad644dbaf498fa9b7cd90083041521638332724911874.png",
+    "source": "resmi",
+    "series_key": "bigbang-jakarta-2027",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "BIGBANG kembali ke Jakarta untuk tur dunia XX : COSMOS, perayaan 20 tahun grup ini. G-DRAGON, TAEYANG, dan DAESUNG tampil di Jakarta International Stadium. Tiket dijual lewat promotor resmi, cek halaman resmi untuk kategori dan harga terbaru.",
-  "organizer": "AEG Presents Asia, PK Entertainment, Sound Rhythm",
-  "url": "https://bigbanginjakarta.com/",
-  "image": "https://assets.loket.com/imgdir/2026-09-20/c4/c4c9779e379f8fad644dbaf498fa9b7cd90083041521638332724911874.png",
-  "source": "resmi",
-  "series_key": "bigbang-jakarta-2027",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "lalala-festival-jakarta-2027-01-17",
-  "title": "LaLaLa Festival Jakarta 2027",
-  "start_datetime": "2027-01-17T13:00:00+07:00",
-  "end_datetime": "2027-01-17T23:00:00+07:00",
-  "city": "Tangerang Selatan",
-  "area": "BSD City",
-  "venue": {
-   "name": "ICE BSD City",
-   "address": "Pagedangan, Tangerang Selatan"
+  {
+    "slug": "lalala-festival-jakarta-2027-01-17",
+    "title": "LaLaLa Festival Jakarta 2027",
+    "start_datetime": "2027-01-17T13:00:00+07:00",
+    "end_datetime": "2027-01-17T23:00:00+07:00",
+    "city": "Tangerang Selatan",
+    "area": "BSD City",
+    "venue": {
+      "name": "ICE BSD City",
+      "address": "Pagedangan, Tangerang Selatan"
+    },
+    "category": [
+      "festival"
+    ],
+    "description": "Festival sehari di ICE BSD City dengan Olivia Dean, Jungle, St. Vincent, DYGL, Mali, dan belasan nama lain. Tiket presale dan general sale sudah habis, pantau kanal resmi untuk rilis tiket tambahan.",
+    "organizer": "The Group Asia",
+    "url": "https://lalalafest.com/jakarta",
+    "image": "https://lalalafest.com/_next/image?url=%2Fimages%2Fjakarta-card-bg-web.webp&w=1920&q=75",
+    "source": "resmi",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "festival"
-  ],
-  "description": "Festival sehari di ICE BSD City dengan Olivia Dean, Jungle, St. Vincent, DYGL, Mali, dan belasan nama lain. Tiket presale dan general sale sudah habis, pantau kanal resmi untuk rilis tiket tambahan.",
-  "organizer": "The Group Asia",
-  "url": "https://lalalafest.com/jakarta",
-  "image": "https://lalalafest.com/_next/image?url=%2Fimages%2Fjakarta-card-bg-web.webp&w=1920&q=75",
-  "source": "resmi",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "bigbang-cosmos-jakarta-2027-01-17",
-  "title": "BIGBANG WORLD TOUR <XX : COSMOS> IN JAKARTA",
-  "start_datetime": "2027-01-17T19:00:00+07:00",
-  "end_datetime": "2027-01-17T23:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Utara",
-  "venue": {
-   "name": "Jakarta International Stadium (JIS)",
-   "address": "Tanjung Priok, Jakarta Utara"
+  {
+    "slug": "bigbang-cosmos-jakarta-2027-01-17",
+    "title": "BIGBANG WORLD TOUR <XX : COSMOS> IN JAKARTA",
+    "start_datetime": "2027-01-17T19:00:00+07:00",
+    "end_datetime": "2027-01-17T23:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Utara",
+    "venue": {
+      "name": "Jakarta International Stadium (JIS)",
+      "address": "Tanjung Priok, Jakarta Utara"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "Show kedua BIGBANG di Jakarta International Stadium untuk tur XX : COSMOS. Hari kedua, 17 Januari 2027. Tiket dijual lewat promotor resmi, cek halaman resmi untuk kategori dan harga terbaru.",
+    "organizer": "AEG Presents Asia, PK Entertainment, Sound Rhythm",
+    "url": "https://bigbanginjakarta.com/",
+    "image": "https://assets.loket.com/imgdir/2026-09-20/c4/c4c9779e379f8fad644dbaf498fa9b7cd90083041521638332724911874.png",
+    "source": "resmi",
+    "series_key": "bigbang-jakarta-2027",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "Show kedua BIGBANG di Jakarta International Stadium untuk tur XX : COSMOS. Hari kedua, 17 Januari 2027. Tiket dijual lewat promotor resmi, cek halaman resmi untuk kategori dan harga terbaru.",
-  "organizer": "AEG Presents Asia, PK Entertainment, Sound Rhythm",
-  "url": "https://bigbanginjakarta.com/",
-  "image": "https://assets.loket.com/imgdir/2026-09-20/c4/c4c9779e379f8fad644dbaf498fa9b7cd90083041521638332724911874.png",
-  "source": "resmi",
-  "series_key": "bigbang-jakarta-2027",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "enhypen-blood-saga-jakarta-2027-01-23",
-  "title": "ENHYPEN WORLD TOUR BLOOD SAGA IN JAKARTA",
-  "start_datetime": "2027-01-23T19:00:00+07:00",
-  "end_datetime": "2027-01-23T22:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Utara",
-  "venue": {
-   "name": "Jakarta International Stadium (JIS)",
-   "address": "Tanjung Priok, Jakarta Utara"
+  {
+    "slug": "enhypen-blood-saga-jakarta-2027-01-23",
+    "title": "ENHYPEN WORLD TOUR BLOOD SAGA IN JAKARTA",
+    "start_datetime": "2027-01-23T19:00:00+07:00",
+    "end_datetime": "2027-01-23T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Utara",
+    "venue": {
+      "name": "Jakarta International Stadium (JIS)",
+      "address": "Tanjung Priok, Jakarta Utara"
+    },
+    "category": [
+      "konser"
+    ],
+    "price": {
+      "min": 1450000,
+      "max": null,
+      "currency": "IDR"
+    },
+    "description": "Show pembuka tur dunia BLOOD SAGA ENHYPEN di Jakarta International Stadium. Tiket mulai Rp 1.450.000 dan dijual lewat promotor resmi. Cek halaman resmi untuk kategori, seat plan, dan sisa tiket.",
+    "organizer": "PK Entertainment",
+    "url": "https://enhypeninjakarta.com/",
+    "image": "https://assets.loket.com/imgdir/2026-06-27/b8/b8f61b4b5bcd6fd24ef04796056da4c8bca1d10b2189019350789212143.jpg",
+    "source": "resmi",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "konser"
-  ],
-  "price": {
-   "min": 1450000,
-   "max": null,
-   "currency": "IDR"
+  {
+    "slug": "new-year-symphony-bandung-philharmonic-with-vincent-wiguna-grzegorz-curyla",
+    "title": "NEW YEAR SYMPHONY Featuring Bandung Philharmonic with Vincent Wiguna & Grzegorz Curyła",
+    "start_datetime": "2027-01-23T19:30:00+07:00",
+    "end_datetime": "2027-01-23T21:30:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta Selatan",
+    "venue": {
+      "name": "Sudirman Hall",
+      "address": "Sequis Tower Level 2, Jakarta Selatan"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "NEW YEAR SYMPHONY Featuring Bandung Philharmonic with Vincent Wiguna & Grzegorz Curyła digelar di Sudirman Hall, Jakarta Selatan pada 23 January 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/new-year-symphony-bandung-philharmonic-with-vincent-wiguna-grzegorz-curyla",
+    "image": "https://media.megatix.com.au/e/79172/U0BwKnJf29mjU4AoNUjDeuf4rHMlCBeqSiPRfAFW.jpg",
+    "is_free": false,
+    "price_note": "Rp450.000",
+    "source": "megatix"
   },
-  "description": "Show pembuka tur dunia BLOOD SAGA ENHYPEN di Jakarta International Stadium. Tiket mulai Rp 1.450.000 dan dijual lewat promotor resmi. Cek halaman resmi untuk kategori, seat plan, dan sisa tiket.",
-  "organizer": "PK Entertainment",
-  "url": "https://enhypeninjakarta.com/",
-  "image": "https://assets.loket.com/imgdir/2026-06-27/b8/b8f61b4b5bcd6fd24ef04796056da4c8bca1d10b2189019350789212143.jpg",
-  "source": "resmi",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "new-year-symphony-bandung-philharmonic-with-vincent-wiguna-grzegorz-curyla",
-  "title": "NEW YEAR SYMPHONY Featuring Bandung Philharmonic with Vincent Wiguna & Grzegorz Curyła",
-  "start_datetime": "2027-01-23T19:30:00+07:00",
-  "end_datetime": "2027-01-23T21:30:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta Selatan",
-  "venue": {
-   "name": "Sudirman Hall",
-   "address": "Sequis Tower Level 2, Jakarta Selatan"
+  {
+    "slug": "wonder-ballet-series-in-jakarta-tribute-to-tchaikovsky-1st-show",
+    "title": "Wonder Ballet Series in Jakarta: Tribute to Tchaikovsky | 2PM",
+    "start_datetime": "2027-01-24T14:00:00+07:00",
+    "end_datetime": "2027-01-24T16:00:00+08:00",
+    "city": "Jakarta",
+    "area": "South Jakarta",
+    "venue": {
+      "name": "Balai Kartini",
+      "address": "Gedung Balai Kartini Jl. Jend, Gatot Subroto Kav. 37. Jakarta 12950 Indonesia, South Jakarta"
+    },
+    "category": [
+      "teater"
+    ],
+    "description": "Wonder Ballet Series in Jakarta: Tribute to Tchaikovsky | 2PM digelar di Balai Kartini, South Jakarta pada 24 January 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/wonder-ballet-series-in-jakarta-tribute-to-tchaikovsky-1st-show",
+    "image": "https://media.megatix.com.au/e/77730/qLdnueyux1uKhWfzuYC06rZG75OXEGmKmMr5fxEi.jpg",
+    "is_free": false,
+    "price_note": "Rp424.150",
+    "source": "megatix"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "NEW YEAR SYMPHONY Featuring Bandung Philharmonic with Vincent Wiguna & Grzegorz Curyła digelar di Sudirman Hall, Jakarta Selatan pada 23 January 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/new-year-symphony-bandung-philharmonic-with-vincent-wiguna-grzegorz-curyla",
-  "image": "https://media.megatix.com.au/e/79172/U0BwKnJf29mjU4AoNUjDeuf4rHMlCBeqSiPRfAFW.jpg",
-  "is_free": false,
-  "price_note": "Rp450.000",
-  "source": "megatix"
- },
- {
-  "slug": "wonder-ballet-series-in-jakarta-tribute-to-tchaikovsky-1st-show",
-  "title": "Wonder Ballet Series in Jakarta: Tribute to Tchaikovsky | 2PM",
-  "start_datetime": "2027-01-24T14:00:00+07:00",
-  "end_datetime": "2027-01-24T16:00:00+08:00",
-  "city": "Jakarta",
-  "area": "South Jakarta",
-  "venue": {
-   "name": "Balai Kartini",
-   "address": "Gedung Balai Kartini Jl. Jend, Gatot Subroto Kav. 37. Jakarta 12950 Indonesia, South Jakarta"
+  {
+    "slug": "jeff-bernat-jakarta-2027",
+    "title": "JEFF BERNAT - LIVE in Jakarta",
+    "start_datetime": "2027-02-02T20:00:00+07:00",
+    "end_datetime": "2027-02-02T22:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta Selatan",
+    "venue": {
+      "name": "Teater Besar Taman Ismail Marzuki",
+      "address": "Cikini Raya no. 73, Jakarta Selatan"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "JEFF BERNAT - LIVE in Jakarta digelar di Teater Besar Taman Ismail Marzuki, Jakarta Selatan pada 02 February 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/jeff-bernat-jakarta-2027",
+    "image": "https://media.megatix.com.au/e/78036/ZPKTBeLPxKlP3T7wFPyBLwF4Bb8DejYAPFEUDqH3.jpg",
+    "is_free": false,
+    "price_note": "Rp450.000",
+    "source": "megatix"
   },
-  "category": [
-   "teater"
-  ],
-  "description": "Wonder Ballet Series in Jakarta: Tribute to Tchaikovsky | 2PM digelar di Balai Kartini, South Jakarta pada 24 January 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/wonder-ballet-series-in-jakarta-tribute-to-tchaikovsky-1st-show",
-  "image": "https://media.megatix.com.au/e/77730/qLdnueyux1uKhWfzuYC06rZG75OXEGmKmMr5fxEi.jpg",
-  "is_free": false,
-  "price_note": "Rp424.150",
-  "source": "megatix"
- },
- {
-  "slug": "jeff-bernat-jakarta-2027",
-  "title": "JEFF BERNAT - LIVE in Jakarta",
-  "start_datetime": "2027-02-02T20:00:00+07:00",
-  "end_datetime": "2027-02-02T22:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta Selatan",
-  "venue": {
-   "name": "Teater Besar Taman Ismail Marzuki",
-   "address": "Cikini Raya no. 73, Jakarta Selatan"
+  {
+    "slug": "fortune-indonesia-summit-2027-02-04",
+    "title": "Fortune Indonesia Summit 2027",
+    "start_datetime": "2027-02-04T09:00:00+07:00",
+    "end_datetime": "2027-02-04T17:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Royal Glasshouse, Park Hyatt Jakarta",
+      "address": "Kebon Sirih, Jakarta Pusat"
+    },
+    "category": [
+      "seminar"
+    ],
+    "description": "Konferensi bisnis Fortune Indonesia Summit di Park Hyatt Jakarta. Satu hari, lintas panel, dengan pembicara dari perusahaan besar Indonesia. Tiket dan agenda lengkap ada di halaman Loket.",
+    "organizer": "Fortune Indonesia",
+    "url": "https://www.loket.com/event/fortune-indonesia-summit-2027_wJM",
+    "image": "https://assets.loket.com/neo/production/images/banner/20261118192053_6afd9825ad478.jpeg",
+    "source": "loket",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "JEFF BERNAT - LIVE in Jakarta digelar di Teater Besar Taman Ismail Marzuki, Jakarta Selatan pada 02 February 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/jeff-bernat-jakarta-2027",
-  "image": "https://media.megatix.com.au/e/78036/ZPKTBeLPxKlP3T7wFPyBLwF4Bb8DejYAPFEUDqH3.jpg",
-  "is_free": false,
-  "price_note": "Rp450.000",
-  "source": "megatix"
- },
- {
-  "slug": "fortune-indonesia-summit-2027-02-04",
-  "title": "Fortune Indonesia Summit 2027",
-  "start_datetime": "2027-02-04T09:00:00+07:00",
-  "end_datetime": "2027-02-04T17:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Royal Glasshouse, Park Hyatt Jakarta",
-   "address": "Kebon Sirih, Jakarta Pusat"
+  {
+    "slug": "before-iftar-2027-02-27",
+    "title": "Before Iftar 2027",
+    "start_datetime": "2027-02-27T14:00:00+07:00",
+    "end_datetime": "2027-02-27T20:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Tennis Indoor Senayan",
+      "address": "Senayan, Jakarta Pusat"
+    },
+    "category": [
+      "festival"
+    ],
+    "description": "Acara jelang berbuka puasa di Tennis Indoor Senayan: musik, bazar, dan makan bersama. Tiket dijual di Loket, cek halaman tiket untuk harga dan jadwal lengkap.",
+    "organizer": "Loket",
+    "url": "https://www.loket.com/event/before-iftar-2027_wEUY",
+    "image": "https://assets.loket.com/neo/production/images/banner/20261030171101_6ae46d355bcb3.jpg",
+    "source": "loket",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "seminar"
-  ],
-  "description": "Konferensi bisnis Fortune Indonesia Summit di Park Hyatt Jakarta. Satu hari, lintas panel, dengan pembicara dari perusahaan besar Indonesia. Tiket dan agenda lengkap ada di halaman Loket.",
-  "organizer": "Fortune Indonesia",
-  "url": "https://www.loket.com/event/fortune-indonesia-summit-2027_wJM",
-  "image": "https://assets.loket.com/neo/production/images/banner/20261118192053_6afd9825ad478.jpeg",
-  "source": "loket",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "before-iftar-2027-02-27",
-  "title": "Before Iftar 2027",
-  "start_datetime": "2027-02-27T14:00:00+07:00",
-  "end_datetime": "2027-02-27T20:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Tennis Indoor Senayan",
-   "address": "Senayan, Jakarta Pusat"
+  {
+    "slug": "tomorrow-x-together-steal-the-wind-jakarta-2027-03-20",
+    "title": "TOMORROW X TOGETHER STEAL THE WIND IN JAKARTA",
+    "start_datetime": "2027-03-20T19:00:00+07:00",
+    "end_datetime": "2027-03-20T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "",
+    "venue": {
+      "name": "Jakarta (venue belum diumumkan)",
+      "address": ""
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "TXT membawa tur STEAL THE WIND ke Jakarta pada 20 Maret 2027. Venue, jam, dan harga tiket belum diumumkan promotor. Halaman ini diperbarui begitu ada pengumuman resmi.",
+    "organizer": "Belum diumumkan",
+    "url": "https://everythingindo.com/event/tomorrow-x-together-concert-2027/",
+    "image": "https://everythingindo.com/wp-content/uploads/2026/08/Tomorrow-x-Together-STEAL-THE-WIND-World-Tour-2027-Jakarta-Indonesia-TxT-Asia-Tour-2027.jpg",
+    "source": "resmi",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "festival"
-  ],
-  "description": "Acara jelang berbuka puasa di Tennis Indoor Senayan: musik, bazar, dan makan bersama. Tiket dijual di Loket, cek halaman tiket untuk harga dan jadwal lengkap.",
-  "organizer": "Loket",
-  "url": "https://www.loket.com/event/before-iftar-2027_wEUY",
-  "image": "https://assets.loket.com/neo/production/images/banner/20261030171101_6ae46d355bcb3.jpg",
-  "source": "loket",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "tomorrow-x-together-steal-the-wind-jakarta-2027-03-20",
-  "title": "TOMORROW X TOGETHER STEAL THE WIND IN JAKARTA",
-  "start_datetime": "2027-03-20T19:00:00+07:00",
-  "end_datetime": "2027-03-20T22:00:00+07:00",
-  "city": "Jakarta",
-  "area": "",
-  "venue": {
-   "name": "Jakarta (venue belum diumumkan)",
-   "address": ""
+  {
+    "slug": "more-food-expo-indonesia-2027-04-08",
+    "title": "More Food Expo Indonesia",
+    "start_datetime": "2027-04-08T10:00:00+07:00",
+    "end_datetime": "2027-04-08T10:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta",
+    "venue": {
+      "name": "Jakarta Fair JIEXPO",
+      "address": "Jakarta Fair JIEXPO"
+    },
+    "category": [
+      "pameran"
+    ],
+    "description": "More Food Expo Indonesia di Jakarta Fair JIEXPO pada 08 April 2027. Tiket lewat kanal resmi penyelenggara.",
+    "organizer": "",
+    "url": "https://more.id/",
+    "image": "https://alacards.azureedge.net/css-active/more/assets/img/icon_more.png",
+    "is_free": false,
+    "price_note": "Cek harga",
+    "source": "google"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "TXT membawa tur STEAL THE WIND ke Jakarta pada 20 Maret 2027. Venue, jam, dan harga tiket belum diumumkan promotor. Halaman ini diperbarui begitu ada pengumuman resmi.",
-  "organizer": "Belum diumumkan",
-  "url": "https://everythingindo.com/event/tomorrow-x-together-concert-2027/",
-  "image": "https://everythingindo.com/wp-content/uploads/2026/08/Tomorrow-x-Together-STEAL-THE-WIND-World-Tour-2027-Jakarta-Indonesia-TxT-Asia-Tour-2027.jpg",
-  "source": "resmi",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "more-food-expo-indonesia-2027-04-08",
-  "title": "More Food Expo Indonesia",
-  "start_datetime": "2027-04-08T10:00:00+07:00",
-  "end_datetime": "2027-04-08T10:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta",
-  "venue": {
-   "name": "Jakarta Fair JIEXPO",
-   "address": "Jakarta Fair JIEXPO"
+  {
+    "slug": "m2m-two-tour-jakarta-2027-04-10",
+    "title": "M2M TWO. Tour 2027 Jakarta",
+    "start_datetime": "2027-04-10T19:00:00+07:00",
+    "end_datetime": "2027-04-10T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Tennis Indoor Senayan",
+      "address": "Senayan, Jakarta Pusat"
+    },
+    "category": [
+      "konser"
+    ],
+    "price": {
+      "min": 1250000,
+      "max": 2250000,
+      "currency": "IDR"
+    },
+    "description": "Duo Norwegia M2M kembali ke Jakarta untuk tur TWO. Empat kategori tiket dari Rp 1.250.000 sampai Rp 2.250.000, dijual lewat situs resmi konser.",
+    "organizer": "M2M Official",
+    "url": "https://m2minjakarta.com/",
+    "image": "https://assets.loket.com/2026/10/m2m.jpg",
+    "source": "loket",
+    "updated_at": "2026-11-20T15:40:00+07:00"
   },
-  "category": [
-   "pameran"
-  ],
-  "description": "More Food Expo Indonesia di Jakarta Fair JIEXPO pada 08 April 2027. Tiket lewat kanal resmi penyelenggara.",
-  "organizer": "",
-  "url": "https://more.id/",
-  "image": "https://alacards.azureedge.net/css-active/more/assets/img/icon_more.png",
-  "is_free": false,
-  "price_note": "Cek harga",
-  "source": "google"
- },
- {
-  "slug": "m2m-two-tour-jakarta-2027-04-10",
-  "title": "M2M TWO. Tour 2027 Jakarta",
-  "start_datetime": "2027-04-10T19:00:00+07:00",
-  "end_datetime": "2027-04-10T22:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Tennis Indoor Senayan",
-   "address": "Senayan, Jakarta Pusat"
+  {
+    "slug": "tony-ann-jakarta-2027",
+    "title": "TONY ANN ASIA TOUR 2027 - JAKARTA",
+    "start_datetime": "2027-06-05T19:00:00+07:00",
+    "end_datetime": "2027-06-05T21:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Kota Jakarta Selatan",
+    "venue": {
+      "name": "The Kasablanka Hall",
+      "address": "The Kasablanka Hall, Kota Jakarta Selatan"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "TONY ANN ASIA TOUR 2027 - JAKARTA digelar di The Kasablanka Hall, Kota Jakarta Selatan pada 05 June 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/tony-ann-jakarta-2027",
+    "image": "https://media.megatix.com.au/e/79728/i1Oyvl8f7qRErrS5i5DarCeIwWpNC9una9h2KCgA.jpg",
+    "is_free": false,
+    "price_note": "Rp650.000",
+    "source": "megatix"
   },
-  "category": [
-   "konser"
-  ],
-  "price": {
-   "min": 1250000,
-   "max": 2250000,
-   "currency": "IDR"
+  {
+    "slug": "alasanpulang-jakarta",
+    "title": "(JAKARTA) ALASAN PULANG - Standup Comedy Special by Dzawin Nur",
+    "start_datetime": "2027-06-19T19:00:00+07:00",
+    "end_datetime": "2027-06-19T22:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat",
+    "venue": {
+      "name": "Auditorium BRIN - Jakarta",
+      "address": "BRIN Auditorium, Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "(JAKARTA) ALASAN PULANG - Standup Comedy Special by Dzawin Nur digelar di Auditorium BRIN - Jakarta, Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat pada 19 June 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/alasanpulang-jakarta",
+    "image": "https://media.megatix.com.au/e/70110/cmVMspycg0nC7CSnDMtS70ApLcR1iIVswLDCakmx.jpg",
+    "is_free": false,
+    "price_note": "Rp285.000",
+    "source": "megatix"
   },
-  "description": "Duo Norwegia M2M kembali ke Jakarta untuk tur TWO. Empat kategori tiket dari Rp 1.250.000 sampai Rp 2.250.000, dijual lewat situs resmi konser.",
-  "organizer": "M2M Official",
-  "url": "https://m2minjakarta.com/",
-  "image": "https://assets.loket.com/2026/10/m2m.jpg",
-  "source": "loket",
-  "updated_at": "2026-11-20T15:40:00+07:00"
- },
- {
-  "slug": "tony-ann-jakarta-2027",
-  "title": "TONY ANN ASIA TOUR 2027 - JAKARTA",
-  "start_datetime": "2027-06-05T19:00:00+07:00",
-  "end_datetime": "2027-06-05T21:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Kota Jakarta Selatan",
-  "venue": {
-   "name": "The Kasablanka Hall",
-   "address": "The Kasablanka Hall, Kota Jakarta Selatan"
+  {
+    "slug": "asia-fashion-show-indonesia",
+    "title": "2027 ASIA FASHION (INDONESIA) SHOW",
+    "start_datetime": "2027-08-12T10:00:00+07:00",
+    "end_datetime": "2027-08-14T18:00:00+08:00",
+    "city": "Jakarta",
+    "area": "Jakarta",
+    "venue": {
+      "name": "JiEXpo Grand Theatre, Kemayoran",
+      "address": "VR2X+F33, Jalan Haji Benyamin Sueb Arena JIExpo Kemayoran Kelurahan :, RW.10, Kecamatan :, Kec. Kemayoran, Kota Jkt Utara, Daerah Khusus Ibukota Jakarta 10620, Jakarta"
+    },
+    "category": [
+      "komunitas"
+    ],
+    "description": "2027 ASIA FASHION (INDONESIA) SHOW digelar di JiEXpo Grand Theatre, Kemayoran, Jakarta pada 12 August 2027. Tiket resmi dijual lewat Megatix.",
+    "organizer": "Megatix",
+    "url": "https://megatix.co.id/events/asia-fashion-show-indonesia",
+    "image": "https://media.megatix.com.au/e/77681/yns8S0mi9YfVYXvAwoTIj6z0hWnIlgsbYPDgcF8X.jpg",
+    "is_free": true,
+    "price_note": "Gratis",
+    "source": "megatix"
   },
-  "category": [
-   "konser"
-  ],
-  "description": "TONY ANN ASIA TOUR 2027 - JAKARTA digelar di The Kasablanka Hall, Kota Jakarta Selatan pada 05 June 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/tony-ann-jakarta-2027",
-  "image": "https://media.megatix.com.au/e/79728/i1Oyvl8f7qRErrS5i5DarCeIwWpNC9una9h2KCgA.jpg",
-  "is_free": false,
-  "price_note": "Rp650.000",
-  "source": "megatix"
- },
- {
-  "slug": "alasanpulang-jakarta",
-  "title": "(JAKARTA) ALASAN PULANG - Standup Comedy Special by Dzawin Nur",
-  "start_datetime": "2027-06-19T19:00:00+07:00",
-  "end_datetime": "2027-06-19T22:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat",
-  "venue": {
-   "name": "Auditorium BRIN - Jakarta",
-   "address": "BRIN Auditorium, Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat"
+  {
+    "slug": "ancol-christmas-market-2026",
+    "title": "Ancol Christmas Market 2026",
+    "start_datetime": "2026-12-05T10:00:00+07:00",
+    "end_datetime": "2027-01-03T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Utara",
+    "venue": {
+      "name": "Pasar Seni Ancol",
+      "address": "Kawasan Taman Impian Jaya Ancol, Jakarta Utara"
+    },
+    "category": [
+      "belanja",
+      "festival",
+      "keluarga"
+    ],
+    "description": "Market akhir tahun di Pasar Seni Ancol dengan tenant makanan, kerajinan, dan produk lokal. Ada ice skating, workshop seni, pertunjukan musik, dan hiburan bertema Natal. Berlangsung 5 Desember 2026 sampai 3 Januari 2027, masuk dengan tiket Ancol.",
+    "organizer": "PT Taman Impian Jaya Ancol",
+    "url": "https://www.ancol.com/acara/ancol-christmas-market-meriahkan-liburan-akhir-tahun-di-ancol--414",
+    "image": "https://www.ancol.com/shared/file-manager/ancol%20christmas%20market.jpg",
+    "source": "resmi",
+    "updated_at": "2026-12-09T00:00:00+07:00"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "(JAKARTA) ALASAN PULANG - Standup Comedy Special by Dzawin Nur digelar di Auditorium BRIN - Jakarta, Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat pada 19 June 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/alasanpulang-jakarta",
-  "image": "https://media.megatix.com.au/e/70110/cmVMspycg0nC7CSnDMtS70ApLcR1iIVswLDCakmx.jpg",
-  "is_free": false,
-  "price_note": "Rp285.000",
-  "source": "megatix"
- },
- {
-  "slug": "asia-fashion-show-indonesia",
-  "title": "2027 ASIA FASHION (INDONESIA) SHOW",
-  "start_datetime": "2027-08-12T10:00:00+07:00",
-  "end_datetime": "2027-08-14T18:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Jakarta",
-  "venue": {
-   "name": "JiEXpo Grand Theatre, Kemayoran",
-   "address": "VR2X+F33, Jalan Haji Benyamin Sueb Arena JIExpo Kemayoran Kelurahan :, RW.10, Kecamatan :, Kec. Kemayoran, Kota Jkt Utara, Daerah Khusus Ibukota Jakarta 10620, Jakarta"
+  {
+    "slug": "aula-simfonia-christmas-concert-2026",
+    "title": "Christmas Concert 2026 - Aula Simfonia Jakarta",
+    "start_datetime": "2026-12-13T17:00:00+07:00",
+    "end_datetime": "2026-12-13T19:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Aula Simfonia Jakarta",
+      "address": "Kompleks GKI Kemayoran, Jl. Industri Raya, Jakarta Pusat"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "Konser Natal orkestra dan paduan suara di Aula Simfonia Jakarta, dipimpin Rebecca Tong. Tiket Rp 150.000 sampai Rp 1.500.000. Ada dua jadwal, 12 Desember (sudah habis) dan 13 Desember 2026 pukul 17.00 WIB.",
+    "organizer": "Aula Simfonia Jakarta",
+    "url": "https://aulasimfoniajakarta.com/en/events/christmas-concert-2026-1",
+    "image": "https://api.aulasimfoniajakarta.com/api/assets/1794239573304Thumbnail_1.jpg",
+    "source": "resmi",
+    "updated_at": "2026-12-09T00:00:00+07:00"
   },
-  "category": [
-   "komunitas"
-  ],
-  "description": "2027 ASIA FASHION (INDONESIA) SHOW digelar di JiEXpo Grand Theatre, Kemayoran, Jakarta pada 12 August 2027. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/asia-fashion-show-indonesia",
-  "image": "https://media.megatix.com.au/e/77681/yns8S0mi9YfVYXvAwoTIj6z0hWnIlgsbYPDgcF8X.jpg",
-  "is_free": true,
-  "price_note": "Gratis",
-  "source": "megatix"
- },
- {
-  "slug": "international-circus-guardian-of-the-sun-dufan-2026",
-  "title": "International Circus: Guardian of the Sun di Dufan",
-  "start_datetime": "2026-12-19T10:00:00+07:00",
-  "end_datetime": "2027-01-03T21:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Utara",
-  "venue": {
-   "name": "Dufan, Taman Impian Jaya Ancol",
-   "address": "Jl. Lodan Timur No.7, Ancol, Jakarta Utara"
-  },
-  "category": [
-   "teater",
-   "keluarga"
-  ],
-  "description": "Pertunjukan sirkus internasional bertajuk Guardians of the Sun digelar di Hysteria Stage, Dufan Ancol, sepanjang liburan akhir tahun. Masa event 19 Desember 2026 sampai 3 Januari 2027, termasuk dalam kunjungan Dufan. Jam mengikuti jam operasional Dufan, cek jadwal pertunjukan di situs resmi Ancol sebelum berangkat.",
-  "organizer": "PT Taman Impian Jaya Ancol",
-  "url": "https://www.ancol.com/acara/international-circus-guardian-of-the-sun-petualangan-spektakuler-menanti-di-dufan--409",
-  "image": "https://www.ancol.com/shared/file-manager/CIRCUS%20DUFAN%20HIGH%20SEASON.jpg",
-  "source": "resmi",
-  "updated_at": "2026-12-09T00:00:00+07:00"
- },
- {
-  "slug": "ancol-christmas-market-2026",
-  "title": "Ancol Christmas Market 2026",
-  "start_datetime": "2026-12-05T10:00:00+07:00",
-  "end_datetime": "2027-01-03T22:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Utara",
-  "venue": {
-   "name": "Pasar Seni Ancol",
-   "address": "Kawasan Taman Impian Jaya Ancol, Jakarta Utara"
-  },
-  "category": [
-   "belanja",
-   "festival",
-   "keluarga"
-  ],
-  "description": "Market akhir tahun di Pasar Seni Ancol dengan tenant makanan, kerajinan, dan produk lokal. Ada ice skating, workshop seni, pertunjukan musik, dan hiburan bertema Natal. Berlangsung 5 Desember 2026 sampai 3 Januari 2027, masuk dengan tiket Ancol.",
-  "organizer": "PT Taman Impian Jaya Ancol",
-  "url": "https://www.ancol.com/acara/ancol-christmas-market-meriahkan-liburan-akhir-tahun-di-ancol--414",
-  "image": "https://www.ancol.com/shared/file-manager/ancol%20christmas%20market.jpg",
-  "source": "resmi",
-  "updated_at": "2026-12-09T00:00:00+07:00"
- },
- {
-  "slug": "aula-simfonia-christmas-concert-2026",
-  "title": "Christmas Concert 2026 - Aula Simfonia Jakarta",
-  "start_datetime": "2026-12-13T17:00:00+07:00",
-  "end_datetime": "2026-12-13T19:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Aula Simfonia Jakarta",
-   "address": "Kompleks GKI Kemayoran, Jl. Industri Raya, Jakarta Pusat"
-  },
-  "category": [
-   "konser"
-  ],
-  "description": "Konser Natal orkestra dan paduan suara di Aula Simfonia Jakarta, dipimpin Rebecca Tong. Tiket Rp 150.000 sampai Rp 1.500.000. Ada dua jadwal, 12 Desember (sudah habis) dan 13 Desember 2026 pukul 17.00 WIB.",
-  "organizer": "Aula Simfonia Jakarta",
-  "url": "https://aulasimfoniajakarta.com/en/events/christmas-concert-2026-1",
-  "image": "https://api.aulasimfoniajakarta.com/api/assets/1794239573304Thumbnail_1.jpg",
-  "source": "resmi",
-  "updated_at": "2026-12-09T00:00:00+07:00"
- },
- {
-  "slug": "aula-simfonia-new-years-concert-2027",
-  "title": "New Year's Concert 2027 - Aula Simfonia Jakarta",
-  "start_datetime": "2027-01-16T17:00:00+07:00",
-  "end_datetime": "2027-01-16T19:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta Pusat",
-  "venue": {
-   "name": "Aula Simfonia Jakarta",
-   "address": "Kompleks GKI Kemayoran, Jl. Industri Raya, Jakarta Pusat"
-  },
-  "category": [
-   "konser"
-  ],
-  "description": "Konser tahun baru orkestra Aula Simfonia Jakarta bersama Stephen Tong dan Calvin Abdiel. Sabtu 16 Januari 2027 pukul 17.00 WIB. Tiket Rp 150.000 sampai Rp 1.500.000, dijual di situs resmi Aula Simfonia.",
-  "organizer": "Aula Simfonia Jakarta",
-  "url": "https://aulasimfoniajakarta.com/en/events/new-years-concert",
-  "image": "https://api.aulasimfoniajakarta.com/api/assets/1796463358599NYC27.jpg",
-  "source": "resmi",
-  "updated_at": "2026-12-09T00:00:00+07:00"
- }
+  {
+    "slug": "aula-simfonia-new-years-concert-2027",
+    "title": "New Year's Concert 2027 - Aula Simfonia Jakarta",
+    "start_datetime": "2027-01-16T17:00:00+07:00",
+    "end_datetime": "2027-01-16T19:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Aula Simfonia Jakarta",
+      "address": "Kompleks GKI Kemayoran, Jl. Industri Raya, Jakarta Pusat"
+    },
+    "category": [
+      "konser"
+    ],
+    "description": "Konser tahun baru orkestra Aula Simfonia Jakarta bersama Stephen Tong dan Calvin Abdiel. Sabtu 16 Januari 2027 pukul 17.00 WIB. Tiket Rp 150.000 sampai Rp 1.500.000, dijual di situs resmi Aula Simfonia.",
+    "organizer": "Aula Simfonia Jakarta",
+    "url": "https://aulasimfoniajakarta.com/en/events/new-years-concert",
+    "image": "https://api.aulasimfoniajakarta.com/api/assets/1796463358599NYC27.jpg",
+    "source": "resmi",
+    "updated_at": "2026-12-09T00:00:00+07:00"
+  }
 ]

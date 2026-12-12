@@ -97,7 +97,7 @@ export const GET: APIRoute = async () => {
     if (isNaN(mulai.getTime())) continue;
     // P48: definisi "jendela berlaku" (rentang > 7 hari) sekarang satu tempat di
     // lib/events.ts, dipakai halaman detail, kartu, share WA, dan JSON-LD sekaligus.
-    const rentang = rentangAcara(e.start_datetime, e.end_datetime);
+    const rentang = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
     const selesaiSumber = rentang.selesai ? new Date(rentang.selesai) : mulai;
     const selesai = isNaN(selesaiSumber.getTime()) || selesaiSumber.getTime() < mulai.getTime()
       ? mulai

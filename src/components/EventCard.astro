@@ -20,7 +20,7 @@ const past = isPast(event);
 const emoji = categoryEmoji(event.category?.[0] || '');
 // P48: rentang > 7 hari itu masa berlaku tiket/promo, bukan durasi acara. Kartu menulis
 // "s.d. 16 Nov 2027" sebagai keterangan, bukan rentang "21 Nov 2026 - 16 Nov 2027".
-const rentang = rentangAcara(event.start_datetime, event.end_datetime);
+const rentang = rentangAcara(event.start_datetime, event.end_datetime, !!event.rentang_nyata);
 const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 
 // P67: pass/tiket yang SUDAH berjalan (spa pass, beach club, kelas harian, yacht tour)

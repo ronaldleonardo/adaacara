@@ -74,7 +74,7 @@ const catatanTetangga = seProvinsi.length > 0
 const kapanLain = (e: any): string => {
   const z = zonaKota(e.city);
   if (!sedangBerlangsung(e, KINI)) return formatFullDate(e.start_datetime, z.tz);
-  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  const r = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
   if (r.jendela && r.berlakuSampai) return `Sedang berlangsung · berlaku sampai ${formatDate(r.berlakuSampai, z.tz)}`;
   return `Sedang berlangsung · s.d. ${formatDate(e.end_datetime || e.start_datetime, z.tz)}`;
 };

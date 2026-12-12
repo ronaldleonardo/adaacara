@@ -91,6 +91,8 @@ export interface EventItem {
   is_free: boolean | null;
   /** tautan situs resmi kalau acara ini juga terdaftar di sumber lain (lihat duplikat.json) */
   url_resmi?: string;
+  /** rentang tanggalnya nyata (festival/sirkus berminggu), bukan masa berlaku tiket */
+  rentang_nyata?: boolean;
   price_note: string;
   series_key?: string; // dari Atlas: satu pementasan = satu series, dipakai buat ngelompokin jadwal
   quality_score: number | null; // <60 = noindex, <40 = nggak dikirim backend
@@ -330,7 +332,7 @@ function unikSlug(events: EventItem[]): EventItem[] {
 function kalimatPembuka(e: EventItem): string {
   const zona = zonaKota(e.city);
   const mulai = e.start_datetime;
-  const rentang = rentangAcara(e.start_datetime, e.end_datetime);
+  const rentang = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
   const jam = tanpaJam(e) ? '' : formatTime(mulai, zona.tz);
   const hari =
     rentang.jendela || mulai.slice(0, 10) === rentang.selesai.slice(0, 10) || !rentang.selesai
@@ -664,6 +666,23 @@ async function load(): Promise<EventItem[]> {
           .filter((e) => !buang.has(e.slug))
           .map((e) => (resmiUntuk.has(e.slug) ? { ...e, url_resmi: resmiUntuk.get(e.slug) } : e))
       : [...dariApi, ...tambahanBaru]) as EventItem[];
+    // Sebagian acara memang berjalan berminggu-minggu: sirkus 19 Des-3 Jan, pameran
+    // sebulan. Heuristik 7 hari menganggapnya "masa berlaku tiket" sehingga halaman
+    // menulis satu tanggal dan JSON-LD mengirim endDate hari yang sama. Daftar
+    // pengecualian yang sudah dicek manual ada di public/data/rentang-nyata.json.
+    const rentangNyata = (() => {
+      try {
+        const arr = JSON.parse(fs.readFileSync(process.cwd() + '/public/data/rentang-nyata.json', 'utf8'));
+        return new Set<string>(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set<string>();
+      }
+    })();
+    if (rentangNyata.size) {
+      for (const e of events as EventItem[]) {
+        if (rentangNyata.has(e.slug)) e.rentang_nyata = true;
+      }
+    }
 
     // Sampul tipografi untuk acara tanpa poster (dibuat scripts/adaacara_img.mjs).
     let SAMPAUL: Record<string, string> = {};
@@ -900,7 +919,7 @@ export function pisahBerlakuTerus(
   const jadwal: EventItem[] = [];
   const berlakuTerus: EventItem[] = [];
   for (const e of events) {
-    const r = rentangAcara(e.start_datetime, e.end_datetime);
+    const r = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
     // Jendela panjang yang SUDAH berjalan = pass/tiket harian. Jendela panjang yang
     // belum mulai (festival 10 hari) tetap acara bertanggal, bukan pass.
     if (r.jendela && sedangBerlangsung(e, now)) berlakuTerus.push(e);
@@ -1800,11 +1819,13 @@ export interface RentangAcara {
   berlakuSampai: string; // ISO akhir masa berlaku kalau jendela, '' kalau bukan
 }
 
-export function rentangAcara(startIso: string, endIso?: string | null): RentangAcara {
+export function rentangAcara(startIso: string, endIso?: string | null, paksa = false): RentangAcara {
   const a = new Date(startIso).getTime();
   const b = endIso ? new Date(endIso).getTime() : NaN;
   if (isNaN(a) || isNaN(b) || b <= a) return { jendela: false, selesai: '', berlakuSampai: '' };
-  if ((b - a) / 3600000 > HARI_RENTANG_WAJAR * 24) {
+  // paksa = acara yang rentangnya memang berhari-hari (sirkus 19 Des-3 Jan). Tanpa ini
+  // heuristik "lebih dari 7 hari itu masa berlaku tiket" memotong JSON-LD jadi satu sesi.
+  if (!paksa && (b - a) / 3600000 > HARI_RENTANG_WAJAR * 24) {
     return {
       jendela: true,
       selesai: new Date(a + JAM_SESI_TUNGGAL * 3600000).toISOString(),

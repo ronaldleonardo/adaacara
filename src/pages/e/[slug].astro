@@ -74,7 +74,7 @@ if (!event) {
 const zona = zonaKota(event.city);
 // P48: rentang > 7 hari = masa berlaku tiket/promo, bukan durasi acara. Halaman menulis
 // satu sesi + "Berlaku sampai ...", dan JSON-LD tidak lagi mengirim endDate 8-12 bulan.
-const rentang = rentangAcara(event.start_datetime, event.end_datetime);
+const rentang = rentangAcara(event.start_datetime, event.end_datetime, !!event.rentang_nyata);
 const berlakuTeks = berlakuLabel(rentang, zona.tz);
 const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime).slice(0, 10) !== event.start_datetime.slice(0, 10);
 // P65: tiket/pass berjendela panjang yang SUDAH berjalan tidak boleh ditulis dengan tanggal
@@ -282,7 +282,7 @@ const kapanAcara = (e: any): string => {
 const kapanLain = (e: any): string => {
   const z = zonaKota(e.city);
   if (!sedangBerlangsung(e, KINI)) return formatFullDate(e.start_datetime, z.tz);
-  const r = rentangAcara(e.start_datetime, e.end_datetime);
+  const r = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
   if (r.jendela && r.berlakuSampai) return `Sedang berlangsung · berlaku sampai ${formatDate(r.berlakuSampai, z.tz)}`;
   return `Sedang berlangsung · s.d. ${formatDate(e.end_datetime || e.start_datetime, z.tz)}`;
 };
@@ -362,12 +362,14 @@ const eventJsonLd = {
   // Description kosong bikin 83 halaman event nggak lolos validasi rich result;
   // pakai ringkasan yang sama dengan meta description (selalu ada isinya).
   description: deskripsiMeta,
-  startDate: event.start_datetime,
+  // Acara berjalan berhari-hari (sirkus 19 Des-3 Jan) tidak punya satu jam mulai.
+  // JSON-LD cukup tanggal; jam 15.00 dari sumber manual itu karangan.
+  startDate: event.rentang_nyata ? String(event.start_datetime).slice(0, 10) : event.start_datetime,
   // P48: endDate = masa berlaku tiket (bisa 12 bulan) bikin Google melihat acara
   // berjalan setahun. Untuk jendela berlaku, endDate memakai sesi 3 jam hasil helper.
   // P69: endDate tidak boleh sama dengan startDate (acara 0 menit). Kalau sumber mengirim
   // end_datetime == start_datetime, akhir sesi jatuh ke durasi standar 3 jam lewat akhirSesi().
-  endDate: rentang.selesai || akhirSesi(event.start_datetime, event.end_datetime),
+  endDate: event.rentang_nyata ? String(event.end_datetime).slice(0, 10) : rentang.selesai || akhirSesi(event.start_datetime, event.end_datetime),
   eventStatus:
     evStatus === 'cancelled'
       ? 'https://schema.org/EventCancelled'
@@ -580,7 +582,7 @@ const eventJsonLd = {
         <div class="row">
           <span class="ic">🕑</span>
           <div>
-            <strong>{berjalanTerus ? 'Sedang berlangsung' : formatDayName(event.start_datetime, zona.tz)}</strong>
+            <strong>{berjalanTerus ? 'Sedang berlangsung' : multiDay ? 'Rentang acara' : formatDayName(event.start_datetime, zona.tz)}</strong>
             <span>
               {berjalanTerus
                 ? `Sejak ${mulaiRingkas}${jamSide ? `, ${jamSide} ${zona.label}` : ''}`
