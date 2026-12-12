@@ -70,3 +70,28 @@ bash tools/pipeline/adaacara_rebuild.sh
 
 Semua skrip memakai path absolut `/root/adaacara` dan `/root/tools`. Kalau
 dipindah ke mesin lain, sesuaikan konstanta di bagian atas tiap file.
+
+## Membuang halaman basi (wajib setelah build)
+
+Astro menulis ulang halaman yang masih ada, tapi tidak pernah menghapus file
+dari build sebelumnya. Akibatnya acara yang sudah dihapus atau diganti Atlas
+tetap bisa dibuka dengan tanggal lama. Pada 12 Des 2026 ada 621 halaman seperti
+itu, termasuk halaman sirkus berslug lama yang menulis jam 10.00.
+
+`scripts/aa_prune.mjs` dijalankan otomatis oleh `adaacara_rebuild.sh` setelah
+`dist` ditukar. Aturannya: `dist/e` hanya boleh berisi slug yang ada di
+`/v1/sitemap` Atlas plus `public/data/extra-events.json`. Kalau sitemap gagal
+diambil atau jumlah slug valid di bawah 200, skrip tidak menghapus apa pun.
+
+URL lama tidak dibuang percuma:
+
+1. `dist/data/redirects.json` (disalin dari `/v1/redirects` Atlas) dipakai
+   `serve.mjs` untuk 301 ke halaman pengganti.
+2. Kalau tidak ada di peta itu, `serve.mjs` mencocokkan varian slug (akhiran
+   nomor, tanggal, atau jam).
+3. Kalau tetap tidak ketemu, pengunjung diantar ke `/cari/?q=<judul>&lewat=1`.
+
+Acara yang rentangnya memang berminggu-minggu (sirkus, pameran) didaftarkan di
+`public/data/rentang-nyata.json`. Tanpa itu, aturan "lebih dari 7 hari berarti
+masa berlaku tiket" memotong JSON-LD jadi satu sesi dan halaman menulis satu
+tanggal saja.
