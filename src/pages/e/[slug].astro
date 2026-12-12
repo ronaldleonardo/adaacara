@@ -49,18 +49,12 @@ export async function getStaticPaths() {
   const events = await fetchEvents();
   // Satu path per slug: satu pementasan yang dipecah sumber jadi beberapa "Show"
   // tetap satu halaman, jadwal lainnya muncul di blok "Jadwal lain".
+  // Cuma acara yang masih berlaku. Halaman arsip untuk acara lewat sempat dibangun
+  // (P58/P59) tapi langsung dibuang lagi oleh prune karena Atlas tidak lagi
+  // mencantumkannya, jadi hasilnya 595 halaman dibangun lalu dihapus tiap build.
+  // URL lama tetap hidup lewat 302 ke pencarian di serve.mjs.
   const aktif = pageEvents(events);
-  // P58: acara yang baru lewat (<= 7 hari) tetap punya halaman 200 + noindex, supaya
-  // URL yang sudah terindeks tidak mendadak 404 sebelum Google sempat membaca noindex.
-  const lewat = pageEventsLewat(events);
-  // P59: acara yang berhenti dikirim Atlas juga dipertahankan sebagai arsip noindex,
-  // pakai catatan .feed-archive.json (lihat arsipHilang di lib/events.ts).
-  const hilang = arsipHilang(events, new Set([...aktif, ...lewat].map((e) => e.slug)));
-  return [
-    ...aktif.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: false, hilang: false } })),
-    ...lewat.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true, hilang: false } })),
-    ...hilang.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: true, hilang: true } })),
-  ];
+  return aktif.map((e) => ({ params: { slug: e.slug }, props: { event: e, arsip: false, hilang: false } }));
 }
 
 const { event, arsip = false, hilang = false } = Astro.props;

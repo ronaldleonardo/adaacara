@@ -976,5 +976,94 @@
       "currency": "IDR"
     },
     "price_note": "Gratis"
+  },
+  {
+    "slug": "brightspot-rasa-amerika-market-jakarta-2026-12-11",
+    "title": "Rasa Amerika Market by Brightspot",
+    "start_datetime": "2026-12-11T10:00:00+07:00",
+    "end_datetime": "2026-12-13T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Ashta District 8, Upper Marketplace L2",
+      "address": "Jl. Senopati, Kebayoran Baru, Jakarta Selatan"
+    },
+    "category": [
+      "belanja",
+      "kuliner",
+      "festival"
+    ],
+    "description": "Market persembahan brightspotMRKT bersama USDA, digelar 11 sampai 13 Desember 2026 di Upper Marketplace lantai 2 Ashta District 8. Isinya tenant makanan Amerika, pop up dining, dan edisi khusus Umami Issues. Masuk gratis.",
+    "organizer": "brightspotMRKT",
+    "url": "https://www.brightspotmrkt.com/",
+    "image": "",
+    "source": "resmi",
+    "updated_at": "2026-12-12T17:27:59+07:00",
+    "is_free": true,
+    "price": {
+      "min": null,
+      "max": null,
+      "currency": "IDR"
+    },
+    "price_note": "Gratis"
+  },
+  {
+    "slug": "lala-market-februari-2027-jakarta-2027-02-24",
+    "title": "Lala Market Februari 2027",
+    "start_datetime": "2027-02-24T10:00:00+07:00",
+    "end_datetime": "2027-02-28T22:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Pusat",
+    "venue": {
+      "name": "Balai Kartini Expo Hall",
+      "address": "Jl. Gatot Subroto No.37, Kuningan, Jakarta Selatan"
+    },
+    "category": [
+      "belanja",
+      "festival",
+      "keluarga"
+    ],
+    "description": "Bazar Lala Market digelar 24 sampai 28 Februari 2027 di Balai Kartini Expo Hall, Jakarta. Ratusan tenant fashion, aksesori, dan kuliner lokal. Tanggal sudah diumumkan penyelenggara lewat akun @lalamarket.id; jam buka dan harga tiket menyusul.",
+    "organizer": "Lala Market",
+    "url": "https://www.instagram.com/lalamarket.id/",
+    "image": "",
+    "source": "resmi",
+    "updated_at": "2026-12-12T17:27:59+07:00",
+    "is_free": false,
+    "price": {
+      "min": null,
+      "max": null,
+      "currency": "IDR"
+    },
+    "price_note": "Cek harga"
+  },
+  {
+    "slug": "weddingmarket-fair-2027-jakarta-2027-01-15",
+    "title": "WeddingMarket Fair 2027",
+    "start_datetime": "2027-01-15T10:00:00+07:00",
+    "end_datetime": "2027-01-17T21:00:00+07:00",
+    "city": "Jakarta",
+    "area": "Jakarta Selatan",
+    "venue": {
+      "name": "Balai Kartini Exhibition & Convention Center",
+      "address": "Jl. Gatot Subroto No.37, Kuningan, Jakarta Selatan"
+    },
+    "category": [
+      "belanja",
+      "keluarga"
+    ],
+    "description": "Pameran pernikahan WeddingMarket Fair 2027 digelar 15 sampai 17 Januari 2027 di Balai Kartini, buka 10.00 sampai 21.00 WIB. Isinya vendor venue, katering, busana, fotografi, dan perencana pernikahan.",
+    "organizer": "WeddingMarket",
+    "url": "https://mytickets.id/event/weddingmarket-fair-2027",
+    "image": "",
+    "source": "resmi",
+    "updated_at": "2026-12-12T17:29:23+07:00",
+    "is_free": false,
+    "price": {
+      "min": null,
+      "max": null,
+      "currency": "IDR"
+    },
+    "price_note": "Cek harga"
   }
 ]
