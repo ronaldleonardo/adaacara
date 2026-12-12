@@ -103,6 +103,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Kategori yang berubah nama. /jakarta/musik/ masih diminta orang dan Google.
+  // Acara yang tadinya dobel: /e/djakarta-warehouse-project-... digabung ke DWP 2026.
+  if (path === "/e/djakarta-warehouse-project-2026-12-11/") {
+    res.writeHead(301, { Location: "/e/dwp-2026-jakarta-2026-12-11/" });
+    return res.end();
+  }
   const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/jakarta/belanja/": "/jakarta/" };
   if (ALIAS[path]) {
     res.writeHead(301, { Location: ALIAS[path] + url.search });

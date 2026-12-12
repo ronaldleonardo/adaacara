@@ -672,6 +672,14 @@ a:hover { text-decoration: underline; }
   transform: translateY(-1px);
   box-shadow: 0 9px 22px rgba(196, 92, 38, 0.3);
 }
+.cta-resmi {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-decoration: underline;
+}
 .cta-note {
   font-size: 0.82rem;
   color: var(--ink-soft);

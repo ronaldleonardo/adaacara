@@ -217,6 +217,13 @@ const cityHref = isJakartaCity(event.city)
 // Deskripsi dari sumber sering terpotong "..." di tengah kalimat. Tidak dibuka
 // penuh di sini (halaman jadi berat dan isinya duplikat), tapi diberi tautan ke
 // halaman aslinya supaya pembaca bisa lanjut baca di sana.
+const hostResmi = (() => {
+  try {
+    return new URL(event.url_resmi || '').hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+})();
 const sumberHost = (() => {
   try {
     return new URL(event.url || '').hostname.replace(/^www\./, '');
@@ -504,6 +511,11 @@ const eventJsonLd = {
               : `Cek tiket & harga di ${sumberHost}`} →
         </a>
         <span class="cta-note">Tiket diproses di kanal resmi penyelenggara. Kami nggak jual tiket.</span>
+        {event.url_resmi && hostResmi && (
+          <a class="cta-resmi" href={event.url_resmi} target="_blank" rel="noopener nofollow">
+            Situs resmi acara: {hostResmi} →
+          </a>
+        )}
       </div>
     )}
 

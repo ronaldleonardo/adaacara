@@ -81,6 +81,29 @@ const barisTanggal = (e: (typeof awal)[number]) => {
         );
       })}
     </ul>
+    <script is:inline>
+      // Shell ini dibangun saat build, jadi selalu bilang "Hasil 988 acara" dan
+      // menampilkan acara terdekat, apa pun kata kunci di URL. Dulu pengunjung
+      // yang mencari "christmas" sempat melihat 988 acara dan daftar yang tidak
+      // nyambung sebelum JavaScript selesai mengambil /data/events.json.
+      // Sekarang isi shell dikosongkan lebih dulu kalau ada ?q=.
+      (() => {
+        const q = new URLSearchParams(location.search).get('q');
+        if (!q) return;
+        const list = document.getElementById('hasil');
+        const count = document.getElementById('count');
+        const chip = document.querySelector('#hasilHead .chip');
+        if (list) {
+          list.innerHTML = '';
+          const li = document.createElement('li');
+          li.className = 'sr-loading';
+          li.textContent = 'Mencari acara yang cocok…';
+          list.appendChild(li);
+        }
+        if (count) count.textContent = 'Mencari acara yang cocok…';
+        if (chip) chip.textContent = '';
+      })();
+    </script>
     <button id="more" class="search-more" type="button" hidden>Muat lebih banyak</button>
     <noscript>
       <p class="search-sub">
@@ -341,6 +364,11 @@ const barisTanggal = (e: (typeof awal)[number]) => {
   .search-wrap { max-width: 760px; padding: 40px 20px 80px; }
   .search-h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0 0 8px; }
   .search-sub { color: var(--ink-soft); margin: 0 0 22px; }
+  .sr-loading {
+    padding: 18px 4px;
+    color: var(--ink-soft);
+    list-style: none;
+  }
   .search-input {
     width: 100%;
     padding: 16px 20px;

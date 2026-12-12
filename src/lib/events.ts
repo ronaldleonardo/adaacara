@@ -89,6 +89,8 @@ export interface EventItem {
   area: string; // "Jakarta Barat" (city tetap Jakarta)
   status: string; // scheduled | postponed | cancelled | sold_out | past
   is_free: boolean | null;
+  /** tautan situs resmi kalau acara ini juga terdaftar di sumber lain (lihat duplikat.json) */
+  url_resmi?: string;
   price_note: string;
   series_key?: string; // dari Atlas: satu pementasan = satu series, dipakai buat ngelompokin jadwal
   quality_score: number | null; // <60 = noindex, <40 = nggak dikirim backend
@@ -635,7 +637,33 @@ async function load(): Promise<EventItem[]> {
       console.log(`[events] ${tambahanBaru.length} acara tambahan dari sumber resmi`);
     }
 
-    const events = [...dariApi, ...tambahanBaru];
+
+    // Satu acara bisa masuk dua kali dari dua sumber: "DWP 2026" (Loket, ada harga)
+    // dan "Djakarta Warehouse Project" (situs resmi, tanpa harga). Di halaman hari
+    // ini keduanya tampil berdampingan, jadi pengunjung mengira ada dua acara.
+    // Pasangan yang sudah dicek manual ada di public/data/duplikat.json: entri
+    // kedua dibuang dari daftar, tautan resminya dipindah ke entri utama.
+    const duplikat = (() => {
+      try {
+        const isi = fs.readFileSync(process.cwd() + '/public/data/duplikat.json', 'utf8');
+        const arr = JSON.parse(isi);
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [] as any[];
+      }
+    })();
+    const resmiUntuk = new Map<string, string>();
+    const buang = new Set<string>();
+    for (const d of duplikat) {
+      if (!d?.slug || !d?.utama) continue;
+      buang.add(d.slug);
+      if (d.resmi) resmiUntuk.set(d.utama, d.resmi);
+    }
+    const events = (buang.size
+      ? [...dariApi, ...tambahanBaru]
+          .filter((e) => !buang.has(e.slug))
+          .map((e) => (resmiUntuk.has(e.slug) ? { ...e, url_resmi: resmiUntuk.get(e.slug) } : e))
+      : [...dariApi, ...tambahanBaru]) as EventItem[];
 
     // Sampul tipografi untuk acara tanpa poster (dibuat scripts/adaacara_img.mjs).
     let SAMPAUL: Record<string, string> = {};
