@@ -1,17 +1,67 @@
 {
-  "catatan": "Penyelenggara bazar yang acaranya sering cuma diumumkan lewat Instagram. Dipakai aa_bazaar_scan.py sebagai kueri tambahan. Tambah nama baru di sini kalau muncul di hasil scan.",
-  "brands": [
-    {"nama": "Semasa", "handle": "semasa_di", "situs": ""},
-    {"nama": "Brightspot", "handle": "brightspotmrkt", "situs": "https://www.brightspotmrkt.com/"},
-    {"nama": "Lala Market", "handle": "lalamarket.id", "situs": ""},
-    {"nama": "Inherera", "handle": "in.herera", "situs": ""},
-    {"nama": "USS Urban Sneaker Society", "handle": "u.s.s", "situs": ""}
-  ],
-  "kueri_tetap": [
-    "bazaar jakarta {bulan} {tahun}",
-    "bazaar jakarta akhir pekan {bulan}",
-    "pop up market jakarta {bulan} {tahun}",
-    "bazaar natal jakarta {tahun}",
-    "bazaar tahun baru jakarta {tahun}"
-  ]
+ "catatan": "Penyelenggara bazar yang acaranya sering cuma diumumkan lewat Instagram. Dipakai aa_bazaar_scan.py sebagai kueri tambahan. Tambah nama baru di sini kalau muncul di hasil scan.",
+ "brands": [
+  {
+   "nama": "Semasa",
+   "handle": "semasa_di",
+   "situs": ""
+  },
+  {
+   "nama": "Brightspot",
+   "handle": "brightspotmrkt",
+   "situs": "https://www.brightspotmrkt.com/"
+  },
+  {
+   "nama": "Lala Market",
+   "handle": "lalamarket.id",
+   "situs": ""
+  },
+  {
+   "nama": "Inherera",
+   "handle": "in.herera",
+   "situs": ""
+  },
+  {
+   "nama": "USS Urban Sneaker Society",
+   "handle": "u.s.s",
+   "situs": ""
+  },
+  {
+   "nama": "Bazaar Jakarta (PT Kreatif Jakarta Indotama)",
+   "handle": "bazaarjakarta.event",
+   "situs": "https://bazaarjakarta.id/"
+  },
+  {
+   "nama": "Disiju Bazaar (PT Disiju Perkasa Saitama)",
+   "handle": "bazaar_disijuofficial",
+   "situs": ""
+  },
+  {
+   "nama": "Warta Bazaar",
+   "handle": "wartabazaar",
+   "situs": ""
+  },
+  {
+   "nama": "Weekend Market JKT",
+   "handle": "weekendmarketjkt",
+   "situs": ""
+  },
+  {
+   "nama": "Pop Ups Market",
+   "handle": "popupsmarket.id",
+   "situs": ""
+  },
+  {
+   "nama": "Bazaar Jakarta Info",
+   "handle": "bazaarjakarta.info",
+   "situs": ""
+  }
+ ],
+ "kueri_tetap": [
+  "bazaar jakarta {bulan} {tahun}",
+  "bazaar jakarta akhir pekan {bulan}",
+  "pop up market jakarta {bulan} {tahun}",
+  "bazaar natal jakarta {tahun}",
+  "bazaar tahun baru jakarta {tahun}"
+ ]
 }
