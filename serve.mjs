@@ -147,19 +147,38 @@ const server = http.createServer(async (req, res) => {
   // Kategori per kota cuma dibangun untuk kota yang punya cukup acara, jadi URL
   // seperti /surabaya/komunitas/ (diminta Amazonbot 12 Des) balas 404. Kalau hub
   // kotanya ada, antar ke sana daripada jadi jalan buntu.
-  const KATEGORI_KOTA = new Set([
-    "konser", "festival", "pameran", "teater", "workshop",
-    "komunitas", "kuliner", "olahraga", "keluarga", "belanja",
-  ]);
-  const kotaKategori = path.match(/^\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/i);
-  if (kotaKategori && KATEGORI_KOTA.has(kotaKategori[2].toLowerCase())) {
+  // Slug kategori per kota. Dulu cuma daftar kecil kategori kanon yang diantar ke
+  // hub kota, sisanya 404 mentah. Kenyataannya orang datang dari Google ke
+  // /bali/religi/, /bali/kesehatan/, /bali/kreatif/ (9 kali pada 13 Des) dan
+  // semuanya jalan buntu karena halaman kategori hanya dibangun untuk Jakarta.
+  // Sekarang semua /<kota>/<slug>/ yang bukan halaman nyata diantar ke hub kota.
+  // Hub harus benar-benar ada, jadi /wp-admin/x/ tetap 404.
+  const BUKAN_KOTA = new Set(["e", "cari", "semua", "data", "kirim", "kota", "api"]);
+  const slugKota = path.match(/^\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/i);
+  if (slugKota && !BUKAN_KOTA.has(slugKota[1].toLowerCase())) {
     const berkas = await anyFile(join(ROOT, path.replace(/^\//, "").replace(/\/+$/, "")));
     if (!berkas) {
-      const hub = await anyFile(join(ROOT, kotaKategori[1].toLowerCase()));
+      const hub = await anyFile(join(ROOT, slugKota[1].toLowerCase()));
       if (hub) {
-        res.writeHead(301, { Location: `/${kotaKategori[1].toLowerCase()}/` + url.search });
+        res.writeHead(301, { Location: `/${slugKota[1].toLowerCase()}/` + url.search });
         return res.end();
       }
+    }
+  }
+
+  // /semua/21/ diminta Google dan pengunjung padahal halaman terakhir 20.
+  // Nomor halaman yang lewat dari halaman terakhir diantar ke halaman terakhir,
+  // bukan 404.
+  const halSemua = path.match(/^\/semua\/(\d+)\/?$/i);
+  if (halSemua) {
+    const berkas = await anyFile(join(ROOT, 'semua', halSemua[1]));
+    if (!berkas) {
+      let akhir = 1;
+      for (let n = 2; n < 200; n++) {
+        if (await anyFile(join(ROOT, 'semua', String(n)))) akhir = n; else break;
+      }
+      res.writeHead(301, { Location: (akhir > 1 ? `/semua/${akhir}/` : '/semua/') + url.search });
+      return res.end();
     }
   }
 
