@@ -126,7 +126,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(301, { Location: "/e/dwp-2026-jakarta-2026-12-11/" });
     return res.end();
   }
-  const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/jakarta/belanja/": "/jakarta/" };
+  // /jakarta/belanja/ dulu di-alias ke hub karena halamannya belum dibangun. Sekarang
+  // kategori Belanja punya 18 acara dan halamannya ada, jadi alias itu dibuang:
+  // pengunjung yang klik chip Belanja malah mendarat di hub Jakarta, bukan daftar bazar.
+  // /about diminta 25 kali oleh browser manusia (Firefox, Edge) dan selalu 404.
+  // Halaman penjelasannya ada di /tentang/.
+  const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/about": "/tentang/", "/about/": "/tentang/" };
   if (ALIAS[path]) {
     res.writeHead(301, { Location: ALIAS[path] + url.search });
     return res.end();

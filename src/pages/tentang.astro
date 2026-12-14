@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { fetchEvents, citiesOf } from '../lib/events';
+
+// Halaman ini dijawab /about (25 permintaan, semuanya browser manusia, bukan bot)
+// yang selama ini 404 mentah. Isinya penjelasan kurasi, bukan halaman korporat:
+// pengunjung yang mau merekomendasikan situs ini biasanya cek dulu siapa di belakangnya.
+const events = await fetchEvents();
+const jumlah = events.length;
+const kota = citiesOf(events, 1).length;
+---
+
+<BaseLayout
+  title="Tentang AdaAcara"
+  description="AdaAcara mengumpulkan acara dari banyak kota di Indonesia, lengkap dengan tanggal, jam, lokasi, harga, dan link tiket resmi. Ini cara kerjanya dan cara melaporkan data yang salah."
+  canonical="/tentang/"
+  breadcrumb={[
+    { name: 'Beranda', url: '/' },
+    { name: 'Tentang' },
+  ]}
+>
+  <div class="inner tentang">
+    <div class="page-head">
+      <div class="breadcrumb"><a href="/">Home</a> / Tentang</div>
+      <h1>Tentang AdaAcara</h1>
+      <p>
+        AdaAcara jawab satu pertanyaan: ada acara apa minggu ini?
+        Saat ini ada {jumlah} acara dari {kota} kota, semuanya dengan tanggal, jam, lokasi,
+        harga, dan link ke kanal resmi penyelenggara.
+      </p>
+    </div>
+
+    <section>
+      <h2>Kenapa situs ini ada</h2>
+      <p>
+        Cari kegiatan di Jakarta artinya buka lima sampai sepuluh akun promotor, lalu menebak
+        mana yang masih jalan. Setengahnya cuma poster tanpa tanggal yang jelas. Di sini
+        semuanya masuk satu daftar yang bisa disaring per kota, per tanggal, per kategori,
+        dan per harga.
+      </p>
+    </section>
+
+    <section>
+      <h2>Cara acara masuk</h2>
+      <p>
+        Data diambil dari halaman publik promotor dan kanal penjualan tiket. Setiap acara
+        harus punya tanggal, kota, dan link resmi. Kiriman dari pengunjung lewat halaman
+        kirim acara dibaca manual, bukan dipublikasikan otomatis. Kalau link resminya belum
+        ada, acaranya belum naik.
+      </p>
+    </section>
+
+    <section>
+      <h2>Yang kami tidak lakukan</h2>
+      <p>
+        Kami tidak menjual tiket. Tombol beli tiket selalu menuju kanal penyelenggara, jadi
+        harga dan ketersediaan yang berlaku adalah yang ada di sana. Kami juga tidak
+        memasang acara tanpa tanggal atau tanpa lokasi, karena daftar yang penuh tebakan
+        nggak menolong siapa pun.
+      </p>
+    </section>
+
+    <section>
+      <h2>Seberapa segar datanya</h2>
+      <p>
+        Halaman hari ini, besok, minggu ini, dan akhir pekan dibangun ulang setiap hari
+        mengikuti tanggal Jakarta. Harga dan jadwal masih bisa berubah di sisi penyelenggara,
+        jadi tetap buka link resminya sebelum berangkat.
+      </p>
+    </section>
+
+    <section>
+      <h2>Kalau ada yang salah</h2>
+      <p>
+        Tanggal keliru, harga beda, atau acara batal? Kirim lewat
+        <a href="/kirim/">halaman kirim acara</a> dengan link resminya, lalu tulis
+        koreksinya di kolom deskripsi. Kami cek satu per satu.
+      </p>
+    </section>
+
+    <p class="tentang-balik">
+      <a href="/jakarta/hari-ini/">Lihat acara hari ini di Jakarta</a>
+      <span>atau</span>
+      <a href="/kota/">pilih kota lain</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  .tentang { max-width: 720px; padding-bottom: 56px; }
+  .tentang section { margin-top: 28px; }
+  .tentang h2 { font-size: 1.15rem; margin-bottom: 8px; }
+  .tentang p { color: var(--ink-soft); line-height: 1.65; }
+  .tentang a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .tentang-balik {
+    margin-top: 34px; padding-top: 18px; border-top: 1px solid rgba(0, 0, 0, 0.08);
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .tentang-balik span { color: var(--ink-soft); }
+</style>
