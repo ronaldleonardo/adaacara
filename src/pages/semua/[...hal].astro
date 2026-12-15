@@ -49,7 +49,7 @@ const deskripsi = `Daftar ${semua.length} acara mendatang di Jakarta dan kota la
     </p>
 
     <div class="event-grid">
-      {potong.map((e) => <EventCard event={e} />)}
+      {potong.map((e) => <EventCard event={e} showCity />)}
     </div>
 
     <nav class="pager" aria-label="Halaman daftar acara">

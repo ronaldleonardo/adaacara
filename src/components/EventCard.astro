@@ -5,9 +5,11 @@ interface Props {
   event: any;
   /** bucket jam mulai ("pagi", "siang", "malam", atau gabungan) untuk filter WaktuFilter */
   waktu?: string;
+  /** tampilkan nama kota di kartu; dipakai halaman lintas kota (/semua/, /cari/<kunci>/, /jabodetabek/) */
+  showCity?: boolean;
 }
 
-const { event, waktu } = Astro.props;
+const { event, waktu, showCity } = Astro.props;
 const zona = zonaKota(event.city);
 const day = formatDayNum(event.start_datetime, zona.tz);
 const month = formatMonthShort(event.start_datetime, zona.tz);
@@ -72,7 +74,7 @@ const Kartu = past ? 'div' : 'a';
       </div>
       <h3 class="event-title">{event.title}</h3>
       <div class="event-meta">
-        <span class="venue">📍 {event.venue.name}</span>
+        <span class="venue">📍 {event.venue.name}{showCity && event.city ? ` · ${event.city}` : ''}</span>
         {multiDay
           ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)}</span>
           : jamTampil ? <span>⏰ {jamTampil} {zona.label}</span> : tanpaJam(event) ? <span class="jam-menyusul">🕗 jam menyusul</span> : null}

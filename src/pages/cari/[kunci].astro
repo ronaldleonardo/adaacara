@@ -106,7 +106,7 @@ const lain = KUERI_TAUTAN.filter((q) => q.slug !== kueri.slug);
           Jadwal Lengkap <span class="chip">{semua.length} acara</span>
         </h2>
         <div class="event-grid">
-          {tampil.map((e) => <EventCard event={e} />)}
+          {tampil.map((e) => <EventCard event={e} showCity />)}
         </div>
         {sisa > 0 && (
           <p class="cari-sisa">

@@ -1571,6 +1571,13 @@ export function priceInfo(event: EventItem): { kind: PriceKind; label: string; n
   if (min === 0 && max !== null && max > 0) {
     return { kind: 'free', label: `Gratis - ${idr(max)}`, note: 'Masuk gratis, sebagian acara berbayar' };
   }
+  // Harga di bawah Rp 1.000 itu bukan harga tiket, tapi salah baca parser sumber
+  // (Meetup "Fee Join = Rp. 80.000" pernah terbaca min/max 5). Tampilkan "Cek harga"
+  // dengan catatan asli penyelenggara daripada angka yang bikin pengunjung curiga.
+  const angkaAneh = (n: number | null) => n !== null && n > 0 && n < 1000;
+  if (angkaAneh(min) || angkaAneh(max)) {
+    return { kind: 'unknown', label: 'Cek harga', note: event.price_note || 'Harga diumumkan penyelenggara' };
+  }
   if (min !== null && (max === null || max === min)) {
     return { kind: 'paid', label: idr(min), note: `Harga ${idr(min)}` };
   }

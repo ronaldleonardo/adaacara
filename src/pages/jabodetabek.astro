@@ -33,7 +33,7 @@ const desc = `${sekitar.length} acara mendatang di sekitar Jakarta yang masih te
       <>
         <h2 class="section-title">Jadwal Lengkap <span class="chip">{sekitar.length} acara</span></h2>
         <div class="event-grid">
-          {sekitar.map((e) => <EventCard event={e} />)}
+          {sekitar.map((e) => <EventCard event={e} showCity />)}
         </div>
       </>
     )}
