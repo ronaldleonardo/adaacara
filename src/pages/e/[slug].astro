@@ -166,7 +166,7 @@ const keGcal = (d: string) =>
 const namaVenue = event.venue?.name || '';
 // Sebagian data cuma menulis kota di kolom venue ("Jakarta"). Itu nggak menambah
 // informasi apa pun, jadi jangan ditampilkan sebagai lokasi.
-const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
+const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown|lokasi belum diumumkan)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
 // event.venue itu objek; jangan pernah disisipkan mentah ke string (dulu jadi "[object Object]").
 const lokasiTeks = [namaVenue, event.venue?.address].filter(Boolean).join(', ');
 const gcalUrl = (() => {

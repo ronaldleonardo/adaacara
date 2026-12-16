@@ -251,12 +251,21 @@ function normalise(raw: any): EventItem | null {
     // muncul sebagai kartu pertama /jakarta/hari-ini/ padahal venue-nya di East Java.
     // Kota kosong berarti Atlas belum tahu lokasinya, bukan berarti Jakarta.
     city: cleanText(raw?.city),
-    venue: {
-      name: cleanText(raw?.venue?.name) || 'Lokasi belum diumumkan',
-      address: cleanText(raw?.venue?.address),
-      lat: typeof raw?.venue?.lat === 'number' ? raw.venue.lat : null,
-      lng: typeof raw?.venue?.lng === 'number' ? raw.venue.lng : null,
-    },
+    venue: (() => {
+      // Atlas kadang mengirim koordinat mentah ("-6.245481,106.797757") di kolom
+      // nama dan alamat venue. Pengunjung tidak bisa datang ke angka; tampilkan
+      // "Lokasi belum diumumkan" supaya kartu, share WhatsApp, dan JSON-LD jujur.
+      const polaKoordinat = /^-?[0-9]+([.][0-9]+)?[ ]*,[ ]*-?[0-9]+([.][0-9]+)?$/;
+      const namaMentah = cleanText(raw?.venue?.name);
+      const alamatMentah = cleanText(raw?.venue?.address);
+      const koordinat = polaKoordinat.test(namaMentah) || polaKoordinat.test(alamatMentah);
+      return {
+        name: koordinat || !namaMentah ? 'Lokasi belum diumumkan' : namaMentah,
+        address: polaKoordinat.test(alamatMentah) ? '' : alamatMentah,
+        lat: typeof raw?.venue?.lat === 'number' ? raw.venue.lat : null,
+        lng: typeof raw?.venue?.lng === 'number' ? raw.venue.lng : null,
+      };
+    })(),
     // Koreksi taksonomi: sumber sering menaruh pertunjukan panggung di
     // "konser". Musikal/drama yang jelas panggung dipindah ke "teater".
     category: (() => {

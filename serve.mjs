@@ -29,6 +29,22 @@ const SLUGS = (async () => {
   }
 })();
 
+// Slug kota yang punya hub, dipakai untuk mengarahkan URL acara lama yang
+// sudah tidak ada ke hub kotanya, bukan ke pencarian yang sering kosong.
+const KOTA = (async () => {
+  try {
+    const isi = JSON.parse(await readFile(join(ROOT, "data/events.json"), "utf8"));
+    const set = new Set();
+    for (const e of isi) {
+      const slug = String((e && e.c) || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (slug) set.add(slug);
+    }
+    return set;
+  } catch {
+    return new Set();
+  }
+})();
+
 // Atlas menyimpan 900+ URL acara yang slug-nya berubah (mis. dapat akhiran jam).
 // Peta ini ditulis ulang tiap build ke dist/data/redirects.json, jadi pengunjung
 // yang membuka URL lama langsung mendarat di halaman yang sama, bukan di
@@ -288,10 +304,21 @@ const server = http.createServer(async (req, res) => {
   // Acara yang sudah tidak ada: daripada 404, antar ke pencarian dengan kata kunci
   // dari slug-nya. Orang tetap dapat sesuatu, dan URL lama tidak jadi jalan buntu.
   if (!file && path.startsWith('/e/')) {
-    const kata = path.slice(3).replace(/\/+$/, '')
-      .replace(/-\d{4}-\d{2}-\d{2}$/, '')
-      .replace(/-/g, ' ')
-      .trim();
+    const slug = path.slice(3).replace(/\/+$/, '');
+    const tanpaTanggal = slug.replace(/-\d{4}-\d{2}-\d{2}$/, '');
+    const kotaSet = await KOTA;
+    const bagian = tanpaTanggal.split('-');
+    let kota = '';
+    for (let n = 1; n <= 3 && n <= bagian.length; n++) {
+      const calon = bagian.slice(-n).join('-');
+      if (kotaSet.has(calon)) { kota = calon; break; }
+    }
+    const kata = tanpaTanggal.replace(/-/g, ' ').trim();
+    if (kota) {
+      catat404(path, req.headers['user-agent']);
+      res.writeHead(302, { Location: `/${kota}/` });
+      return res.end();
+    }
     if (kata) {
       catat404(path, req.headers['user-agent']);
       res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}&lewat=1` });
