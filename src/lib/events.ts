@@ -128,6 +128,11 @@ function cleanBlock(value: unknown): string {
     // Em dash / en dash dilarang di situs ini, termasuk yang datang dari deskripsi
     // mentah backend. Diganti strip spasi, sama seperti cleanText.
     .replace(/\s*[\u2014\u2013]\s*/g, ' - ')
+    // Sisa markup ikut ter-scrape dari halaman sumber: 219 dari 958 acara Megatix
+    // membawa awalan literal "v-pre>" di deskripsinya, jadi kalimat pertama yang
+    // dibaca pengunjung (dan yang dikirim ke meta description + JSON-LD) berisi
+    // potongan tag itu. Buang di sumber supaya semua tampilan ikut bersih.
+    .replace(/(^|\n)\s*v-pre>\s*/gi, '$1')
     .split('\n')
     .map((b) => b.replace(/[ \t]+/g, ' ').trim())
     .join('\n')
