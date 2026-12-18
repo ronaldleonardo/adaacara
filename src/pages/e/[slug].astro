@@ -169,6 +169,24 @@ const namaVenue = event.venue?.name || '';
 const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown|lokasi belum diumumkan)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
 // event.venue itu objek; jangan pernah disisipkan mentah ke string (dulu jadi "[object Object]").
 const lokasiTeks = [namaVenue, event.venue?.address].filter(Boolean).join(', ');
+// Alamat yang isinya cuma mengulang nama venue ("Savaya Bali · Savaya Bali, Jl. ...")
+// dulu tampil dua kali di baris lokasi. Buang kalau semua kata alamat sudah ada di nama.
+const addrTampil = (() => {
+  const bersih = rapikanAlamat(event.venue?.address);
+  if (!bersih) return '';
+  const kata = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
+  const v = new Set(kata(namaVenue));
+  // Buang potongan alamat yang kata-katanya sudah disebut di nama venue
+  // ("Savaya Bali, Jl. Belimbing Sari" jadi "Jl. Belimbing Sari").
+  const sisa = bersih
+    .split(',')
+    .map((x) => x.trim())
+    .filter((seg) => {
+      const k = kata(seg);
+      return k.length > 0 && !k.every((w) => v.has(w));
+    });
+  return sisa.join(', ');
+})();
 const gcalUrl = (() => {
   const mulai = keGcal(event.start_datetime);
   const selesai = keGcal(
@@ -225,6 +243,14 @@ const sumberHost = (() => {
     return 'situs resmi';
   }
 })();
+// Label tombol tiket dipakai di dua tempat: tombol di dalam halaman dan bar
+// lengket di bawah layar HP. Teksnya harus sama supaya nggak ada dua janji beda.
+const labelTiket =
+  price.kind === 'free'
+    ? 'Info & pendaftaran resmi'
+    : price.kind === 'paid'
+      ? `Beli tiket · ${price.label}`
+      : `Cek tiket & harga di ${sumberHost}`;
 
 const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city || 'Indonesia';
 const kotaCrumbHref = isJakartaCity(event.city) ? '/jakarta/' : cityHref;
@@ -493,18 +519,14 @@ const eventJsonLd = {
     {venueBerguna && (
       <p class="loc-line">
         📍 <a href={mapsUrl} target="_blank" rel="noopener">{namaVenue}</a>
-        {event.venue?.address ? <span class="loc-addr"> · {rapikanAlamat(event.venue.address)}</span> : null}
+        {addrTampil ? <span class="loc-addr"> · {addrTampil}</span> : null}
       </p>
     )}
 
     {event.url && !past && !hilang && (
       <div class="ticket-cta">
         <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">
-          {price.kind === 'free'
-            ? 'Info & pendaftaran resmi'
-            : price.kind === 'paid'
-              ? `Beli tiket · ${price.label}`
-              : `Cek tiket & harga di ${sumberHost}`} →
+          {labelTiket} →
         </a>
         <span class="cta-note">Tiket diproses di kanal resmi penyelenggara. Kami nggak jual tiket.</span>
         {event.url_resmi && hostResmi && (
@@ -525,6 +547,12 @@ const eventJsonLd = {
           <a class="act-btn" href={gcalUrl} target="_blank" rel="noopener">🗓 Simpan ke kalender</a>
         )}
         <a class="act-btn" href={waUrl} target="_blank" rel="noopener">💬 Bagikan ke WhatsApp</a>
+      </div>
+    )}
+
+    {event.url && !past && !hilang && (
+      <div class="cta-lekat" id="ctaLekat">
+        <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">{labelTiket} →</a>
       </div>
     )}
 
@@ -1013,6 +1041,21 @@ const eventJsonLd = {
         localStorage.setItem(KUNCI, JSON.stringify(daftar));
       } catch {}
     };
+    // Bar tiket lengket di layar HP: baru muncul setelah tombol tiket di dalam
+    // halaman terlewat ke atas, jadi tidak menumpuk dua tombol di layar pertama.
+    const ctaLekat = document.getElementById('ctaLekat');
+    const ctaUtama = document.querySelector('.ticket-cta');
+    if (ctaLekat && ctaUtama && 'IntersectionObserver' in window) {
+      new IntersectionObserver(
+        (ent) => {
+          const e = ent[0];
+          const tampil = !e.isIntersecting && e.boundingClientRect.top < 0;
+          ctaLekat.classList.toggle('tampil', tampil);
+          document.body.classList.toggle('ada-cta-lekat', tampil);
+        },
+        { threshold: 0 },
+      ).observe(ctaUtama);
+    }
     const slugAcara = location.pathname.replace(/^\/e\//, '').replace(/\/+$/, '');
     const tombolSimpan = document.getElementById('simpanBtn') as HTMLButtonElement | null;
     const keTersimpan = document.getElementById('keTersimpan') as HTMLAnchorElement | null;

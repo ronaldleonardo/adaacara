@@ -1088,3 +1088,33 @@ a:hover { text-decoration: underline; }
 }
 
 /* build bersih: .dist-new dihapus sebelum build */
+
+/* Poster acara di layar HP dulu makan 460px, jadi tombol tiket dan info harga
+   terdorong ke 832px dan tidak kelihatan tanpa scroll. Di layar sempit poster
+   jadi banner 250px, sisanya masih bisa dibuka lewat lightbox. */
+@media (max-width: 640px) {
+  .event-image-btn { max-height: 250px; overflow: hidden; border-radius: var(--radius); margin-bottom: 14px; }
+  .event-image { height: 250px; max-height: 250px; object-fit: cover; margin-bottom: 0; }
+  .event-placeholder { height: 96px; }
+}
+
+/* Bar tiket lengket di layar HP. Muncul cuma setelah tombol tiket di dalam
+   halaman terlewat, jadi pengunjung yang membaca deskripsi panjang tetap bisa
+   membuka tiket dengan satu ketukan. Desktop tidak berubah. */
+.cta-lekat { display: none; }
+@media (max-width: 640px) {
+  .cta-lekat.tampil {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #eee;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+  .cta-lekat .btn-ticket { display: block; text-align: center; }
+  body.ada-cta-lekat { padding-bottom: 84px; }
+}
