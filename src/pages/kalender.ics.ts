@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { fetchEvents, pageEvents, priceInfo, rentangAcara, berlakuLabel, zonaKota } from '../lib/events';
+import { fetchEvents, pageEvents, priceInfo, rentangAcara, berlakuLabel, zonaKota, urlTiket } from '../lib/events';
 
 // Feed kalender yang bisa dilangganan sekali ke Google Calendar / Apple Calendar.
 // URL-nya stabil, isinya berubah tiap rebuild (per jam), jadi acara baru otomatis muncul
@@ -126,7 +126,7 @@ export const GET: APIRoute = async () => {
       // Tanggal akhir jendela berlaku diambil dari helper (selesai sudah dipadatkan 3 jam).
       berlakuLabel(rentang, zonaKota(e.city).tz),
       `Harga: ${price.label}`,
-      e.url ? `Info/tiket: ${e.url}` : '',
+      urlTiket(e) ? `Info/tiket: ${urlTiket(e)}` : '',
       `Sumber: https://${SITE}/e/${e.slug}/`,
     ]
       .filter(Boolean)

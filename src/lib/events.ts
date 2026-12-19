@@ -1902,3 +1902,19 @@ export function dateRangeLabel(startIso: string, endIso: string, tz: string = TZ
   if (a.year === b.year) return `${a.day} ${a.month} - ${b.day} ${b.month} ${b.year}`;
   return `${a.day} ${a.month} ${a.year} - ${b.day} ${b.month} ${b.year}`;
 }
+
+// Acara hasil siteimport sering datang dengan `url` yang menunjuk balik ke halaman
+// adaacara.id sendiri, bukan ke kanal tiket. Tombol "Cek tiket & harga di adaacara.id"
+// yang membuka halaman yang sama bikin pengunjung mentok tanpa jalan keluar, jadi
+// tautan seperti itu dianggap tidak ada. Dipakai di halaman acara dan feed kalender.
+export function urlTiket(e: { url?: string } | null | undefined): string {
+  const u = String(e?.url || '').trim();
+  if (!u) return '';
+  try {
+    const h = new URL(u).hostname.replace(/^www\./i, '').toLowerCase();
+    if (h === 'adaacara.id') return '';
+    return u;
+  } catch {
+    return '';
+  }
+}

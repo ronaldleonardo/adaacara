@@ -41,6 +41,7 @@ import {
   arsipHilang,
   isoTimestamp,
   rapikanAlamat,
+  urlTiket,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
 import { provinsiKota } from '../../lib/wilayah';
@@ -236,13 +237,17 @@ const hostResmi = (() => {
     return '';
   }
 })();
+const linkTiket = urlTiket(event);
 const sumberHost = (() => {
   try {
-    return new URL(event.url || '').hostname.replace(/^www\./, '');
+    return new URL(linkTiket || '').hostname.replace(/^www\./, '');
   } catch {
     return 'situs resmi';
   }
 })();
+// Sumber berita atau katalog promo bukan halaman tiket. Tombol "Cek tiket & harga
+// di metrotvnews.com" menjanjikan tiket lalu memberi artikel; labelnya jujur saja.
+const sumberBerita = /^(metrotvnews\.com|katalogpromosi\.com|instagram\.com)$/i.test(sumberHost);
 // Label tombol tiket dipakai di dua tempat: tombol di dalam halaman dan bar
 // lengket di bawah layar HP. Teksnya harus sama supaya nggak ada dua janji beda.
 const labelTiket =
@@ -250,7 +255,9 @@ const labelTiket =
     ? 'Info & pendaftaran resmi'
     : price.kind === 'paid'
       ? `Beli tiket · ${price.label}`
-      : `Cek tiket & harga di ${sumberHost}`;
+      : sumberBerita
+        ? `Baca info acara di ${sumberHost}`
+        : `Cek tiket & harga di ${sumberHost}`;
 
 const kotaCrumbLabel = isJakartaCity(event.city) ? 'Jakarta' : event.city || 'Indonesia';
 const kotaCrumbHref = isJakartaCity(event.city) ? '/jakarta/' : cityHref;
@@ -523,12 +530,26 @@ const eventJsonLd = {
       </p>
     )}
 
-    {event.url && !past && !hilang && (
+    {linkTiket && !past && !hilang && (
       <div class="ticket-cta">
-        <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">
+        <a class="btn-ticket" href={linkTiket} rel="nofollow noopener" target="_blank">
           {labelTiket} →
         </a>
         <span class="cta-note">Tiket diproses di kanal resmi penyelenggara. Kami nggak jual tiket.</span>
+        {event.url_resmi && hostResmi && (
+          <a class="cta-resmi" href={event.url_resmi} target="_blank" rel="noopener nofollow">
+            Situs resmi acara: {hostResmi} →
+          </a>
+        )}
+      </div>
+    )}
+
+    {!linkTiket && !past && !hilang && (
+      <div class="ticket-cta">
+        <span class="cta-note">
+          Sumber belum mencantumkan link tiket resmi untuk acara ini. Cek kanal resmi
+          {event.organizer ? ` ${event.organizer}` : ' penyelenggara'} sebelum datang.
+        </span>
         {event.url_resmi && hostResmi && (
           <a class="cta-resmi" href={event.url_resmi} target="_blank" rel="noopener nofollow">
             Situs resmi acara: {hostResmi} →
@@ -550,9 +571,9 @@ const eventJsonLd = {
       </div>
     )}
 
-    {event.url && !past && !hilang && (
+    {linkTiket && !past && !hilang && (
       <div class="cta-lekat" id="ctaLekat">
-        <a class="btn-ticket" href={event.url} rel="nofollow noopener" target="_blank">{labelTiket} →</a>
+        <a class="btn-ticket" href={linkTiket} rel="nofollow noopener" target="_blank">{labelTiket} →</a>
       </div>
     )}
 
@@ -572,13 +593,13 @@ const eventJsonLd = {
               Sumber data acara ini belum menyertakan deskripsi. Yang tercatat dari sumber publik:
               <strong>{event.title}</strong> berlangsung {kapan} di {event.venue.name}, {cityHref ? <a href={cityHref}>{event.city}</a> : event.city}.
               Status harga: {price.label.toLowerCase()}.
-              {event.url ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
+              {linkTiket ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
             </p>
           )}
         {/(\.\.\.|…)\s*$/.test(event.description || '') && (
           <p class="desc-lanjut">
-            {event.url ? (
-              <a href={event.url} target="_blank" rel="noopener nofollow">
+            {linkTiket ? (
+              <a href={linkTiket} target="_blank" rel="noopener nofollow">
                 Selengkapnya di {sumberHost}
               </a>
             ) : (

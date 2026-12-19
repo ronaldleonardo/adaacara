@@ -45,6 +45,31 @@ const KOTA = (async () => {
   }
 })();
 
+// Acara berulang (kelas harian, ibadah mingguan, klub malam) dapat tanggal baru
+// tiap pekan, jadi URL lamanya ...-2026-12-13 masih diminta Google setelah sesinya
+// lewat. Peta ini mengelompokkan slug live berdasarkan inti tanpa tanggal, urut
+// tanggal terdekat, supaya URL lama bisa diantar ke sesi berikutnya yang masih ada,
+// bukan berhenti di hub kota.
+const INTI = (async () => {
+  try {
+    const isi = JSON.parse(await readFile(join(ROOT, "data/events.json"), "utf8"));
+    const peta = new Map();
+    for (const e of isi) {
+      const s = String((e && e.s) || "");
+      const m = s.match(/^(.*)-(\d{4}-\d{2}-\d{2})(?:-\d{3,4})?$/);
+      if (!m) continue;
+      if (!peta.has(m[1])) peta.set(m[1], []);
+      peta.get(m[1]).push({ slug: s, tgl: m[2] });
+    }
+    for (const arr of peta.values()) {
+      arr.sort((a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0));
+    }
+    return peta;
+  } catch {
+    return new Map();
+  }
+})();
+
 // Atlas menyimpan 900+ URL acara yang slug-nya berubah (mis. dapat akhiran jam).
 // Peta ini ditulis ulang tiap build ke dist/data/redirects.json, jadi pengunjung
 // yang membuka URL lama langsung mendarat di halaman yang sama, bukan di
@@ -298,6 +323,25 @@ const server = http.createServer(async (req, res) => {
     if (calon.size === 1) {
       res.writeHead(301, { Location: "/e/" + [...calon][0] + "/" });
       return res.end();
+    }
+  }
+
+  // URL acara berulang yang tanggalnya sudah bergeser: antar ke sesi berikutnya
+  // dari acara yang sama kalau masih ada di katalog. Orang yang datang dari Google
+  // dengan judul acara yang benar mendarat di acara itu, bukan di daftar kota.
+  if (!file && path.startsWith("/e/")) {
+    const intiSlug = path.slice(3).replace(/\/+$/, "");
+    const m = intiSlug.match(/^(.*)-\d{4}-\d{2}-\d{2}(?:-\d{3,4})?$/);
+    if (m) {
+      const peta = await INTI;
+      const daftar = peta.get(m[1]) || [];
+      const hariIni = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+      const berikut = daftar.find((x) => x.tgl >= hariIni);
+      if (berikut) {
+        catat404(path, req.headers["user-agent"]);
+        res.writeHead(301, { Location: `/e/${berikut.slug}/` });
+        return res.end();
+      }
     }
   }
 
