@@ -409,7 +409,7 @@ function kunciAcara(e: EventItem): string {
 // P69: acara uji coba dari sumber (judul "TESTING", "CONTOH", "Dummy", "Demo Ekskul")
 // sempat tampil di beranda dan dapat halaman sendiri. Buat pengunjung itu kelihatan
 // seperti situs belum jadi, jadi disaring sebelum satu halaman pun dibangun.
-const POLA_UJI = /\b(testing|dummy|contoh|coba)\b|demo ekskul/i;
+const POLA_UJI = /\b(testing|dummy|contoh|coba)\b|demo ekskul|\brender test\b|\btest render\b|\bqa test\b/i;
 export function acaraUjiCoba(e: EventItem): boolean {
   return POLA_UJI.test(e.title || '');
 }

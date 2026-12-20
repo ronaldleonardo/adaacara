@@ -128,6 +128,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
           ? `${acaraHariIni.length} acara hari ini${malamIni > 0 ? `, ${malamIni} mulai malam` : ''}${gratisHariIni > 0 ? `, ${gratisHariIni} gratis` : ''}`
           : 'Belum ada yang terjadwal hari ini'} &middot; jadwal lengkap &rarr;</span>
       </a>
+      <p class="hero-cal">Nggak mau bolak-balik cek? <a href="/kalender.ics">Langganan kalender</a>, acara baru otomatis masuk Google atau Apple Calendar.</p>
       {/* P80: filter bulan & kategori dulu ada di sini, di atas kartu. Di layar HP
           390 px itu berarti pengunjung melihat 5 baris filter sebelum satu acara pun
           kelihatan (kartu pertama baru di 687 px). Sekarang filter pindah ke bawah
@@ -297,6 +298,15 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
   .hero-today strong {
     font-size: 0.98rem;
     color: var(--accent, #e8501a);
+  }
+  .hero-cal {
+    margin: -10px auto 20px;
+    font-size: 0.84rem;
+    color: var(--ink-soft, #6a5c50);
+  }
+  .hero-cal a {
+    color: var(--accent, #e8501a);
+    font-weight: 600;
   }
   .hero-today span {
     font-size: 0.84rem;
