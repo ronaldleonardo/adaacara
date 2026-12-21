@@ -161,6 +161,40 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
 
+  // Kota dua kata masih diminta dengan spasi ter-encode (/tangerang%20selatan/komunitas/,
+  // /bandar%20lampung/, 3 kali pada 20-21 Des). Slug kanon pakai tanda hubung, jadi
+  // segmen pertama disamakan dulu; aturan hub di bawah yang mengantar sisanya.
+  const segSpace = path.split('/');
+  if (segSpace.length > 2 && /%20|%2520/i.test(segSpace[1])) {
+    let slug = segSpace[1];
+    try { slug = decodeURIComponent(slug); } catch {}
+    slug = slug.trim().toLowerCase().replace(/\s+/g, '-');
+    segSpace[1] = slug;
+    res.writeHead(301, { Location: segSpace.join('/') + url.search });
+    return res.end();
+  }
+
+  // URL lama berawalan /event/<slug> (4 kali pada 20-21 Des) sebenarnya /e/<slug>/.
+  if (path.startsWith('/event/')) {
+    const slug = path.slice('/event/'.length).replace(/\/+$/, '');
+    if (slug && !slug.includes('/')) {
+      const ada = await anyFile(join(ROOT, 'e', slug));
+      if (ada) {
+        res.writeHead(301, { Location: `/e/${slug}/` + url.search });
+        return res.end();
+      }
+    }
+  }
+
+  // /kota/bali/ dan /kota/bali/desember-2026/ diminta orang, padahal hub kota
+  // tinggal di /bali/. Antar ke hub kotanya, atau ke daftar kota kalau tidak ada.
+  const kotaPrefiks = path.match(/^\/kota\/([a-z0-9-]+)\//i);
+  if (kotaPrefiks) {
+    const hubKota = await anyFile(join(ROOT, kotaPrefiks[1].toLowerCase()));
+    res.writeHead(301, { Location: (hubKota ? `/${kotaPrefiks[1].toLowerCase()}/` : '/kota/') + url.search });
+    return res.end();
+  }
+
   // Kategori yang berubah nama. /jakarta/musik/ masih diminta orang dan Google.
   // Acara yang tadinya dobel: /e/djakarta-warehouse-project-... digabung ke DWP 2026.
   if (path === "/e/djakarta-warehouse-project-2026-12-11/") {
@@ -172,7 +206,7 @@ const server = http.createServer(async (req, res) => {
   // pengunjung yang klik chip Belanja malah mendarat di hub Jakarta, bukan daftar bazar.
   // /about diminta 25 kali oleh browser manusia (Firefox, Edge) dan selalu 404.
   // Halaman penjelasannya ada di /tentang/.
-  const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/about": "/tentang/", "/about/": "/tentang/" };
+  const ALIAS = { "/jakarta/musik/": "/jakarta/konser/", "/jakarta/music/": "/jakarta/konser/", "/jakarta/semua/": "/jakarta/", "/about": "/tentang/", "/about/": "/tentang/", "/calendar.ics": "/kalender.ics" };
   if (ALIAS[path]) {
     res.writeHead(301, { Location: ALIAS[path] + url.search });
     return res.end();
@@ -234,8 +268,14 @@ const server = http.createServer(async (req, res) => {
   if (bulanLalu) {
     const sekarang = new Date();
     const kunci = `${sekarang.getFullYear()}-${String(sekarang.getMonth() + 1).padStart(2, '0')}`;
-    if (`${bulanLalu[2]}-${bulanLalu[3]}` < kunci) {
-      res.writeHead(301, { Location: `/${bulanLalu[1]}/` });
+    const kotaBulan = bulanLalu[1].toLowerCase();
+    const hubBulan = await anyFile(join(ROOT, kotaBulan));
+    if (`${bulanLalu[2]}-${bulanLalu[3]}` < kunci || !hubBulan) {
+      // /bogor/2026-12/ diminta 9 kali pada 21 Des padahal Bogor tidak punya hub.
+      // Kota Jabodetabek tanpa hub diantar ke hub Jabodetabek, kota lain ke /kota/.
+      const JABODETABEK = new Set(["bogor", "depok", "bekasi", "tangerang", "tangerang-selatan"]);
+      const tujuanBulan = hubBulan ? `/${kotaBulan}/` : (JABODETABEK.has(kotaBulan) ? "/jabodetabek/" : "/kota/");
+      res.writeHead(301, { Location: tujuanBulan + url.search });
       return res.end();
     }
   }

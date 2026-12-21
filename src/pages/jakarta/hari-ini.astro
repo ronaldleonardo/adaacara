@@ -1,9 +1,10 @@
 ---
 import DateHub from '../../components/DateHub.astro';
-import { fetchEvents, isPast, jakartaShows, tanpaJam } from '../../lib/events';
+import { fetchEvents, isPast, jakartaShows, tanpaJam, isJakartaCity, slugifyCity } from '../../lib/events';
 import { dayRange, eventsInRange, fmtLong, fmtShort, sudahBerjalan } from '../../lib/dates';
 
-const events = jakartaShows(await fetchEvents());
+const semuaAcara = await fetchEvents();
+const events = jakartaShows(semuaAcara);
 const { start, end } = dayRange(0);
 const hari = eventsInRange(events, start, end).filter((e) => !isPast(e));
 const tanggal = fmtLong(start);
@@ -14,6 +15,21 @@ const tanggal = fmtLong(start);
 // Acara yang sudah jalan sebelum hari ini tidak punya jam mulai hari ini, jadi tidak
 // masuk chip mana pun; jumlahnya disebut di intro dan di catatan bawah chip.
 const berjalan = hari.filter((e) => sudahBerjalan(e, start)).length;
+// Hari Senin di Jakarta cuma 13 acara, sementara hari yang sama di kota lain
+// (Bali 72) ramai. Baris ini memberi jalan ke hub kota itu tanpa pindah halaman
+// dulu, supaya pengunjung tidak menyimpulkan situsnya kosong.
+const kotaLain = (() => {
+  const peta = new Map<string, { nama: string; slug: string; jumlah: number }>();
+  for (const e of eventsInRange(semuaAcara, start, end)) {
+    if (isPast(e) || isJakartaCity(e.city)) continue;
+    const slug = slugifyCity(e.city);
+    if (!slug) continue;
+    const ada = peta.get(slug);
+    if (ada) ada.jumlah += 1;
+    else peta.set(slug, { nama: e.city, slug, jumlah: 1 });
+  }
+  return [...peta.values()].filter((k) => k.jumlah >= 2).sort((a, b) => b.jumlah - a.jumlah).slice(0, 5);
+})();
 
 // Urutan: acara yang MULAI hari ini dulu, acara yang sudah berjalan sejak hari
 // sebelumnya di bawahnya. Sebelum ini pass/tiket berjendela panjang (start 7 Des atau
@@ -86,4 +102,5 @@ const modified = new Date(Math.max(start, ...capData));
   waktuFilter
   mulaiHari={start}
   kosong="Nggak ada acara terjadwal hari ini. Cek besok atau akhir pekan."
+  kotaLain={kotaLain}
 />

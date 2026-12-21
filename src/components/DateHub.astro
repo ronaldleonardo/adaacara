@@ -24,9 +24,11 @@ interface Props {
   waktuFilter?: boolean;
   /** tengah malam hari ini waktu Jakarta untuk hitung bucket jam */
   mulaiHari?: number;
+  /** kota lain yang juga punya acara di tanggal yang sama (hari ini) */
+  kotaLain?: { nama: string; slug: string; jumlah: number }[];
 }
 
-const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong, waktuFilter = false, mulaiHari } = Astro.props;
+const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong, waktuFilter = false, mulaiHari, kotaLain } = Astro.props;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -62,6 +64,14 @@ const thin = events.length < minItems;
       <h1>{h1}</h1>
       <p>{intro}</p>
       {diperbarui && <p class="update-note">Diperbarui {diperbarui}</p>}
+      {kotaLain && kotaLain.length > 0 && (
+        <p style="margin:10px 0 0;font-size:.86rem;color:#6a5c50">
+          Di kota lain hari ini:{' '}
+          {kotaLain.map((k, i) => (
+            <span>{i > 0 ? ', ' : ''}<a href={`/${k.slug}/`} style="color:#b8400f;font-weight:600">{k.nama} ({k.jumlah})</a></span>
+          ))}
+        </p>
+      )}
     </div>
 
     {events.length > 0 ? (
