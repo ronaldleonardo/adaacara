@@ -717,8 +717,10 @@ a:hover { text-decoration: underline; }
   .price-filter .pf-btn { flex: 0 0 auto; white-space: nowrap; }
   /* Di HP, 7 baris filter + kotak kalender bikin acara pertama nggak kelihatan
      sama sekali. Rapatkan hero supaya kartu pertama masuk layar. */
-  .hero { padding: 16px 0 14px; }
-  .hero .sub { margin-bottom: 10px; }
+  .hero { padding: 12px 0 10px; }
+  .hero h1 { font-size: 1.7rem; line-height: 1.12; }
+  .hero .sub { font-size: 0.95rem; line-height: 1.35; margin-bottom: 6px; }
+  .kota-bar { margin-top: 10px; }
   .section-title { margin: 20px 0 10px; }
   .section-sub { margin: -4px 0 10px; }
   .btn-ticket { width: 100%; text-align: center; padding: 15px 20px; }

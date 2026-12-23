@@ -24,8 +24,34 @@ const paid = events.filter((e) => !isFree(e) && (e.price?.min ?? null) !== null)
 <script>
   const bar = document.querySelector('.price-filter');
   if (bar) {
-    const cards = Array.from(document.querySelectorAll('.event-card[data-kind]'));
+    // Filter cuma boleh menyentuh daftar yang memang berada satu blok dengannya.
+    // Di /jakarta/ bar ada di dalam section "Jadwal Lengkap", jadi kartunya
+    // section itu. Di beranda bar tidak punya section: kartu yang diambil cuma
+    // yang muncul SESUDAH bar. Tanpa batas ini klik "Gratis" di /jakarta/
+    // menyembunyikan blok "Hari Ini" di atasnya dan angkanya ikut menghitung
+    // kartu blok itu (132 padahal daftarnya 126).
+    const section = bar.closest('section');
+    const semuaKartu = Array.from(document.querySelectorAll('.event-card[data-kind]'));
+    const cards = (section
+      ? Array.from(section.querySelectorAll('.event-card[data-kind]'))
+      : semuaKartu.filter((c) => bar.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) as HTMLElement[];
     const note = bar.querySelector('.pf-note');
+    // Satu judul bagian cuma menghitung kartunya sendiri, bukan semua kartu
+    // yang kebetulan satu parent (beranda menaruh semua blok di .inner).
+    const grup = new Map<Element | null, HTMLElement[]>();
+    {
+      const jalan = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+      let judul: Element | null = null;
+      while (jalan.nextNode()) {
+        const el = jalan.currentNode as Element;
+        if (el.tagName === 'H2' && el.classList.contains('section-title')) judul = el;
+        else if (el.classList.contains('event-card') && cards.includes(el as HTMLElement)) {
+          const arr = grup.get(judul) || [];
+          arr.push(el as HTMLElement);
+          grup.set(judul, arr);
+        }
+      }
+    }
     const apply = (kind: string) => {
       let shown = 0;
       for (const c of cards) {
@@ -35,24 +61,17 @@ const paid = events.filter((e) => !isFree(e) && (e.price?.min ?? null) !== null)
       }
       if (note) note.hidden = shown > 0;
 
-      // Angka di judul bagian ikut menyesuaikan. Tanpa ini filter aktif
-      // tapi judulnya masih bilang "17 acara", jadi kelihatan rusak.
-      document.querySelectorAll('h2.section-title').forEach((h) => {
-        const bagian = h.parentElement;
-        if (!bagian) return;
-        const kartu = bagian.querySelectorAll('.event-card');
-        if (!kartu.length) return;
-        const tampil = Array.from(kartu).filter((c) => !(c as HTMLElement).hidden).length;
+      // Angka di judul bagian ikut menyesuaikan, dihitung dari kartu blok itu.
+      grup.forEach((arr, h) => {
+        if (!h) return;
         const chip = h.querySelector('.chip');
-        if (chip) chip.textContent = `${tampil} acara`;
+        if (chip) chip.textContent = `${arr.filter((c) => !c.hidden).length} acara`;
       });
       bar.querySelectorAll('.pf-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.kind === kind);
       });
     };
-    // Angka di tombol dihitung ulang dari kartu yang benar-benar tampil.
-    // Sebelumnya angka datang dari daftar lain, jadi bisa bilang "Gratis 8"
-    // padahal kartunya cuma 3. Pengunjung yang lihat itu merasa filternya rusak.
+    // Angka di tombol dihitung ulang dari kartu yang benar-benar bisa difilter.
     const hitung = () => {
       const jumlah = (k: string) => (k === 'all' ? cards.length : cards.filter((c) => c.dataset.kind === k).length);
       bar.querySelectorAll('.pf-btn').forEach((b) => {
