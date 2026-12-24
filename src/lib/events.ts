@@ -969,12 +969,70 @@ export function teksCari(event: EventItem): string {
   );
 }
 
+// Alias pencarian: pengunjung mengetik kata Indonesia sehari-hari ("natal", "musik",
+// "bazar", "anak"), katalognya sering berbahasa Inggris ("Christmas", "Konser",
+// "Market", "Kids"). Sebelum ini "natal" cuma menemukan 4 dari 67 acara Natal dan
+// "musik" 2 dari 206 konser. Tiap kata di kueri jadi satu grup: cocok kalau salah
+// satu alternatifnya ada. Frasa (pakai spasi) dicek lebih dulu sebelum dipecah.
+export const ALIAS_CARI: Record<string, string[]> = {
+  natal: ['christmas', 'xmas', 'noel'],
+  christmas: ['natal', 'xmas', 'noel'],
+  xmas: ['natal', 'christmas'],
+  noel: ['natal', 'christmas'],
+  'tahun baru': ['new year', 'nye'],
+  'new year': ['tahun baru', 'nye'],
+  musik: ['konser', 'music'],
+  konser: ['musik', 'music'],
+  music: ['musik', 'konser'],
+  bazar: ['bazaar', 'pasar', 'market'],
+  bazaar: ['bazar', 'pasar', 'market'],
+  pasar: ['bazar', 'bazaar', 'market'],
+  market: ['pasar', 'bazar', 'bazaar'],
+  anak: ['kids', 'kid', 'children', 'keluarga'],
+  kids: ['anak', 'children', 'keluarga'],
+  keluarga: ['anak', 'kids', 'family'],
+  pameran: ['exhibition', 'expo'],
+  expo: ['pameran', 'exhibition'],
+  malam: ['night'],
+  night: ['malam'],
+  pesta: ['party'],
+  party: ['pesta'],
+  tari: ['dance'],
+  dance: ['tari'],
+  film: ['movie', 'cinema'],
+};
+
+// Pecah kueri jadi grup alternatif. Kueri kosong balikin daftar kosong (artinya
+// tampilkan semua), sama seperti perilaku cariAcara sebelumnya.
+export function grupCari(kata: string): string[][] {
+  let sisa = ' ' + normalCari(kata).replace(/\s+/g, ' ').trim() + ' ';
+  const grup: string[][] = [];
+  const frasa = Object.keys(ALIAS_CARI)
+    .filter((k) => k.includes(' '))
+    .sort((a, b) => b.length - a.length);
+  for (const k of frasa) {
+    if (sisa.includes(' ' + k + ' ')) {
+      grup.push([k, ...ALIAS_CARI[k]]);
+      sisa = sisa.split(' ' + k + ' ').join(' ');
+    }
+  }
+  for (const tok of sisa.trim().split(/\s+/).filter(Boolean)) {
+    grup.push([tok, ...(ALIAS_CARI[tok] || [])]);
+  }
+  return grup;
+}
+
+// Kueri ini pakai alias? Dipakai halaman /cari/ untuk menulis "mirip" bukan "cocok".
+export function pakaiAlias(kata: string): boolean {
+  return grupCari(kata).some((g) => g.length > 1);
+}
+
 export function cariAcara(events: EventItem[], kata: string): EventItem[] {
-  const bagian = normalCari(kata).split(/\s+/).filter(Boolean);
-  if (!bagian.length) return events;
+  const grup = grupCari(kata);
+  if (!grup.length) return events;
   return events.filter((e) => {
     const isi = teksCari(e);
-    return bagian.every((b) => isi.includes(b));
+    return grup.every((g) => g.some((t) => isi.includes(t)));
   });
 }
 
@@ -1018,6 +1076,9 @@ export const KUERI_POPULER: KueriCari[] = [
   { slug: 'keluarga', kata: 'keluarga', judul: 'Keluarga' },
   { slug: 'religi', kata: 'religi', judul: 'Religi' },
   { slug: 'pameran', kata: 'pameran', judul: 'Pameran' },
+  // Musim Natal: pengunjung mengetik "natal" (79 acara lewat alias christmas/xmas/noel),
+  // jadi halaman statis ini punya isi nyata, bukan cuma satu-dua judul berbahasa Indonesia.
+  { slug: 'natal', kata: 'natal', judul: 'Natal' },
   { slug: 'tari', kata: 'tari', judul: 'Tari', noindex: true },
   { slug: 'expo', kata: 'expo', judul: 'Expo', noindex: true },
 ];

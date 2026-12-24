@@ -155,6 +155,55 @@ const barisTanggal = (e: (typeof awal)[number]) => {
   // bukan cuma acara yang menulis kata gratis di judulnya. Sama dengan teksCari()
   // di src/lib/events.ts (dipakai halaman statis /cari/<kueri>/).
   const teksCari = (e: any) => normal(`${e.t} ${e.v} ${e.c} ${e.k} ${e.p}`);
+  // Alias kata Indonesia sehari-hari ke istilah yang dipakai katalog. Harus sama
+  // persis dengan ALIAS_CARI di src/lib/events.ts (dipakai halaman statis
+  // /cari/<kueri>/) supaya angka di judul dan baris hasil tidak berbeda.
+  const ALIAS: Record<string, string[]> = {
+    natal: ['christmas', 'xmas', 'noel'],
+    christmas: ['natal', 'xmas', 'noel'],
+    xmas: ['natal', 'christmas'],
+    noel: ['natal', 'christmas'],
+    'tahun baru': ['new year', 'nye'],
+    'new year': ['tahun baru', 'nye'],
+    musik: ['konser', 'music'],
+    konser: ['musik', 'music'],
+    music: ['musik', 'konser'],
+    bazar: ['bazaar', 'pasar', 'market'],
+    bazaar: ['bazar', 'pasar', 'market'],
+    pasar: ['bazar', 'bazaar', 'market'],
+    market: ['pasar', 'bazar', 'bazaar'],
+    anak: ['kids', 'kid', 'children', 'keluarga'],
+    kids: ['anak', 'children', 'keluarga'],
+    keluarga: ['anak', 'kids', 'family'],
+    pameran: ['exhibition', 'expo'],
+    expo: ['pameran', 'exhibition'],
+    malam: ['night'],
+    night: ['malam'],
+    pesta: ['party'],
+    party: ['pesta'],
+    tari: ['dance'],
+    dance: ['tari'],
+    film: ['movie', 'cinema'],
+  };
+  // Satu kata kueri jadi satu grup alternatif: cocok kalau salah satu alternatifnya
+  // ada di teks acara. Frasa (pakai spasi) dicek dulu sebelum kueri dipecah.
+  function grupCari(kata: string): string[][] {
+    let sisa = ' ' + normal(kata).replace(/\s+/g, ' ').trim() + ' ';
+    const grup: string[][] = [];
+    Object.keys(ALIAS)
+      .filter((k) => k.includes(' '))
+      .sort((a, b) => b.length - a.length)
+      .forEach((k) => {
+        if (sisa.includes(' ' + k + ' ')) {
+          grup.push([k, ...ALIAS[k]]);
+          sisa = sisa.split(' ' + k + ' ').join(' ');
+        }
+      });
+    sisa.trim().split(/\s+/).filter(Boolean).forEach((tok) => {
+      grup.push([tok, ...(ALIAS[tok] || [])]);
+    });
+    return grup;
+  }
   let indeks: string[] = [];
   let kataAktif = '';
   let batas = PER_HALAMAN;
@@ -293,11 +342,12 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       render(hasil, '', true);
       return;
     }
-    const bagian = q.split(/\s+/).filter(Boolean);
-    const cocok = (kata: string[]) =>
+    const bagian = grupCari(mentah);
+    const pakaiAlias = bagian.some((g) => g.length > 1);
+    const cocok = (grup: string[][]) =>
       semua.filter((e, i) => {
         const isi = indeks[i] ?? teksCari(e);
-        return kata.every((b) => isi.includes(b));
+        return grup.every((g) => g.some((t) => isi.includes(t)));
       });
     hasil = cocok(bagian);
     // Slug acara lama yang diarahkan server ke sini sering cuma beda kata terakhir
@@ -312,7 +362,9 @@ const barisTanggal = (e: (typeof awal)[number]) => {
         return;
       }
     }
-    render(hasil, mentah, true);
+    // Kueri yang kena alias ("natal" -> christmas) ditulis "mirip", bukan "cocok":
+    // hasilnya memang bukan cuma yang judulnya memuat kata yang diketik.
+    render(hasil, mentah, true, pakaiAlias);
   }
 
   more?.addEventListener('click', () => {
