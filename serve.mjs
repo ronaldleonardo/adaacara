@@ -45,6 +45,39 @@ const KOTA = (async () => {
   }
 })();
 
+// Acara yang sama bisa muncul dengan slug berbeda pada tanggal yang sama: kota di
+// slug dikoreksi (jakarta jadi bekasi), nama venue masuk slug (jiexpo), atau
+// urutan kata berubah. Peta per tanggal ini dipakai untuk mencocokkan kata inti
+// tanpa nama kota, angka, dan kata umum. Hanya dipakai kalau kandidatnya tunggal.
+const KANDIDAT = (async () => {
+  try {
+    const isi = JSON.parse(await readFile(join(ROOT, "data/events.json"), "utf8"));
+    const kataKota = new Set();
+    for (const e of isi) {
+      const k = String((e && e.c) || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      for (const t of k.split("-")) if (t) kataKota.add(t);
+    }
+    const abaikan = new Set(["the", "and", "at", "in", "of", "a", "an", "by", "with", "ft", "x", "s", "di", "untuk", "dan", "yang"]);
+    const peta = new Map();
+    for (const e of isi) {
+      const s = String((e && e.s) || "");
+      const m = s.match(/^(.*)-(\d{4})-(\d{2})-(\d{2})(?:-(\d{3,4}))?$/);
+      if (!m) continue;
+      const tgl = `${m[2]}-${m[3]}-${m[4]}`;
+      if (!peta.has(tgl)) peta.set(tgl, []);
+      const set = new Set();
+      for (const t of m[1].split("-")) {
+        if (!t || abaikan.has(t) || kataKota.has(t) || /^[0-9]+$/.test(t)) continue;
+        set.add(t);
+      }
+      peta.get(tgl).push({ slug: s, set, jam: m[5] || null });
+    }
+    return peta;
+  } catch {
+    return new Map();
+  }
+})();
+
 // Acara berulang (kelas harian, ibadah mingguan, klub malam) dapat tanggal baru
 // tiap pekan, jadi URL lamanya ...-2026-12-13 masih diminta Google setelah sesinya
 // lewat. Peta ini mengelompokkan slug live berdasarkan inti tanpa tanggal, urut
@@ -381,6 +414,53 @@ const server = http.createServer(async (req, res) => {
         catat404(path, req.headers["user-agent"]);
         res.writeHead(301, { Location: `/e/${berikut.slug}/` });
         return res.end();
+      }
+    }
+  }
+
+  // Slug acara lama yang tanggalnya sama tapi ejaan kota/venue di slug berubah.
+  // Contoh: ...-jakarta-2026-12-25 yang halamannya kini ...-jiexpo-2026-12-25.
+  // Hanya dipakai kalau kata intinya mirip dan kandidatnya tunggal.
+  if (!file && path.startsWith("/e/")) {
+    const slug = path.slice(3).replace(/\/+$/, "");
+    const m = slug.match(/^(.*)-(\d{4})-(\d{2})-(\d{2})(?:-(\d{3,4}))?$/);
+    if (m) {
+      const tgl = `${m[2]}-${m[3]}-${m[4]}`;
+      const jam = m[5] || null;
+      const peta = await KANDIDAT;
+      const daftar = peta.get(tgl) || [];
+      const abaikan = new Set(["the", "and", "at", "in", "of", "a", "an", "by", "with", "ft", "x", "s", "di", "untuk", "dan", "yang"]);
+      const kataAcara = new Set();
+      for (const t of m[1].split("-")) {
+        if (!t || abaikan.has(t) || /^[0-9]+$/.test(t)) continue;
+        kataAcara.add(t);
+      }
+      if (kataAcara.size >= 2 && daftar.length) {
+        const calon = [];
+        for (const c of daftar) {
+          let iris = 0;
+          for (const t of kataAcara) if (c.set.has(t)) iris++;
+          if (iris < 2) continue;
+          const skor = iris / (kataAcara.size + c.set.size - iris);
+          if (skor >= 0.6) calon.push({ slug: c.slug, jam: c.jam, skor });
+        }
+        if (calon.length) {
+          calon.sort((a, b) => b.skor - a.skor);
+          let pilih = calon.filter((c) => c.skor === calon[0].skor);
+          if (pilih.length > 1 && jam) {
+            const samaJam = pilih.filter((c) => c.jam === jam);
+            if (samaJam.length) pilih = samaJam;
+          }
+          if (pilih.length > 1) {
+            const tanpaJam = pilih.filter((c) => !c.jam);
+            if (tanpaJam.length) pilih = tanpaJam;
+          }
+          if (pilih.length === 1) {
+            catat404(path, req.headers["user-agent"]);
+            res.writeHead(301, { Location: `/e/${pilih[0].slug}/` });
+            return res.end();
+          }
+        }
       }
     }
   }
