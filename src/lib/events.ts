@@ -991,8 +991,8 @@ export const ALIAS_CARI: Record<string, string[]> = {
   anak: ['kids', 'kid', 'children', 'keluarga'],
   kids: ['anak', 'children', 'keluarga'],
   keluarga: ['anak', 'kids', 'family'],
-  pameran: ['exhibition', 'expo'],
-  expo: ['pameran', 'exhibition'],
+  pameran: ['exhibition', 'expo', 'jiexpo'],
+  expo: ['pameran', 'exhibition', 'jiexpo'],
   malam: ['night'],
   night: ['malam'],
   pesta: ['party'],
@@ -1000,6 +1000,8 @@ export const ALIAS_CARI: Record<string, string[]> = {
   tari: ['dance'],
   dance: ['tari'],
   film: ['movie', 'cinema'],
+  lari: ['run', 'jogging', 'marathon'],
+  run: ['lari', 'jogging'],
 };
 
 // Pecah kueri jadi grup alternatif. Kueri kosong balikin daftar kosong (artinya
@@ -1027,12 +1029,24 @@ export function pakaiAlias(kata: string): boolean {
   return grupCari(kata).some((g) => g.length > 1);
 }
 
+export function cocokKata(isi: string, t: string): boolean {
+  // Token pendek (4 huruf ke bawah) wajib mulai kata: lari tidak kena Scholarify,
+  // tari tidak kena Ashtari. Token panjang tetap substring (WeddingMarket).
+  // Kueri expo/pameran tetap menemukan venue JiExpo lewat alias jiexpo.
+  if (t.length >= 5) return isi.includes(t);
+  let i = isi.indexOf(t);
+  while (i !== -1) {
+    if (i === 0 || !/[a-z0-9]/.test(isi[i - 1])) return true;
+    i = isi.indexOf(t, i + 1);
+  }
+  return false;
+}
 export function cariAcara(events: EventItem[], kata: string): EventItem[] {
   const grup = grupCari(kata);
   if (!grup.length) return events;
   return events.filter((e) => {
     const isi = teksCari(e);
-    return grup.every((g) => g.some((t) => isi.includes(t)));
+    return grup.every((g) => g.some((t) => cocokKata(isi, t)));
   });
 }
 

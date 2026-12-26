@@ -175,8 +175,8 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     anak: ['kids', 'kid', 'children', 'keluarga'],
     kids: ['anak', 'children', 'keluarga'],
     keluarga: ['anak', 'kids', 'family'],
-    pameran: ['exhibition', 'expo'],
-    expo: ['pameran', 'exhibition'],
+    pameran: ['exhibition', 'expo', 'jiexpo'],
+    expo: ['pameran', 'exhibition', 'jiexpo'],
     malam: ['night'],
     night: ['malam'],
     pesta: ['party'],
@@ -184,6 +184,8 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     tari: ['dance'],
     dance: ['tari'],
     film: ['movie', 'cinema'],
+    lari: ['run', 'jogging', 'marathon'],
+    run: ['lari', 'jogging'],
   };
   // Satu kata kueri jadi satu grup alternatif: cocok kalau salah satu alternatifnya
   // ada di teks acara. Frasa (pakai spasi) dicek dulu sebelum kueri dipecah.
@@ -203,6 +205,15 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       grup.push([tok, ...(ALIAS[tok] || [])]);
     });
     return grup;
+  }
+  function cocokKata(isi: string, t: string): boolean {
+    if (t.length >= 5) return isi.includes(t);
+    let i = isi.indexOf(t);
+    while (i !== -1) {
+      if (i === 0 || !/[a-z0-9]/.test(isi[i - 1])) return true;
+      i = isi.indexOf(t, i + 1);
+    }
+    return false;
   }
   let indeks: string[] = [];
   let kataAktif = '';
@@ -347,7 +358,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     const cocok = (grup: string[][]) =>
       semua.filter((e, i) => {
         const isi = indeks[i] ?? teksCari(e);
-        return grup.every((g) => g.some((t) => isi.includes(t)));
+        return grup.every((g) => g.some((t) => cocokKata(isi, t)));
       });
     hasil = cocok(bagian);
     // Slug acara lama yang diarahkan server ke sini sering cuma beda kata terakhir

@@ -64,14 +64,6 @@ const thin = events.length < minItems;
       <h1>{h1}</h1>
       <p>{intro}</p>
       {diperbarui && <p class="update-note">Diperbarui {diperbarui}</p>}
-      {kotaLain && kotaLain.length > 0 && (
-        <p style="margin:10px 0 0;font-size:.86rem;color:#6a5c50">
-          Di kota lain hari ini:{' '}
-          {kotaLain.map((k, i) => (
-            <span>{i > 0 ? ', ' : ''}<a href={`/${k.slug}/`} style="color:#b8400f;font-weight:600">{k.nama} ({k.jumlah})</a></span>
-          ))}
-        </p>
-      )}
     </div>
 
     {events.length > 0 ? (
@@ -97,6 +89,16 @@ const thin = events.length < minItems;
         <p>{kosong}</p>
       </div>
     )}
+
+
+      {kotaLain && kotaLain.length > 0 && (
+        <p style="margin:26px 0 0;font-size:.86rem;color:#6a5c50">
+          Di kota lain hari ini:{' '}
+          {kotaLain.map((k, i) => (
+            <span>{i > 0 ? ', ' : ''}<a href={`/${k.slug}/`} style="color:#b8400f;font-weight:600">{k.nama} ({k.jumlah})</a></span>
+          ))}
+        </p>
+      )}
 
     <div style="margin-top:34px;padding-top:20px;border-top:1px solid #eee;font-size:.92rem;color:#5a5a5a">
       <p style="margin:0 0 10px">Lihat juga:
