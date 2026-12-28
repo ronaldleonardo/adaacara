@@ -393,7 +393,7 @@
  {
   "slug": "nut-jkt",
   "title": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's",
-  "start_datetime": "2026-12-26T15:00:00+07:00",
+  "start_datetime": "2026-12-28T14:00:00+07:00",
   "end_datetime": "2026-12-28T21:00:00+08:00",
   "city": "Jakarta",
   "area": "Cikini, Menteng",
@@ -404,56 +404,34 @@
   "category": [
    "teater"
   ],
-  "description": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's digelar di TIM Teater Besar, Cikini, Menteng pada 26 December 2026. Tiket resmi dijual lewat Megatix.",
+  "description": "The Nutcracker: Jakarta's Fastest Sell-Out Ballet, Back for New Year's digelar di TIM Teater Besar, Cikini, Menteng pada 28 December 2026. Tiket resmi dijual lewat Megatix.",
   "organizer": "Megatix",
   "url": "https://megatix.co.id/events/nut-jkt",
-  "image": "https://media.megatix.com.au/e/71834/abnyWu5uxNsg0yXilvE0c1OxVuvb03LD6xuzTOPd.jpg",
+  "image": "https://media.megatix.com.au/e/71834/nDd6JqVK7Ai9o79ZQQqFHmvx5BDxQfaFD4qeULsm.jpg",
   "is_free": false,
   "price_note": "Rp576.470",
   "source": "megatix"
  },
  {
-  "slug": "so-i-built-this-thing-vol-v",
-  "title": "So I Built This Thing_ Vol V",
-  "start_datetime": "2026-12-26T18:30:00+07:00",
-  "end_datetime": "2026-12-26T21:30:00+08:00",
+  "slug": "videostarr-new-years-extravaganza-2027",
+  "title": "VIdeostarr New Year's Extravaganza 2027",
+  "start_datetime": "2026-12-31T21:00:00+07:00",
+  "end_datetime": "2027-01-01T02:00:00+08:00",
   "city": "Jakarta",
-  "area": "South Jakarta",
+  "area": "Kramat Pela, Kebayoran Baru",
   "venue": {
-   "name": "97KoboLab",
-   "address": "Row9 Building, 1st Floor, Jl. Bulungan No.9, RT.4/RW.6, Kramat Pela, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12130, South Jakarta"
+   "name": "Krapela",
+   "address": "Jl. Bulungan No.9, RT.4/RW.6, Kramat Pela, Kebayoran Baru"
   },
   "category": [
    "komunitas"
   ],
-  "description": "So I Built This Thing_ Vol V digelar di 97KoboLab, South Jakarta pada 26 December 2026. Tiket resmi dijual lewat Megatix.",
+  "description": "VIdeostarr New Year's Extravaganza 2027 digelar di Krapela, Kramat Pela, Kebayoran Baru pada 31 December 2026. Tiket resmi dijual lewat Megatix.",
   "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/so-i-built-this-thing-vol-v",
-  "image": "https://media.megatix.com.au/e/80898/4NijbXIOGhvJRVrDDWJyVJIXWln3yNSOPxm1jAnV.jpg",
+  "url": "https://megatix.co.id/events/videostarr-new-years-extravaganza-2027",
+  "image": "https://media.megatix.com.au/e/80980/Gta3GT8ELS21uJsn8TLVkD81qV9XsnqX9vu5Hqj3.jpg",
   "is_free": false,
-  "price_note": "Rp45.000",
-  "source": "megatix"
- },
- {
-  "slug": "man-must-dance-new-babylon",
-  "title": "MAN MUST DANCE: NEW BABYLON",
-  "start_datetime": "2026-12-26T21:00:00+07:00",
-  "end_datetime": "2026-12-27T03:00:00+08:00",
-  "city": "Jakarta",
-  "area": "Kebayoran Baru",
-  "venue": {
-   "name": "Space 9 @ Row 9",
-   "address": "Jl. Bulungan No.9, RT.4/RW.6, Kramat Pela, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12130, Kebayoran Baru"
-  },
-  "category": [
-   "komunitas"
-  ],
-  "description": "MAN MUST DANCE: NEW BABYLON digelar di Space 9 @ Row 9, Kebayoran Baru pada 26 December 2026. Tiket resmi dijual lewat Megatix.",
-  "organizer": "Megatix",
-  "url": "https://megatix.co.id/events/man-must-dance-new-babylon",
-  "image": "https://media.megatix.com.au/e/80346/BlrXPXFAP68F1qWhN9Xt2EEs2ligBmc0jgr1Bewk.jpg",
-  "is_free": false,
-  "price_note": "Rp100.000",
+  "price_note": "Rp200.000",
   "source": "megatix"
  },
  {
@@ -476,6 +454,28 @@
   "image": "https://media.megatix.com.au/e/69415/sEY5jBr8Gj3QHXo55CWEBk0wntPuI9tzBLW0rFY5.jpg",
   "is_free": false,
   "price_note": "Rp200.000",
+  "source": "megatix"
+ },
+ {
+  "slug": "algorapture-live-computer-music-and-visual-art-made-in-live-code-or-custom-software",
+  "title": "ALGORAPTURE | LIVE COMPUTER MUSIC AND VISUAL ART MADE IN LIVE CODE OR CUSTOM SOFTWARE",
+  "start_datetime": "2027-01-09T19:00:00+07:00",
+  "end_datetime": "2027-01-09T21:30:00+08:00",
+  "city": "Jakarta",
+  "area": "South Jakarta",
+  "venue": {
+   "name": "97KoboLab",
+   "address": "Row9 Building, 1st Floor, Jl. Bulungan No.9, RT.4/RW.6, Kramat Pela, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12130, South Jakarta"
+  },
+  "category": [
+   "konser"
+  ],
+  "description": "ALGORAPTURE | LIVE COMPUTER MUSIC AND VISUAL ART MADE IN LIVE CODE OR CUSTOM SOFTWARE digelar di 97KoboLab, South Jakarta pada 09 January 2027. Tiket resmi dijual lewat Megatix.",
+  "organizer": "Megatix",
+  "url": "https://megatix.co.id/events/algorapture-live-computer-music-and-visual-art-made-in-live-code-or-custom-software",
+  "image": "https://media.megatix.com.au/e/80918/9BlEpVr4A7pDdMjqo7sgsFVPtSA9HhpGjcfNcugg.jpg",
+  "is_free": false,
+  "price_note": "Rp45.000",
   "source": "megatix"
  },
  {
@@ -522,28 +522,6 @@
   "updated_at": "2026-12-21T04:45:00+07:00",
   "is_free": false,
   "price_note": "Cek harga"
- },
- {
-  "slug": "sienna-spiro-2027-01-12",
-  "title": "Sienna Spiro",
-  "start_datetime": "2027-01-12T17:00:00+07:00",
-  "end_datetime": "2027-01-12T17:00:00+07:00",
-  "city": "Jakarta",
-  "area": "Jakarta",
-  "venue": {
-   "name": "Bengkel Space",
-   "address": "Bengkel Space"
-  },
-  "category": [
-   "komunitas"
-  ],
-  "description": "Sienna Spiro di Bengkel Space pada 12 January 2027. Tiket lewat kanal resmi penyelenggara.",
-  "organizer": "",
-  "url": "https://www.officialsiennaspiro.com/",
-  "image": "https://www.officialsiennaspiro.com/wp-content/uploads/sites/2808/2026/02/share-card-compressed-scaled.jpg",
-  "is_free": false,
-  "price_note": "Cek harga",
-  "source": "google"
  },
  {
   "slug": "si-doel-the-musical",
@@ -1044,6 +1022,28 @@
   "updated_at": "2026-11-20T15:40:00+07:00"
  },
  {
+  "slug": "franchise-license-expo-indonesia-flei-2027-04-08",
+  "title": "Franchise & License Expo Indonesia - FLEI",
+  "start_datetime": "2027-04-08T19:00:00+07:00",
+  "end_datetime": "2027-04-08T19:00:00+07:00",
+  "city": "Jakarta",
+  "area": "Jakarta",
+  "venue": {
+   "name": "Jakarta International Expo",
+   "address": "Jakarta International Expo"
+  },
+  "category": [
+   "pameran"
+  ],
+  "description": "Franchise & License Expo Indonesia - FLEI di Jakarta International Expo pada 08 April 2027. Tiket lewat kanal resmi penyelenggara.",
+  "organizer": "",
+  "url": "https://www.waralabaku.com/",
+  "image": "https://serpapi.com/searches/6b31d13814718bce3a669554/images/GxBezFtP6SCMlAjGd1NSJ92RVgCu3DX9vaH-_nZNQWI.jpg",
+  "is_free": false,
+  "price_note": "Cek harga",
+  "source": "google"
+ },
+ {
   "slug": "m2m-two-tour-jakarta-2027-04-10",
   "title": "M2M TWO. Tour 2027 Jakarta",
   "start_datetime": "2027-04-10T19:00:00+07:00",
@@ -1111,6 +1111,28 @@
   "image": "https://media.megatix.com.au/e/79728/i1Oyvl8f7qRErrS5i5DarCeIwWpNC9una9h2KCgA.jpg",
   "is_free": false,
   "price_note": "Rp650.000",
+  "source": "megatix"
+ },
+ {
+  "slug": "alasanpulang-jakarta",
+  "title": "(JAKARTA) ALASAN PULANG - Standup Comedy Special by Dzawin Nur",
+  "start_datetime": "2027-06-19T19:00:00+07:00",
+  "end_datetime": "2027-06-19T22:00:00+08:00",
+  "city": "Jakarta",
+  "area": "Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat",
+  "venue": {
+   "name": "Auditorium BRIN - Jakarta",
+   "address": "BRIN Auditorium, Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat"
+  },
+  "category": [
+   "komunitas"
+  ],
+  "description": "(JAKARTA) ALASAN PULANG - Standup Comedy Special by Dzawin Nur digelar di Auditorium BRIN - Jakarta, Gedung BPPT 2 Lantai 3, Jalan M.H. Thamrin No. 8, RT.10/RW.10, Kb. Sirih, Kec. Menteng, Kota Jakarta Pusat pada 19 June 2027. Tiket resmi dijual lewat Megatix.",
+  "organizer": "Megatix",
+  "url": "https://megatix.co.id/events/alasanpulang-jakarta",
+  "image": "https://media.megatix.com.au/e/70110/cmVMspycg0nC7CSnDMtS70ApLcR1iIVswLDCakmx.jpg",
+  "is_free": false,
+  "price_note": "Rp335.000",
   "source": "megatix"
  },
  {
