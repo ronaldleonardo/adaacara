@@ -40,14 +40,16 @@ const mulaiHariIni = (e: { start_datetime: string }) => {
   return t >= start && t < end;
 };
 const hariUrut = [...hari].sort((a, b) => {
-  const da = mulaiHariIni(a);
-  const db = mulaiHariIni(b);
-  if (da !== db) return da ? -1 : 1;
   // Acara tanpa jam ("jam menyusul") jangan memimpin halaman "hari ini": pengunjung
   // yang mencari kegiatan malam tidak bisa memakai acara yang jamnya belum ada.
+  // Cek ini dulu sebelum "mulai hari ini", karena acara tanpa jam yang tanggal
+  // mulainya hari ini (mis. dinner 28 Des tanpa jam) dulu lolos ke slot pertama.
   const ta = tanpaJam(a) ? 1 : 0;
   const tb = tanpaJam(b) ? 1 : 0;
   if (ta !== tb) return ta - tb;
+  const da = mulaiHariIni(a);
+  const db = mulaiHariIni(b);
+  if (da !== db) return da ? -1 : 1;
   if (da) return new Date(a.start_datetime).getTime() - new Date(b.start_datetime).getTime();
   return new Date(a.end_datetime || a.start_datetime).getTime() - new Date(b.end_datetime || b.start_datetime).getTime();
 });

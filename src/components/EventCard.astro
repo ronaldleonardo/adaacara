@@ -1,5 +1,5 @@
 ---
-import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota, rentangAcara, formatDateShort, sedangBerlangsung, tanpaJam } from '../lib/events';
+import { formatDayNum, formatMonthShort, formatDayName, formatTime, priceInfo, isPast, dateRangeLabel, categoryLabel, categoryEmoji, zonaKota, rentangAcara, formatDateShort, sedangBerlangsung, tanpaJam, rapikanVenue } from '../lib/events';
 
 interface Props {
   event: any;
@@ -74,7 +74,7 @@ const Kartu = past ? 'div' : 'a';
       </div>
       <h3 class="event-title">{event.title}</h3>
       <div class="event-meta">
-        <span class="venue">📍 {event.venue.name}{showCity && event.city ? ` · ${event.city}` : ''}</span>
+        <span class="venue">📍 {rapikanVenue(event.venue.name)}{showCity && event.city ? ` · ${event.city}` : ''}</span>
         {multiDay
           ? <span>🗓️ {dateRangeLabel(event.start_datetime, event.end_datetime, zona.tz)}</span>
           : jamTampil ? <span>⏰ {jamTampil} {zona.label}</span> : tanpaJam(event) ? <span class="jam-menyusul">🕗 jam menyusul</span> : null}

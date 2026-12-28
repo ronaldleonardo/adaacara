@@ -41,6 +41,7 @@ import {
   arsipHilang,
   isoTimestamp,
   rapikanAlamat,
+  rapikanVenue,
   urlTiket,
 } from '../../lib/events';
 import { blokProsa } from '../../lib/prose';
@@ -165,15 +166,18 @@ const past = isPast(event);
 const keGcal = (d: string) =>
   new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const namaVenue = event.venue?.name || '';
+// Untuk tampilan, bagikan, kalender, dan peta: buang kalimat instruksi panjang
+// ("... harap konfirmasi ke +62...") supaya lokasi tetap terbaca sebagai tempat.
+const namaVenueTampil = rapikanVenue(namaVenue) || namaVenue;
 // Sebagian data cuma menulis kota di kolom venue ("Jakarta"). Itu nggak menambah
 // informasi apa pun, jadi jangan ditampilkan sebagai lokasi.
 const venueBerguna = !!namaVenue && !/^(jakarta|dki jakarta|indonesia|online|tba|unknown|lokasi belum diumumkan)$/i.test(namaVenue.trim()) && !/^online\b/i.test(namaVenue.trim());
 // event.venue itu objek; jangan pernah disisipkan mentah ke string (dulu jadi "[object Object]").
-const lokasiTeks = [namaVenue, event.venue?.address].filter(Boolean).join(', ');
+const lokasiTeks = [namaVenueTampil, event.venue?.address].filter(Boolean).join(', ');
 // Alamat yang isinya cuma mengulang nama venue ("Savaya Bali · Savaya Bali, Jl. ...")
 // dulu tampil dua kali di baris lokasi. Buang kalau semua kata alamat sudah ada di nama.
 const addrTampil = (() => {
-  const bersih = rapikanAlamat(event.venue?.address);
+  const bersih = rapikanVenue(rapikanAlamat(event.venue?.address));
   if (!bersih) return '';
   const kata = (v: string) => v.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
   const v = new Set(kata(namaVenue));
@@ -198,7 +202,7 @@ const gcalUrl = (() => {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${teks}&dates=${mulai}/${selesai}&location=${lokasi}&ctz=${zona.tz}`;
 })();
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-  [namaVenue, event.venue?.address, event.city].filter(Boolean).join(' '),
+  [namaVenueTampil, event.venue?.address, event.city].filter(Boolean).join(' '),
 )}`;
 // Teks share ikut menyebut jam setempat. Acara Bali yang disebar ke WhatsApp tanpa jam
 // bikin penerima menebak; label zona (WIB/WITA/WIT) ditempel supaya tidak salah baca.
@@ -207,10 +211,10 @@ const jamShare = multiDay ? '' : formatTime(event.start_datetime, zona.tz);
 const jamSide = noJam ? '' : formatTime(event.start_datetime, zona.tz);
 // P65: pass yang sudah berjalan dibagikan dengan masa berlakunya, bukan tanggal mulai yang lewat.
 const shareText = berjalanTerus
-  ? `${event.title} - tiket berlaku sampai ${selesaiRingkas}${venueBerguna ? ` di ${namaVenue}` : ''}. https://adaacara.id/e/${event.slug}/`
+  ? `${event.title} - tiket berlaku sampai ${selesaiRingkas}${venueBerguna ? ` di ${namaVenueTampil}` : ''}. https://adaacara.id/e/${event.slug}/`
   : `${event.title} - ${formatFullDate(event.start_datetime, zona.tz)}${
       jamShare ? `, ${jamShare} ${zona.label}` : ''
-    }${venueBerguna ? ` di ${namaVenue}` : ''}.${berlakuTeks ? ` ${berlakuTeks}.` : ''} ${`https://adaacara.id/e/${event.slug}/`}`;
+    }${venueBerguna ? ` di ${namaVenueTampil}` : ''}.${berlakuTeks ? ` ${berlakuTeks}.` : ''} ${`https://adaacara.id/e/${event.slug}/`}`;
 const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
 // Tautkan nama kota ke hub-nya, tapi cuma kalau hub-nya benar-benar dibangun.
@@ -406,7 +410,7 @@ const eventJsonLd = {
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   location: {
     '@type': 'Place',
-    name: event.venue.name,
+    name: namaVenueTampil,
     address: {
       '@type': 'PostalAddress',
       streetAddress: event.venue.address,
@@ -525,7 +529,7 @@ const eventJsonLd = {
 
     {venueBerguna && (
       <p class="loc-line">
-        📍 <a href={mapsUrl} target="_blank" rel="noopener">{namaVenue}</a>
+        📍 <a href={mapsUrl} target="_blank" rel="noopener">{namaVenueTampil}</a>
         {addrTampil ? <span class="loc-addr"> · {addrTampil}</span> : null}
       </p>
     )}
@@ -591,7 +595,7 @@ const eventJsonLd = {
           : (
             <p class="thin-note">
               Sumber data acara ini belum menyertakan deskripsi. Yang tercatat dari sumber publik:
-              <strong>{event.title}</strong> berlangsung {kapan} di {event.venue.name}, {cityHref ? <a href={cityHref}>{event.city}</a> : event.city}.
+              <strong>{event.title}</strong> berlangsung {kapan} di {namaVenueTampil}, {cityHref ? <a href={cityHref}>{event.city}</a> : event.city}.
               Status harga: {price.label.toLowerCase()}.
               {linkTiket ? ' Detail resminya ada di kanal penyelenggara yang kami tautkan di bawah.' : ' Cek kanal resmi penyelenggara sebelum datang.'}
             </p>
@@ -618,7 +622,7 @@ const eventJsonLd = {
         <div class="row">
           <span class="ic">📍</span>
           <div>
-            <strong>{event.venue.name}</strong>
+            <strong>{namaVenueTampil}</strong>
             <span>{[event.area, rapikanAlamat(event.venue.address) || event.city].filter(Boolean).join(', ')}</span>
           </div>
         </div>

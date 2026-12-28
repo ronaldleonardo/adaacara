@@ -166,6 +166,24 @@ function cleanText(value: unknown): string {
     .trim();
 }
 
+// Nama venue dari sumber kadang bukan nama tempat, tapi pesan panjang untuk
+// pengunjung ("Lokasi di suatu cafe di Tomang, namun ... konfirmasi ke +62...").
+// Di kartu dan halaman detail kalimat itu terbaca seperti iklan spam dan mendorong
+// jam serta harga keluar layar, jadi bagian instruksi dipotong untuk tampilan.
+export function rapikanVenue(nama: string): string {
+  const bersih = cleanText(nama || '').replace(/\s+/g, ' ').trim();
+  if (!bersih) return '';
+  const pola = /(\+?\d[\d\s\-().*]{6,}|\b(?:harap|hubungi|whatsapp|konfirmasi|cp|contact|rsvp)\b)/i;
+  if (bersih.length <= 60 && !pola.test(bersih)) return bersih;
+  let potong = bersih;
+  const kena = potong.search(pola);
+  if (kena > 0) potong = potong.slice(0, kena);
+  potong = potong.replace(/[,\s]*(?:namun|tapi|tetapi)\b.*$/i, '');
+  potong = potong.replace(/[\s,;:\-|/]+$/, '').trim();
+  if (!potong) potong = bersih.slice(0, 48).replace(/\s+\S*$/, '').trim() + '...';
+  return potong || bersih;
+}
+
 function toIso(value: unknown): string {
   const s = typeof value === 'string' ? value.trim() : '';
   if (!s) return '';

@@ -88,12 +88,14 @@ const kat = (e: any) => (Array.isArray(e.category) ? e.category[0] : e.category 
 // selalu di atas, acara yang sudah berjalan sejak kemarin turun ke bawah, dan
 // yang jamnya belum ada ("jam menyusul") ditaruh paling belakang.
 const hariIniUrut = [...acaraHariIni].sort((a, b) => {
-  const da = mulaiHariIni(a);
-  const db = mulaiHariIni(b);
-  if (da !== db) return da ? -1 : 1;
+  // Tanpa jam dulu: acara tanpa jam yang mulai hari ini tidak boleh menggeser
+  // acara berjam yang bisa langsung didatangi malam ini.
   const ta = tanpaJam(a) ? 1 : 0;
   const tb = tanpaJam(b) ? 1 : 0;
   if (ta !== tb) return ta - tb;
+  const da = mulaiHariIni(a);
+  const db = mulaiHariIni(b);
+  if (da !== db) return da ? -1 : 1;
   const ba = BOBOT[kat(a)] ?? 5;
   const bb = BOBOT[kat(b)] ?? 5;
   if (ba !== bb) return ba - bb;
