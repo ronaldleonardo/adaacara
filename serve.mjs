@@ -519,12 +519,14 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // Kota yang acaranya belum cukup tidak punya hub sendiri, jadi /samarinda/
-  // berakhir 404 padahal orang datang dari Google. Antar ke pencarian kota itu.
+  // Kota yang acaranya belum cukup tidak punya hub sendiri. Pencarian untuk kota
+  // tanpa acara selalu kosong (0 hasil), jadi jangan kirim pengunjung ke sana:
+  // kota Jabodetabek ke hub /jabodetabek/, sisanya ke daftar /kota/.
   if (!file && /^\/[a-z]+\/$/i.test(path)) {
     const kata = path.replace(/^\//, '').replace(/\/$/, '');
+    const JABODETABEK = new Set(["bogor", "depok", "bekasi", "tangerang", "tangerang-selatan"]);
     catat404(path, req.headers['user-agent']);
-    res.writeHead(302, { Location: `/cari/?q=${encodeURIComponent(kata)}` });
+    res.writeHead(302, { Location: JABODETABEK.has(kata) ? "/jabodetabek/" : "/kota/" });
     return res.end();
   }
 

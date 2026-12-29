@@ -1152,14 +1152,23 @@ export function judulHalaman(events: EventItem[]): Map<string, string> {
   const halaman = pageEvents(events);
   // Judul dasar = persis yang dipakai halaman sebelum ini (tanggal penuh ikut
   // kalau muat 60 karakter), supaya halaman yang tidak bentrok tidak berubah.
-  const tanggalPanjang = (e: EventItem) =>
-    new Date(e.start_datetime).toLocaleString('id-ID', {
+  // Acara multi-hari (mis. 25-31 Des) tidak menampilkan jam di halamannya, jadi
+  // title juga tidak membawa jam mulai: "25 Des, 02.25" terbaca seperti acara
+  // jam 2 pagi. Jam hanya ikut kalau halamannya memang menampilkan jam.
+  const tanggalPanjang = (e: EventItem) => {
+    const r = rentangAcara(e.start_datetime, e.end_datetime, !!e.rentang_nyata);
+    const multiHari = !r.jendela && (e.end_datetime || e.start_datetime).slice(0, 10) !== e.start_datetime.slice(0, 10);
+    const opsi: Intl.DateTimeFormatOptions = {
       day: 'numeric',
       month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
       timeZone: zonaKota(e.city).tz,
-    });
+    };
+    if (!multiHari) {
+      opsi.hour = '2-digit';
+      opsi.minute = '2-digit';
+    }
+    return new Date(e.start_datetime).toLocaleString('id-ID', opsi);
+  };
   const dasar = new Map<string, string>();
   for (const e of halaman) dasar.set(e.slug, serpTitle(e.title, e.city, tanggalPanjang(e), undefined, hargaToken(e)));
 
