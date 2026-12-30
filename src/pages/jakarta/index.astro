@@ -80,7 +80,7 @@ const itemList = {
         <h2 class="section-title">Hari Ini, {fmtShort(hariIniMulai)} <span class="chip">{hariIni.length} acara</span></h2>
         <p class="section-sub">Yang bisa didatangi hari ini di Jakarta, termasuk acara beberapa hari yang masih berlangsung. <a href="/jakarta/hari-ini/">Semua acara hari ini &rarr;</a></p>
         <div class="event-grid">
-          {hariIni.slice(0, 6).map((e) => <EventCard event={e} />)}
+          {hariIni.slice(0, 6).map((e) => <EventCard event={e} hariIni />)}
         </div>
         {hariIni.length > 6 && (
           <p class="section-sub" style="margin-top:14px">Masih ada {hariIni.length - 6} acara lain hari ini, semuanya ada di daftar lengkap di bawah.</p>

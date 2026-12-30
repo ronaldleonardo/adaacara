@@ -234,6 +234,18 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(301, { Location: "/e/dwp-2026-jakarta-2026-12-11/" });
     return res.end();
   }
+
+  // Acara 31 Des yang judul dan slug-nya berubah di sumber, tapi tiketnya masih
+  // dijual. URL lama masih diminta Googlebot (30 dan 19 kali) dan dulu mendarat
+  // di hub /bali/, padahal halaman acaranya ada dengan slug baru.
+  const ACARA_PINDAH = {
+    "/e/a-heavenly-new-year-s-celebration-bali-2026-12-31/": "/e/heavenly-nye-celebration-awakened-dreamers-rise-shine-bali-2026-12-31/",
+    "/e/hatch-bali-uluwatu-new-year-s-eve-bali-2026-12-31/": "/e/hatch-new-year-s-eve-block-party-bali-2026-12-31/",
+  };
+  if (ACARA_PINDAH[path]) {
+    res.writeHead(301, { Location: ACARA_PINDAH[path] });
+    return res.end();
+  }
   // /jakarta/belanja/ dulu di-alias ke hub karena halamannya belum dibangun. Sekarang
   // kategori Belanja punya 18 acara dan halamannya ada, jadi alias itu dibuang:
   // pengunjung yang klik chip Belanja malah mendarat di hub Jakarta, bukan daftar bazar.

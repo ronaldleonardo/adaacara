@@ -26,9 +26,11 @@ interface Props {
   mulaiHari?: number;
   /** kota lain yang juga punya acara di tanggal yang sama (hari ini) */
   kotaLain?: { nama: string; slug: string; jumlah: number }[];
+  /** halaman ini daftar hari ini: kartu acara berjalan menulis HARI INI */
+  hariIni?: boolean;
 }
 
-const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong, waktuFilter = false, mulaiHari, kotaLain } = Astro.props;
+const { h1, title, description, intro, events, canonical, breadcrumbName, diperbarui, modified, minItems = 3, kosong, waktuFilter = false, mulaiHari, kotaLain, hariIni } = Astro.props;
 
 const itemList = {
   '@context': 'https://schema.org',
@@ -74,6 +76,7 @@ const thin = events.length < minItems;
           {events.map((e) => (
             <EventCard
               event={e}
+              hariIni={hariIni}
               waktu={
                 waktuFilter && mulaiHari !== undefined
                   ? bucketWaktu(e, mulaiHari).join(' ') || 'berjalan'

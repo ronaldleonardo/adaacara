@@ -263,6 +263,11 @@ a:hover { text-decoration: underline; }
   padding: 8px 0 6px;
   align-self: flex-start;
 }
+.date-badge.kini .day {
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  padding-top: 2px;
+}
 .date-badge .day {
   display: block;
   font-size: 1.5rem;

@@ -164,7 +164,7 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <h2 class="section-title">Hari Ini, {fmtShort(hariMulai)} <span class="chip">{acaraHariIni.length} acara</span></h2>
             <p class="section-sub">Yang jalan hari ini, termasuk acara beberapa hari yang masih berlangsung. <a href="/jakarta/hari-ini/">Halaman hari ini &rarr;</a></p>
             <div class="event-grid">
-              {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} />)}
+              {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} hariIni />)}
             </div>
             {acaraHariIni.length < 5 && acaraBesokBaru.length > 0 && (
               <>

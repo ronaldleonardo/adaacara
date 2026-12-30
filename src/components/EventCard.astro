@@ -7,9 +7,11 @@ interface Props {
   waktu?: string;
   /** tampilkan nama kota di kartu; dipakai halaman lintas kota (/semua/, /cari/<kunci>/, /jabodetabek/) */
   showCity?: boolean;
+  /** kartu tampil di daftar "hari ini": badge acara berjalan menulis HARI INI, bukan tanggal berakhirnya */
+  hariIni?: boolean;
 }
 
-const { event, waktu, showCity } = Astro.props;
+const { event, waktu, showCity, hariIni } = Astro.props;
 const zona = zonaKota(event.city);
 const day = formatDayNum(event.start_datetime, zona.tz);
 const month = formatMonthShort(event.start_datetime, zona.tz);
@@ -32,9 +34,13 @@ const multiDay = !rentang.jendela && (event.end_datetime || event.start_datetime
 // tanggal BERAKHIRNYA, dengan label "berlaku" di slot nama hari. Acara bertanggal
 // (termasuk festival multi-hari) tidak berubah.
 const berjalan = rentang.jendela && sedangBerlangsung(event);
-const badgeDay = berjalan ? formatDayNum(rentang.berlakuSampai, zona.tz) : day;
-const badgeMonth = berjalan ? formatMonthShort(rentang.berlakuSampai, zona.tz) : month;
-const badgeDow = berjalan ? 'berlaku' : dow;
+// Di daftar "hari ini" badge tanggal berakhir ("02 Jan berlaku") terbaca seperti
+// acara tanggal 2 Jan, padahal tiketnya bisa dipakai hari ini. Badge-nya bilang
+// HARI INI; tanggal berakhir tetap ada di baris meta ("Berlaku terus s.d. 2 Jan").
+const badgeKini = berjalan && !!hariIni;
+const badgeDay = badgeKini ? 'HARI' : berjalan ? formatDayNum(rentang.berlakuSampai, zona.tz) : day;
+const badgeMonth = badgeKini ? 'INI' : berjalan ? formatMonthShort(rentang.berlakuSampai, zona.tz) : month;
+const badgeDow = badgeKini ? '' : berjalan ? 'berlaku' : dow;
 
 // Halaman detail cuma dibangun untuk acara mendatang (pageEvents() membuang isPast).
 // Kartu acara yang sudah lewat tetap tampil di arsip beranda, /jakarta/, hub kategori
@@ -62,10 +68,10 @@ const Kartu = past ? 'div' : 'a';
     <div class="event-thumb empty-thumb" aria-hidden="true">{emoji}</div>
   )}
   <div class="event-card-inner">
-    <div class="date-badge">
+    <div class:list={['date-badge', { kini: badgeKini }]}>
       <span class="day">{badgeDay}</span>
       <span class="month">{badgeMonth}</span>
-      <span class="dow">{badgeDow}</span>
+      {badgeDow && <span class="dow">{badgeDow}</span>}
     </div>
     <div class="event-info">
       <div class="event-cats">
@@ -86,6 +92,6 @@ const Kartu = past ? 'div' : 'a';
   </div>
   <div class="event-price">
     <span class={price.kind === 'free' ? 'free' : ''}>{price.label}</span>
-    <span class="when">{badgeMonth} {badgeDay}</span>
+    <span class="when">{badgeKini ? `s.d. ${formatDateShort(rentang.berlakuSampai, zona.tz)}` : `${badgeMonth} ${badgeDay}`}</span>
   </div>
 </Kartu>
