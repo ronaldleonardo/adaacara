@@ -92,7 +92,8 @@ const INTI = (async () => {
       const m = s.match(/^(.*)-(\d{4}-\d{2}-\d{2})(?:-\d{3,4})?$/);
       if (!m) continue;
       if (!peta.has(m[1])) peta.set(m[1], []);
-      peta.get(m[1]).push({ slug: s, tgl: m[2] });
+      const akhir = e.e ? new Date(e.e).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) : "";
+      peta.get(m[1]).push({ slug: s, tgl: m[2], akhir });
     }
     for (const arr of peta.values()) {
       arr.sort((a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0));
@@ -421,7 +422,7 @@ const server = http.createServer(async (req, res) => {
       const peta = await INTI;
       const daftar = peta.get(m[1]) || [];
       const hariIni = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-      const berikut = daftar.find((x) => x.tgl >= hariIni);
+      const berikut = daftar.find((x) => (x.akhir || x.tgl) >= hariIni);
       if (berikut) {
         catat404(path, req.headers["user-agent"]);
         res.writeHead(301, { Location: `/e/${berikut.slug}/` });
@@ -534,7 +535,7 @@ const server = http.createServer(async (req, res) => {
   // Kota yang acaranya belum cukup tidak punya hub sendiri. Pencarian untuk kota
   // tanpa acara selalu kosong (0 hasil), jadi jangan kirim pengunjung ke sana:
   // kota Jabodetabek ke hub /jabodetabek/, sisanya ke daftar /kota/.
-  if (!file && /^\/[a-z]+\/$/i.test(path)) {
+  if (!file && /^\/[a-z]+\/?$/i.test(path)) {
     const kata = path.replace(/^\//, '').replace(/\/$/, '');
     const JABODETABEK = new Set(["bogor", "depok", "bekasi", "tangerang", "tangerang-selatan"]);
     catat404(path, req.headers['user-agent']);

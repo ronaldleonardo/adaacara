@@ -998,6 +998,7 @@ export const ALIAS_CARI: Record<string, string[]> = {
   xmas: ['natal', 'christmas'],
   noel: ['natal', 'christmas'],
   'tahun baru': ['new year', 'nye'],
+  'malam tahun baru': ['new year', 'nye', 'tahun baru'],
   'new year': ['tahun baru', 'nye'],
   musik: ['konser', 'music'],
   konser: ['musik', 'music'],

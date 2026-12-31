@@ -164,6 +164,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     xmas: ['natal', 'christmas'],
     noel: ['natal', 'christmas'],
     'tahun baru': ['new year', 'nye'],
+    'malam tahun baru': ['new year', 'nye', 'tahun baru'],
     'new year': ['tahun baru', 'nye'],
     musik: ['konser', 'music'],
     konser: ['musik', 'music'],
@@ -344,12 +345,19 @@ const barisTanggal = (e: (typeof awal)[number]) => {
     }
   }
 
+  // Jakarta adalah kota bawaan situs (nama kota tidak ditulis di baris hasil), jadi
+  // acara Jakarta tampil lebih dulu saat pengunjung mencari, kota lain menyusul.
+  function utamakanJakarta(rows: any[]) {
+    const jkt = rows.filter((e) => String(e.c || "").toLowerCase() === "jakarta");
+    return [...jkt, ...rows.filter((e) => String(e.c || "").toLowerCase() !== "jakarta")];
+  }
+
   function cari(kata: string) {
     const mentah = String(kata || '').trim();
     const q = normal(mentah);
     kataAktif = mentah;
     if (!q) {
-      hasil = semua;
+      hasil = utamakanJakarta(semua);
       render(hasil, '', true);
       return;
     }
@@ -360,7 +368,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
         const isi = indeks[i] ?? teksCari(e);
         return grup.every((g) => g.some((t) => cocokKata(isi, t)));
       });
-    hasil = cocok(bagian);
+    hasil = utamakanJakarta(cocok(bagian));
     // Slug acara lama yang diarahkan server ke sini sering cuma beda kata terakhir
     // (mis. nama kota/venue pindah), jadi kueri utuh 0 hasil padahal acaranya masih
     // ada. Buang kata terakhir maksimal 2x, hasilnya ditandai "mirip" biar jujur.
@@ -369,7 +377,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       potong = potong.slice(0, -1);
       const coba = cocok(potong);
       if (coba.length > 0) {
-        render(coba.slice(0, PER_HALAMAN), mentah, true, true);
+        render(utamakanJakarta(coba).slice(0, PER_HALAMAN), mentah, true, true);
         return;
       }
     }
@@ -389,7 +397,7 @@ const barisTanggal = (e: (typeof awal)[number]) => {
       semua = rows;
       hasil = semua;
       indeks = semua.map(teksCari);
-      render(semua, '', true);
+      render(utamakanJakarta(semua), '', true);
       const dariUrl = new URLSearchParams(location.search).get('q');
       if (dariUrl) {
         if (input) (input as HTMLInputElement).value = dariUrl;
