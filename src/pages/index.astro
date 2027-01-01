@@ -101,6 +101,13 @@ const hariIniUrut = [...acaraHariIni].sort((a, b) => {
   if (ba !== bb) return ba - bb;
   return a.start_datetime.localeCompare(b.start_datetime);
 });
+// Beranda memasang blok "Hari Ini" lalu "Minggu Ini". Tanpa ini enam acara
+// hari ini muncul dua kali di halaman yang sama (dan acara besok ikut dobel saat
+// hari ini sepi), jadi pengunjung yang scroll merasa katalognya cuma itu isinya.
+const kartuHariIni = hariIniUrut.slice(0, 6);
+const kartuBesok = acaraHariIni.length < 5 ? acaraBesokBaru.slice(0, 6) : [];
+const slugTampilAtas = new Set([...kartuHariIni, ...kartuBesok].map((e) => e.slug));
+const mingguIniSisa = mingguIni.filter((e) => !slugTampilAtas.has(e.slug));
 const judulHome = 'Jadwal Acara Jakarta: Konser, Pameran, Festival | AdaAcara';
 const deskripsiHome = `Jadwal acara di Jakarta dan sekitarnya: ${upcoming.length} acara mendatang, dari konser, pameran, festival, sampai komunitas. Tanggal, venue, dan harga tiket, dicek dari sumber resmi.`;
 // Pill bulan yang sudah lewat dibuang: /jakarta/2026-11/ diarahkan 301 ke /jakarta/,
@@ -164,13 +171,13 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
             <h2 class="section-title">Hari Ini, {fmtShort(hariMulai)} <span class="chip">{acaraHariIni.length} acara</span></h2>
             <p class="section-sub">Yang jalan hari ini, termasuk acara beberapa hari yang masih berlangsung. <a href="/jakarta/hari-ini/">Halaman hari ini &rarr;</a></p>
             <div class="event-grid">
-              {hariIniUrut.slice(0, 6).map((e) => <EventCard event={e} hariIni />)}
+              {kartuHariIni.map((e) => <EventCard event={e} hariIni />)}
             </div>
             {acaraHariIni.length < 5 && acaraBesokBaru.length > 0 && (
               <>
                 <p class="section-sub" style="margin-top:20px">Hari ini masih sepi, ini yang jalan besok. <a href="/jakarta/besok/">Semua acara besok &rarr;</a></p>
                 <div class="event-grid">
-                  {acaraBesokBaru.slice(0, 6).map((e) => <EventCard event={e} />)}
+                  {kartuBesok.map((e) => <EventCard event={e} />)}
                 </div>
               </>
             )}
@@ -198,11 +205,15 @@ const monthLabelFor = (key: string) => (key === monthKeyNow ? `Bulan Ini (${mont
         <PriceFilter events={upcoming} />
 
         <h2 class="section-title">Minggu Ini <span class="chip">{mingguIni.length} acara</span></h2>
-        <p class="section-sub">Tujuh hari ke depan. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>
+        <p class="section-sub">Tujuh hari ke depan, selain yang sudah tampil di atas. Kalau mau yang lebih sempit lagi, lihat <a href="/jakarta/akhir-pekan/">akhir pekan ini</a>.</p>
         {mingguIni.length > 0 ? (
-          <div class="event-grid">
-            {mingguIni.slice(0, 12).map((e) => <EventCard event={e} />)}
-          </div>
+          mingguIniSisa.length > 0 ? (
+            <div class="event-grid">
+              {mingguIniSisa.slice(0, 12).map((e) => <EventCard event={e} />)}
+            </div>
+          ) : (
+            <p class="section-sub">Semua acara minggu ini sudah tampil di atas.</p>
+          )
         ) : (
           <div class="empty">
             <div class="big">🗓️</div>
