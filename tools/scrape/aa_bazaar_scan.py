@@ -85,7 +85,10 @@ def main():
             if not judul:
                 continue
             teks = (judul + " " + cuplikan).lower()
-            if not re.search(r"bazaar|bazar|market|pop ?up|fair|festival", teks):
+            pola = r"bazaar|bazar|market|pop ?up|fair|festival"
+            if "konser" in q.lower():
+                pola += r"|konser|concert|world tour|live in jakarta"
+            if not re.search(pola, teks):
                 continue
             # nama brand yang muncul di hasil, buat memperluas pantauan
             for m in re.findall(r"instagram\.com/([A-Za-z0-9_.]+)", tautan):

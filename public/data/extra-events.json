@@ -1156,5 +1156,33 @@
   "is_free": true,
   "price_note": "Gratis",
   "source": "megatix"
+ },
+ {
+  "slug": "maroon-5-asia-2027-jakarta-2027-02-05",
+  "title": "Maroon 5 Asia 2027 in Jakarta",
+  "start_datetime": "2027-02-05T00:00:00+07:00",
+  "end_datetime": "2027-02-05T23:59:00+07:00",
+  "city": "Jakarta",
+  "area": "Senayan",
+  "venue": {
+   "name": "Indonesia Arena, GBK",
+   "address": "Kawasan Gelora Bung Karno, Senayan, Jakarta Pusat"
+  },
+  "category": [
+   "konser"
+  ],
+  "description": "Maroon 5 Asia 2027 di Indonesia Arena, GBK, Jumat 5 Februari 2027. Venue pindah dari JIS ke Indonesia Arena; tiket yang sudah dibeli tetap berlaku. Harga termurah sekitar Rp 1.250.000, penjualan resmi lewat Live Nation Indonesia dan tiket.com. Jam mulai belum diumumkan.",
+  "organizer": "Live Nation Indonesia",
+  "url": "https://www.livenation.asia/event/maroon-5-asia-2027-in-jakarta-jakarta-ticket-edp1690841",
+  "image": "",
+  "source": "resmi",
+  "updated_at": "2027-01-01T12:00:00+07:00",
+  "is_free": false,
+  "price": {
+   "min": null,
+   "max": null,
+   "currency": "IDR"
+  },
+  "price_note": "Cek harga"
  }
 ]
